@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="716" height="267" viewBox="0 0 716 267" role="img" aria-label="/usage-all  -  every account in one table">
+<style>text{font-family:"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;font-size:14px;white-space:pre}</style>
+<rect width="716" height="267" rx="10" fill="#0d1117"/>
+<rect width="716" height="36" rx="10" fill="#161b22"/><rect y="26" width="716" height="10" fill="#161b22"/>
+<circle cx="20" cy="18" r="6" fill="#ff5f57"/><circle cx="40" cy="18" r="6" fill="#febc2e"/><circle cx="60" cy="18" r="6" fill="#28c840"/>
+<text x="358.0" y="23" fill="#6e7681" text-anchor="middle">/usage-all  -  every account in one table</text>
+<text x="22.0" y="60" fill="#6e7681">&gt; </text>
+<text x="38.8" y="60" fill="#c9d1d9">/usage-all</text>
+<text x="22.0" y="102" fill="#c9d1d9">Account     5h used     5h resets in  7d used  7d resets in  Data from</text>
+<text x="22.0" y="123" fill="#6e7681">----------  ----------  ------------  -------  ------------  ---------</text>
+<text x="22.0" y="144" fill="#c9d1d9">* work      93%         1h 12m        58%      2d 4h         just now</text>
+<text x="22.0" y="165" fill="#c9d1d9">  personal  12%         3h 40m        21%      5d 1h         2h ago</text>
+<text x="22.0" y="186" fill="#c9d1d9">  main      0% (reset)  -             66%      19h 10m       1d ago</text>
+<text x="22.0" y="228" fill="#6e7681">* = account of this session. Numbers update while an account is in use.</text>
+</svg>

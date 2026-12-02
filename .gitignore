@@ -1,0 +1,8 @@
+# Per-user data: never commit
+accounts.json
+accounts.*.json
+last.txt
+usage/
+*.tmp
+mcp-state.json
+statusline-inner.txt

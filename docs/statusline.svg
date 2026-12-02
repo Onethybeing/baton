@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="716" height="183" viewBox="0 0 716 183" role="img" aria-label="status bar: active account + limit warning">
+<style>text{font-family:"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;font-size:14px;white-space:pre}</style>
+<rect width="716" height="183" rx="10" fill="#0d1117"/>
+<rect width="716" height="36" rx="10" fill="#161b22"/><rect y="26" width="716" height="10" fill="#161b22"/>
+<circle cx="20" cy="18" r="6" fill="#ff5f57"/><circle cx="40" cy="18" r="6" fill="#febc2e"/><circle cx="60" cy="18" r="6" fill="#28c840"/>
+<text x="358.0" y="23" fill="#6e7681" text-anchor="middle">status bar: active account + limit warning</text>
+<text x="22.0" y="60" fill="#6e7681"> normal:</text>
+<text x="22.0" y="81" fill="#58a6ff">● work</text>
+<text x="72.4" y="81" fill="#6e7681"> | </text>
+<text x="97.6" y="81" fill="#39c5cf">Opus</text>
+<text x="131.2" y="81" fill="#6e7681"> │ 5h </text>
+<text x="181.6" y="81" fill="#3fb950">▰▰▱▱▱ 41%</text>
+<text x="257.2" y="81" fill="#6e7681"> │ 7d </text>
+<text x="307.6" y="81" fill="#3fb950">▰▰▰▱▱ 58%</text>
+<text x="22.0" y="123" fill="#6e7681"> at 90%+ it suggests the account with the most room:</text>
+<text x="22.0" y="144" fill="#58a6ff">● work</text>
+<text x="72.4" y="144" fill="#6e7681"> | </text>
+<text x="97.6" y="144" fill="#39c5cf">Opus</text>
+<text x="131.2" y="144" fill="#6e7681"> │ 5h </text>
+<text x="181.6" y="144" fill="#f85149">▰▰▰▰▰ 93%</text>
+<text x="257.2" y="144" fill="#6e7681"> | </text>
+<text x="282.4" y="144" fill="#d29922">⚠ 93% · switch? personal 88% free</text>
+</svg>

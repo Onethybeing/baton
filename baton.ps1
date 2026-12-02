@@ -558,7 +558,9 @@ while ($true) {
     } else {
         $mode = if ($chat.mode -eq 'handoff') { 'new' } else { $chat.mode }
         $prompt = if ($chat.mode -eq 'handoff') { $handoffPrompt } else { '' }
-        Start-AgentAs $acc $mode $prompt $(if ($first) { $userArgs } else { @() })
+        # Flags typed after 'baton' are Claude flags (-c, --resume, --model opus ...): never pass them to another tool.
+        if ($first -and $userArgs.Count) { Write-Host "  Note: '$($userArgs -join ' ')' are Claude flags, not passed to $($acc.agent)." -ForegroundColor DarkYellow }
+        Start-AgentAs $acc $mode $prompt
     }
     $first = $false
     Write-Host ""

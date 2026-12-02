@@ -339,7 +339,9 @@ while true; do
   else
     mode=$AGENT_MODE; prompt=""
     if [ "$AGENT_MODE" = handoff ]; then mode=new; prompt=$HANDOFF_PROMPT; fi
-    if [ -n "$first" ]; then start_agent "$SEL" "$mode" "$prompt" "${user_args[@]}"; else start_agent "$SEL" "$mode" "$prompt"; fi
+    # flags typed after 'baton' are Claude flags (-c, --resume, --model opus ...): never pass them to another tool
+    if [ -n "$first" ] && [ ${#user_args[@]} -gt 0 ]; then say "  Note: '${user_args[*]}' are Claude flags, not passed to ${A_AGENT[$SEL]}."; fi
+    start_agent "$SEL" "$mode" "$prompt"
   fi
   first=""
   printf '\n \033[36m[s] pass the baton (switch account or agent)   [Enter] quit\033[0m\n' >&2

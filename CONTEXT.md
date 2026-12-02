@@ -67,6 +67,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
   so any switch except Claude to Claude offers a handoff: `agents.js handoff` writes `~/.baton/handoffs/<folder>.md`
   (Claude chat title, last 5 requests, last reply, git status/diff stat/log) and the next agent starts with a prompt to read it.
   Notes live outside the project so repos stay clean. Usage, status line, MCP sharing and `claude-<name>` are Claude-only.
+  Flags typed after `baton` are Claude flags and are never passed to another tool (review of PR #3).
 - Shell-to-node calls pass `-` for empty values: Windows PowerShell 5.1 drops empty-string arguments to native programs.
 
 ## Status

@@ -11,7 +11,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 - macOS/Linux: `baton.sh` must run on bash 3.2 (macOS default).
 - Command is `baton` everywhere; on Windows `cc` is a short alias (not on Unix: `cc` is the C compiler there).
 - Never read, print or commit credentials or personal data. Per-user files are git-ignored:
-  `accounts.json`, `last.txt`, `usage/`, `mcp-state.json`, `statusline-inner.txt`.
+  `accounts.json`, `last.txt`, `usage/`, `runs/`, `mcp-state.json`, `statusline-inner.txt`.
 - One account per Claude process: the login is fixed when Claude starts (`CLAUDE_CONFIG_DIR`).
 - Repo is private; no personal names, emails, paths or account names in tracked files (examples use
   `main`, `work`, `personal`, `@example.com`).
@@ -25,7 +25,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `accounts.js` | Account list CLI for `baton.sh` (list / add / rename / remove / bind / unbind / defaults); list fields split by `\x1f` |
 | `sessions.js` | Recent chats of a folder from `~/.claude/projects/<slug>/*.jsonl` (slug = path with non-alphanumerics as `-`); JSON or `--tsv` |
 | `mcp-sync.js` | Shares user-level `mcpServers` across accounts' `.claude.json` (union; changed copy wins); `--list`, `--remove` |
-| `statusline.js` | `● <account>` tag + your own status line (`statusline-inner.txt`) + limit warning; saves usage snapshots to `usage/` |
+| `statusline.js` | `● <account>` tag + your own status line (`statusline-inner.txt`, run with bash) + limit warning; saves usage snapshots to `usage/` and the current chat ID to `runs/` |
 | `usage.js` + `commands/usage-all.md` | `/usage-all` table from the snapshots |
 | `install.ps1`, `install.sh`, `setup-statusline.js` | Installers; status line is set automatically, old one kept as inner |
 | `docs/*.svg` | README screenshots (drawn, example data only) |
@@ -47,12 +47,25 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 - New-account login: the browser is usually signed in to another account, so the user opens the login link in a private window.
 - Deleting an account unlinks links first, then deletes the folder, so shared data is never followed.
 - winget/scoop need a public repo: not possible while private.
+- Code review fixes (PR review, 10 findings):
+  - Chat to continue after a switch comes from the status line: baton sets `BATON_RUN_ID`, `statusline.js` writes the
+    session's `session_id` to `runs/<id>.txt`; fallback is the ID baton chose, then a file-time guess shown as "(best guess)".
+  - A typed prompt (last word that isn't a flag or a value of a known value-flag) is sent on the first launch only.
+  - New accounts get a folder no other account uses and that isn't on disk (`~/.claude-<name>-2` ...), because a renamed account keeps its folder.
+  - Damaged `accounts.json`: whole entries (with folders/model/effort) are recovered and the list is saved at once (one backup, one warning).
+  - Your own status line runs under bash (Git Bash on Windows, never WSL's bash.exe), like Claude Code runs it.
+  - `shell.ps1` parses `accounts.json` as JSON (PowerShell 5.1 writes `'` as `'`).
+  - `install.sh` also writes `~/.zshrc` when zsh is the shell or on macOS, and `~/.bash_profile` on macOS.
+  - `mcp-sync.js` re-reads each `.claude.json` just before writing and changes only `mcpServers`; `--remove` reports locked files and needs a name.
+  - `--model=x` / `--effort=x` count as typed flags.
+- README explains the wiring with two Mermaid diagrams (GitHub renders them).
 
 ## Status
-- Tested with simulated keypresses in a pseudo-terminal and a stand-in `claude`:
-  - Windows PowerShell 5.1 and 7: pick, new chat, switch + continue same chat, flags kept, `baton -c`, add/rename/delete, damaged-file recovery, folder rule, defaults, typed flag wins, rule removal.
-  - Linux (WSL Ubuntu, bash 5): add, new chat, switch + continue, folder rule, defaults, `baton -c`, rename, delete.
-  - `mcp-sync.js`, `statusline.js` warning, `setup-statusline.js`: sandbox tests with a fake home folder.
+- Real test on Windows: a chat started on one account (`--session-id`) was resumed on the other (`--resume`) and remembered its content.
+- Tested with simulated keypresses in a pseudo-terminal and a stand-in `claude` (which runs the real status line):
+  - Windows PowerShell 5.1 and 7: pick, new chat, switch + continue same chat, flags kept, `baton -c` (exact chat via status line), typed prompt not repeated, add/rename/re-add gets its own folder, delete, damaged-file recovery, folder rule, defaults, typed flag wins, rule removal.
+  - Linux (WSL Ubuntu, bash 5): the same flows for `baton.sh`, plus `install.sh` (idempotent, zsh without `~/.zshrc`).
+  - Sandbox tests (fake home): `mcp-sync.js`, limit warning, `setup-statusline.js`, recovery keeps fields, `O'Brien` paths, `--model=`.
 - Not tested: real browser `/login`, macOS (bash 3.2 syntax used but not run on a Mac).
 
 ## Ideas / next

@@ -68,6 +68,55 @@ Set `BATON_WARN` (default `90`) to change the limit-warning threshold.
 
 ## How it works
 
+**How it's wired:** every account is its own Claude config folder with its own login, but the folders that hold
+chats, memory and skills are links to one shared place. The status line reports usage and the current chat back to baton.
+
+```mermaid
+flowchart LR
+    you(["You"]) -->|"baton"| menu["Account menu<br/>+ chat menu"]
+    menu -->|"CLAUDE_CONFIG_DIR=~/.claude"| work["Claude as 'work'<br/>login: ~/.claude"]
+    menu -->|"CLAUDE_CONFIG_DIR=~/.claude-personal"| pers["Claude as 'personal'<br/>login: ~/.claude-personal"]
+
+    subgraph shared["Shared by every account (in ~/.claude)"]
+        hist[("projects<br/>chats + memory")]
+        tools[("skills, plugins,<br/>commands, agents")]
+    end
+
+    work --- hist
+    work --- tools
+    pers -. "linked" .-> hist
+    pers -. "linked" .-> tools
+
+    work -->|"status line"| sl["statusline.js"]
+    pers -->|"status line"| sl
+    sl -->|"usage %"| usage[("usage/*.json")]
+    sl -->|"current chat ID"| runs[("runs/*.txt")]
+    usage --> warn["/usage-all<br/>+ limit warning"]
+    runs -->|"Continue this chat"| menu
+```
+
+**Passing the baton:** the chat lives in the shared history, so another account can pick it up by its ID.
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant B as baton
+    participant W as Claude (work)
+    participant H as Shared history
+    participant P as Claude (personal)
+
+    You->>B: baton, pick "work", "New chat"
+    B->>W: start with --session-id X
+    W->>H: saves chat X
+    W-->>B: status line reports chat X
+    Note over W: usage hits 90%, warning shown
+    You->>W: /exit
+    You->>B: S, pick "personal", "Continue this chat"
+    B->>P: start with --resume X
+    H->>P: loads chat X
+    P-->>You: same chat continues on the other account
+```
+
 Claude Code keeps one login per config folder (`CLAUDE_CONFIG_DIR`). The first account uses `~/.claude`; each
 other account gets `~/.claude-<name>`, whose `projects`, `file-history`, `skills`, `plugins`, `commands` and
 `agents` folders are links (junctions on Windows, symlinks elsewhere) to `~/.claude`. So every account sees the

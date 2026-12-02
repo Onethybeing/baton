@@ -38,11 +38,19 @@ function load() {
   return out;
 }
 
-function save(acc, servers) {
-  acc.json.mcpServers = servers;
+// Applies change(servers) -> servers to the file as it is *now* (re-read just before writing), so edits a
+// running Claude made since load() are kept. Returns true if the file was written.
+function save(acc, change) {
+  const fresh = readJson(acc.file);
+  if (!fresh || typeof fresh !== 'object') return false;      // became unreadable: leave it alone
+  const before = fresh.mcpServers || {};
+  const after = change(before);
+  if (JSON.stringify(after) === JSON.stringify(before)) return false;
+  fresh.mcpServers = after;
   const tmp = acc.file + '.baton-tmp';
-  fs.writeFileSync(tmp, JSON.stringify(acc.json, null, 2));
+  fs.writeFileSync(tmp, JSON.stringify(fresh, null, 2));
   fs.renameSync(tmp, acc.file);
+  return true;
 }
 
 const accs = load();
@@ -57,11 +65,18 @@ if (cmd === '--list') {
 }
 
 if (cmd === '--remove') {
+  if (!arg) { console.error('usage: mcp-sync.js --remove <server name>'); process.exit(1); }
+  const failed = [];
   for (const a of accs) {
-    if (arg in a.servers) { const s = { ...a.servers }; delete s[arg]; save(a, s); }
+    try { save(a, s => { const t = { ...s }; delete t[arg]; return t; }); }
+    catch (e) { failed.push(`${a.name} (${e.message})`); }
   }
   delete state[arg];
   fs.writeFileSync(STATE, JSON.stringify({ servers: state }, null, 2));
+  if (failed.length) {
+    console.error(`Could not remove '${arg}' from: ${failed.join(', ')}. Close those Claude sessions and try again.`);
+    process.exit(1);
+  }
   console.log(`Removed MCP server '${arg}' from all accounts.`);
   process.exit(0);
 }
@@ -77,10 +92,8 @@ for (const name of new Set(accs.flatMap(a => Object.keys(a.servers)))) {
 }
 const updated = [];
 for (const a of accs) {
-  const next = { ...a.servers, ...merged };                   // union; keeps key order of existing servers
-  if (JSON.stringify(next) !== JSON.stringify(a.servers)) {
-    try { save(a, next); updated.push(a.name); } catch (e) { console.error(`MCP sync: could not update ${a.name}: ${e.message}`); }
-  }
+  try { if (save(a, s => ({ ...s, ...merged }))) updated.push(a.name); }   // union; keeps key order of existing servers
+  catch (e) { console.error(`MCP sync: could not update ${a.name}: ${e.message}`); }
 }
 fs.writeFileSync(STATE, JSON.stringify({ servers: Object.fromEntries(Object.entries(merged).map(([k, v]) => [k, JSON.stringify(v)])) }, null, 2));
 if (updated.length) console.log(`  MCP servers shared to: ${updated.join(', ')}`);

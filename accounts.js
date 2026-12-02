@@ -78,7 +78,9 @@ switch (cmd) {
     const name = safe(args[0]);
     if (!name) fail('Use letters or numbers.');
     if (list.some(a => a.name === name)) fail(`'${name}' already exists.`);
-    const dir = path.join(HOME, `.claude-${name}`);
+    // a folder no other account uses (a renamed account keeps its old folder name) and that isn't on disk yet
+    const base = path.join(HOME, `.claude-${name}`); let dir = base; let n = 1;
+    while (list.some(a => a.dir && norm(a.dir) === norm(dir)) || fs.existsSync(dir)) { n++; dir = `${base}-${n}`; }
     list.push({ name, dir, model: '', effort: '', folders: [] }); save(list); console.log(dir);
     break;
   }

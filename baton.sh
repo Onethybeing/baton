@@ -193,12 +193,14 @@ ago() {   # ago <ms>
   elif [ $m -lt 1440 ]; then echo "$((m / 60))h ago"; else echo "$((m / 1440))d ago"; fi
 }
 
-# select_chat [continue-id] -> CHAT_ARGS (array), CHAT_ID; 1 = cancel
+# select_chat [continue-id] [guess] -> CHAT_ARGS (array), CHAT_ID; 1 = cancel
+#   guess: the continue-id was worked out from file times (no status line report), so say so
 select_chat() {
-  local cont=$1 items=() acts=() id mtime title active line
+  local cont=$1 note="" items=() acts=() id mtime title active line
+  [ "$2" = guess ] && note=" (best guess)"
   while IFS=$'\t' read -r id mtime title; do
     [ -n "$id" ] || continue
-    if [ "$id" = "$cont" ]; then items=("Continue this chat:  ${title:0:60}" "${items[@]}"); acts=("resume:$id" "${acts[@]}"); continue; fi
+    if [ "$id" = "$cont" ]; then items=("Continue this chat$note:  ${title:0:60}" "${items[@]}"); acts=("resume:$id" "${acts[@]}"); continue; fi
     active=""; [ $(( $(now_ms) - mtime )) -lt 120000 ] && active="  (active now?)"
     items+=("$(printf '%-50s %s%s' "${title:0:48}" "$(ago "$mtime")" "$active")"); acts+=("resume:$id")
   done < <(node "$ROOT/sessions.js" "$PWD" 7 0 --tsv; echo)
@@ -220,14 +222,26 @@ select_chat() {
 
 is_session_arg() { case "$1" in -c | --continue | -r | --resume | --session-id | --fork-session | --from-pr | --teleport) return 0 ;; esac; return 1; }
 
+# flags that take a value, so a word after them is that value and not a prompt
+is_value_flag() {
+  case "$1" in --model | --effort | --permission-mode | --agent | --add-dir | --allowedTools | --allowed-tools | \
+    --disallowedTools | --disallowed-tools | --tools | --system-prompt | --append-system-prompt | --settings | \
+    --setting-sources | --mcp-config | -n | --name | --fallback-model | --output-format | --input-format | \
+    --plugin-dir | --plugin-url | --max-turns | --betas | --json-schema | --max-budget-usd | -w | --worktree | --debug) return 0 ;;
+  esac
+  return 1
+}
+
 # ------------------------------------------------------------------ launch
-start_claude() {   # start_claude <index> args...
+start_claude() {   # start_claude <index> args...   (RUN_ID: the status line reports this run's chat ID to runs/<RUN_ID>.txt)
   local i=$1; shift
   local args=("$@") has_model="" has_effort="" a
   sync_shared "${A_DIR[$i]}"
   node "$ROOT/mcp-sync.js" >&2
   echo "${A_NAME[$i]}" > "$LAST"
-  for a in "${args[@]}"; do [ "$a" = --model ] && has_model=1; [ "$a" = --effort ] && has_effort=1; done
+  for a in "${args[@]}"; do
+    case "$a" in --model | --model=*) has_model=1 ;; --effort | --effort=*) has_effort=1 ;; esac
+  done
   [ -n "${A_EFFORT[$i]}" ] && [ -z "$has_effort" ] && args=(--effort "${A_EFFORT[$i]}" "${args[@]}")
   [ -n "${A_MODEL[$i]}" ] && [ -z "$has_model" ] && args=(--model "${A_MODEL[$i]}" "${args[@]}")
   if [ -z "${A_EMAIL[$i]}" ]; then
@@ -239,6 +253,7 @@ start_claude() {   # start_claude <index> args...
   say " \033[32mStarting Claude as '${A_NAME[$i]}'...\033[0m"
   (
     if [ -n "${A_DIR[$i]}" ]; then export CLAUDE_CONFIG_DIR="${A_DIR[$i]}"; else unset CLAUDE_CONFIG_DIR; fi
+    [ -n "$RUN_ID" ] && export BATON_RUN_ID="$RUN_ID"
     command claude "${args[@]}"
   )
 }
@@ -253,20 +268,34 @@ for a in "${user_args[@]}"; do
   if is_session_arg "$a"; then has_session=1; case "$a" in -r | --resume | --session-id | --from-pr | --teleport) skip=1 ;; esac; continue; fi
   base_args+=("$a")
 done
+# a typed prompt (last word that isn't a flag or a flag's value) is sent on the first launch only
+switch_args=("${base_args[@]}"); nb=${#base_args[@]}
+if [ "$nb" -gt 0 ]; then
+  lastw=${base_args[$((nb - 1))]}
+  case "$lastw" in
+    -*) ;;
+    *) if [ "$nb" -eq 1 ]; then switch_args=()
+       elif ! is_value_flag "${base_args[$((nb - 2))]}"; then switch_args=("${base_args[@]:0:$((nb - 1))}"); fi ;;
+  esac
+fi
 if [ -n "$has_session" ]; then CHAT_ID=""; launch=("${user_args[@]}")
 else select_chat || exit 0; launch=("${base_args[@]}" "${CHAT_ARGS[@]}"); fi
 
 while true; do
   started=$(now_ms)
+  RUN_ID=$(node -e "console.log(require('crypto').randomUUID().replace(/-/g,''))")
   start_claude "$SEL" "${launch[@]}"
-  used=$CHAT_ID
-  if [ -z "$used" ]; then used=$(node "$ROOT/sessions.js" "$PWD" 1 $((started - 2000)) --tsv | cut -f1); fi
+  # which chat was just used: 1) exact ID from the status line, 2) the ID baton chose, 3) a guess from file times
+  used=""; guess=""
+  if [ -f "$ROOT/runs/$RUN_ID.txt" ]; then used=$(cat "$ROOT/runs/$RUN_ID.txt"); rm -f "$ROOT/runs/$RUN_ID.txt"; fi
+  [ -z "$used" ] && used=$CHAT_ID
+  if [ -z "$used" ]; then used=$(node "$ROOT/sessions.js" "$PWD" 1 $((started - 2000)) --tsv | cut -f1); [ -n "$used" ] && guess=guess; fi
   printf '\n \033[36m[s] pass the baton (switch account, keep this chat)   [Enter] quit\033[0m\n' >&2
   IFS= read -rsn1 key
   case "$key" in s | S) ;; *) break ;; esac
   current=${A_NAME[$SEL]}; other=""
   for n in "${A_NAME[@]}"; do [ "$n" != "$current" ] && { other=$n; break; }; done
   select_account "Pass the baton to" "$other" || break
-  select_chat "$used" || break
-  launch=("${base_args[@]}" "${CHAT_ARGS[@]}")
+  select_chat "$used" "$guess" || break
+  launch=("${switch_args[@]}" "${CHAT_ARGS[@]}")
 done

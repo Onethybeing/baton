@@ -8,10 +8,13 @@ command -v node >/dev/null || { echo "Node.js is required (https://nodejs.org)."
 chmod +x "$here/baton.sh"
 
 line='baton() { bash "$HOME/.baton/baton.sh" "$@"; }   # Claude account switcher'
-for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
-  if [ -f "$rc" ] || [ "$(basename "$rc")" = ".bashrc" ]; then
-    grep -qF '.baton/baton.sh' "$rc" 2>/dev/null || { printf '\n%s\n' "$line" >> "$rc"; echo "Added baton to $rc"; }
-  fi
+# Shell startup files to update: ~/.bashrc always; ~/.zshrc if it exists, zsh is the login shell, or on macOS
+# (zsh is the default there and a new Mac has no ~/.zshrc); ~/.bash_profile on macOS (Terminal opens login shells).
+rcs="$HOME/.bashrc"
+if [ -f "$HOME/.zshrc" ] || [ "$(basename "${SHELL:-}")" = zsh ] || [ "$(uname)" = Darwin ]; then rcs="$rcs $HOME/.zshrc"; fi
+if [ "$(uname)" = Darwin ]; then rcs="$rcs $HOME/.bash_profile"; fi
+for rc in $rcs; do
+  grep -qF '.baton/baton.sh' "$rc" 2>/dev/null || { printf '\n%s\n' "$line" >> "$rc"; echo "Added baton to $rc"; }
 done
 
 mkdir -p "$HOME/.claude/commands"

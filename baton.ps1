@@ -39,16 +39,23 @@ function Save-Accounts($List) {
 
 # Reads the list and repairs it (flattens the old 5.1 {"value": [...]} shape, drops nameless or duplicate entries).
 function Get-Accounts {
-    $raw = @()
+    $raw = @(); $recovered = $false
     if (Test-Path $AccountsFile) {
         $text = Get-Content -Raw $AccountsFile
         try { $raw = @($text | ConvertFrom-Json) }
         catch {
-            # Unreadable file: keep a copy, then recover every "name"/"dir" pair still in it.
+            # Unreadable file: keep a copy, then recover every account entry still readable in it
+            # (whole entries with folders/model/effort when possible, else just name + dir).
             Copy-Item $AccountsFile (Join-Path $Root ("accounts.broken-{0:yyyyMMdd-HHmmss}.json" -f (Get-Date))) -Force
             Write-Host "  accounts.json was damaged; a copy was saved and the accounts were recovered." -ForegroundColor Yellow
-            $raw = @([regex]::Matches([string]$text, '"name"\s*:\s*"([^"]+)"\s*,\s*"dir"\s*:\s*"((?:[^"\\]|\\.)*)"') |
-                ForEach-Object { New-Account $_.Groups[1].Value ($_.Groups[2].Value -replace '\\\\', '\') })
+            $recovered = $true
+            foreach ($m in [regex]::Matches([string]$text, '\{[^{}]*\}')) {
+                try { $raw += @($m.Value | ConvertFrom-Json) }
+                catch {
+                    $nd = [regex]::Match($m.Value, '"name"\s*:\s*"([^"]+)"\s*,\s*"dir"\s*:\s*"((?:[^"\\]|\\.)*)"')
+                    if ($nd.Success) { $raw += New-Account $nd.Groups[1].Value ($nd.Groups[2].Value -replace '\\\\', '\') }
+                }
+            }
         }
     }
     $flat = New-Object System.Collections.ArrayList
@@ -73,7 +80,7 @@ function Get-Accounts {
     if (-not ($clean | Where-Object { -not $_.dir })) {          # the default (~\.claude) account must exist
         $clean = @(New-Account 'main' '') + $clean
     }
-    if (-not (Test-Path $AccountsFile) -or (Get-Content -Raw $AccountsFile) -match '"value"' -or (Get-Content -Raw $AccountsFile) -notmatch '"folders"' -or $clean.Count -ne $flat.Count) {
+    if ($recovered -or -not (Test-Path $AccountsFile) -or (Get-Content -Raw $AccountsFile) -match '"value"' -or (Get-Content -Raw $AccountsFile) -notmatch '"folders"' -or $clean.Count -ne $flat.Count) {
         Save-Accounts $clean                                      # write back the repaired list
     }
     $clean
@@ -206,7 +213,10 @@ function Add-Account {
     $accounts = @(Get-Accounts)
     $name = Read-NewName 'New account name' $accounts
     if (-not $name) { return $null }
-    $acc = New-Account $name (Join-Path $HOME ".claude-$name")
+    # A folder no other account uses (a renamed account keeps its old folder name) and that isn't on disk yet.
+    $base = Join-Path $HOME ".claude-$name"; $dir = $base; $n = 1
+    while (($accounts | Where-Object { $_.dir -and $_.dir.TrimEnd('\').ToLower() -eq $dir.ToLower() }) -or (Test-Path $dir)) { $n++; $dir = "$base-$n" }
+    $acc = New-Account $name $dir
     Save-Accounts (@($accounts) + $acc)
     Sync-Shared $acc.dir
     Write-Host "  Added '$name'." -ForegroundColor Green
@@ -335,12 +345,13 @@ function Select-Account([string] $Title, [string] $Preselect, [switch] $UseFolde
 # Puts the account's default --model / --effort in front, unless the user already passed them.
 function Add-AccountDefaults($Acc, [string[]] $ArgList) {
     $out = @($ArgList | Where-Object { $_ })
-    if ($Acc.effort -and -not ($out -contains '--effort')) { $out = @('--effort', $Acc.effort) + $out }
-    if ($Acc.model -and -not ($out -contains '--model')) { $out = @('--model', $Acc.model) + $out }
+    if ($Acc.effort -and -not ($out | Where-Object { $_ -eq '--effort' -or $_ -like '--effort=*' })) { $out = @('--effort', $Acc.effort) + $out }
+    if ($Acc.model -and -not ($out | Where-Object { $_ -eq '--model' -or $_ -like '--model=*' })) { $out = @('--model', $Acc.model) + $out }
     $out
 }
 
-function Start-ClaudeAs($Acc, [string[]] $ArgList) {
+#   $RunId: the status line writes this run's exact chat ID to ~/.baton/runs/<RunId>.txt
+function Start-ClaudeAs($Acc, [string[]] $ArgList, [string] $RunId = '') {
     Sync-Shared $Acc.dir
     node $McpJs 2>$null | ForEach-Object { Write-Host $_ -ForegroundColor DarkGray }   # share MCP servers
     $ArgList = Add-AccountDefaults $Acc $ArgList
@@ -356,14 +367,16 @@ function Start-ClaudeAs($Acc, [string[]] $ArgList) {
         Write-Host " Your other accounts stay logged in." -ForegroundColor Yellow
         Write-Host ""
     }
-    $oldDir = $env:CLAUDE_CONFIG_DIR; $oldTitle = $Host.UI.RawUI.WindowTitle
+    $oldDir = $env:CLAUDE_CONFIG_DIR; $oldRun = $env:BATON_RUN_ID; $oldTitle = $Host.UI.RawUI.WindowTitle
     try {
         if ($Acc.dir) { $env:CLAUDE_CONFIG_DIR = $Acc.dir } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue }
+        if ($RunId) { $env:BATON_RUN_ID = $RunId }
         $Host.UI.RawUI.WindowTitle = "Claude - $($Acc.name)"
         Write-Host " Starting Claude as '$($Acc.name)'..." -ForegroundColor Green
         claude @ArgList
     } finally {
         if ($oldDir) { $env:CLAUDE_CONFIG_DIR = $oldDir } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue }
+        if ($oldRun) { $env:BATON_RUN_ID = $oldRun } else { Remove-Item Env:BATON_RUN_ID -ErrorAction SilentlyContinue }
         $Host.UI.RawUI.WindowTitle = $oldTitle
     }
 }
@@ -401,13 +414,29 @@ function Remove-SessionArgs([string[]] $List) {
     $out
 }
 
+# Flags that take a value, so a word after them is that value and not a prompt.
+$ValueFlags = '--model', '--effort', '--permission-mode', '--agent', '--add-dir', '--allowedTools', '--allowed-tools',
+              '--disallowedTools', '--disallowed-tools', '--tools', '--system-prompt', '--append-system-prompt', '--settings',
+              '--setting-sources', '--mcp-config', '-n', '--name', '--fallback-model', '--output-format', '--input-format',
+              '--plugin-dir', '--plugin-url', '--max-turns', '--betas', '--json-schema', '--max-budget-usd', '-w', '--worktree', '--debug'
+
+# Removes a typed prompt (the last word that isn't a flag or a flag's value), so a switch doesn't send it again.
+function Remove-Prompt([string[]] $List) {
+    $l = @($List | Where-Object { $_ })
+    if (-not $l.Count -or $l[-1].StartsWith('-')) { return $l }
+    if ($l.Count -ge 2 -and ($ValueFlags -contains $l[-2])) { return $l }
+    if ($l.Count -eq 1) { return @() }
+    $l[0..($l.Count - 2)]
+}
+
 # Chat menu. Returns @{ args; id; mode } or $null if cancelled.
 #   $ContinueId: the chat just used; offered first ("continue this chat") after a switch.
-function Select-Chat([string] $ContinueId = '') {
+#   -Guess: that chat was worked out from file times (no status line report), so say so.
+function Select-Chat([string] $ContinueId = '', [switch] $Guess) {
     $chats = @(Get-RecentChats 7)
     $items = @(); $acts = @()
     $cur = $chats | Where-Object { $_.id -eq $ContinueId } | Select-Object -First 1
-    if ($cur) { $items += "Continue this chat:  $(Get-Short $cur.title 60)"; $acts += , @('resume', $cur.id) }
+    if ($cur) { $items += "Continue this chat$(if ($Guess) { ' (best guess)' }):  $(Get-Short $cur.title 60)"; $acts += , @('resume', $cur.id) }
     $items += 'New chat'; $acts += , @('new', '')
     foreach ($c in $chats) {
         if ($c.id -eq $ContinueId) { continue }
@@ -436,6 +465,7 @@ if (-not $acc) { return }
 
 $userArgs = @($ClaudeArgs | Where-Object { $_ })
 $baseArgs = @(Remove-SessionArgs $userArgs)
+$switchArgs = @(Remove-Prompt $baseArgs)                                # a typed prompt is sent on the first launch only
 if ($userArgs | Where-Object { $SessionArgs -contains $_ }) {
     $chat = @{ args = $userArgs; id = ''; mode = 'user' }                # e.g. baton -c / baton --resume: no chat menu
     $launchArgs = $userArgs
@@ -444,15 +474,21 @@ if ($userArgs | Where-Object { $SessionArgs -contains $_ }) {
     if (-not $chat) { return }
     $launchArgs = @($baseArgs) + $chat.args
 }
+$RunsDir = Join-Path $Root 'runs'
 
 while ($true) {
     $startedMs = Get-NowMs
-    Start-ClaudeAs $acc $launchArgs
-    # Which chat was just used? Known for new/resumed chats; otherwise the one changed during this run.
-    $usedId = $chat.id
+    $runId = [guid]::NewGuid().ToString('N')
+    Start-ClaudeAs $acc $launchArgs $runId
+    # Which chat was just used? 1) exact ID reported by the status line (also right after /resume inside Claude),
+    # 2) the ID baton chose, 3) a guess: the chat in this folder that changed during the run.
+    $runFile = Join-Path $RunsDir "$runId.txt"
+    $usedId = ''; $guess = $false
+    if (Test-Path $runFile) { $usedId = (Get-Content -Raw $runFile).Trim(); Remove-Item -Force $runFile -ErrorAction SilentlyContinue }
+    if (-not $usedId) { $usedId = $chat.id }
     if (-not $usedId) {
         $changed = @(Get-RecentChats 1 ($startedMs - 2000))
-        if ($changed.Count) { $usedId = $changed[0].id }
+        if ($changed.Count) { $usedId = $changed[0].id; $guess = $true }
     }
     Write-Host ""
     Write-Host " [S] pass the baton (switch account, keep this chat)   [Enter] quit" -ForegroundColor Cyan
@@ -461,7 +497,7 @@ while ($true) {
     $next = Select-Account 'Pass the baton to' $(if ($other) { $other.name } else { '' })
     if (-not $next) { break }
     $acc = $next
-    $chat = Select-Chat $usedId
+    $chat = Select-Chat $usedId -Guess:$guess
     if (-not $chat) { break }
-    $launchArgs = @($baseArgs) + $chat.args
+    $launchArgs = @($switchArgs) + $chat.args
 }

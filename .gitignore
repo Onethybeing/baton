@@ -6,3 +6,4 @@ usage/
 *.tmp
 mcp-state.json
 statusline-inner.txt
+runs/

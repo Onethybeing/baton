@@ -58,6 +58,8 @@ Run several Claude Code accounts on one computer and switch between them fast, w
   - `install.sh` also writes `~/.zshrc` when zsh is the shell or on macOS, and `~/.bash_profile` on macOS.
   - `mcp-sync.js` re-reads each `.claude.json` just before writing and changes only `mcpServers`; `--remove` reports locked files and needs a name.
   - `--model=x` / `--effort=x` count as typed flags.
+  - Review of PR #2: `baton.sh` took a new account's name from its folder (`work-2` when `~/.claude-work` existed) and
+    started the wrong account; it now uses the typed name, cleaned like `accounts.js` does.
 - README explains the wiring with two Mermaid diagrams (GitHub renders them).
 
 ## Status

@@ -79,6 +79,8 @@ pick_account() {   # pick_account "Title" -> PICKED (index) or 1 = cancel; promp
   PICKED=$MENU_RESULT
 }
 
+safe_name() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-'; }   # same cleanup as accounts.js
+
 read_name() {   # read_name "Prompt" -> NAME_IN ('' = cancel)
   printf ' %s (letters, numbers, - or _; empty = cancel): ' "$1" >&2
   IFS= read -r NAME_IN
@@ -121,7 +123,7 @@ manage() {   # -> MANAGE_NEW = name of an account just added (start it), else ''
     MENU_HINT="" MENU_EXTRA="" menu "Manage accounts" 0 "${items[@]}" || return 0
     case $MENU_RESULT in
       0) read_name "New account name"; [ -n "$NAME_IN" ] || continue
-         if out=$(acc add "$NAME_IN"); then sync_shared "$out"; MANAGE_NEW=$(basename "$out" | sed 's/^\.claude-//'); say "  \033[32mAdded '$MANAGE_NEW'.\033[0m"; return 0
+         if out=$(acc add "$NAME_IN"); then sync_shared "$out"; MANAGE_NEW=$(safe_name "$NAME_IN"); say "  \033[32mAdded '$MANAGE_NEW'.\033[0m"; return 0
          fi ;;
       1) pick_account "Rename which account?" || continue
          read_name "New name for '${A_NAME[$PICKED]}'"; [ -n "$NAME_IN" ] || continue
@@ -177,7 +179,7 @@ select_account() {
     if [ "$MENU_RESULT" = M ] || [ "$MENU_RESULT" = ${#A_NAME[@]} ]; then
       if [ "$MENU_RESULT" = M ]; then manage; else
         read_name "New account name"; MANAGE_NEW=""
-        if [ -n "$NAME_IN" ] && out=$(acc add "$NAME_IN"); then sync_shared "$out"; MANAGE_NEW=$(basename "$out" | sed 's/^\.claude-//'); fi
+        if [ -n "$NAME_IN" ] && out=$(acc add "$NAME_IN"); then sync_shared "$out"; MANAGE_NEW=$(safe_name "$NAME_IN"); fi
       fi
       if [ -n "$MANAGE_NEW" ]; then load_accounts; SEL=$(index_of "$MANAGE_NEW"); return 0; fi
       continue

@@ -16,12 +16,15 @@ $MainDir      = Join-Path $HOME '.claude'          # the default account's confi
 $SharedDirs   = 'projects', 'file-history', 'skills', 'plugins', 'commands', 'agents'
 $SharedFiles  = 'settings.json', 'CLAUDE.md'
 $McpJs        = Join-Path $Root 'mcp-sync.js'
+$AgentsJs     = Join-Path $Root 'agents.js'
 
 # ---------------------------------------------------------------- account list
 
-# An account: name, config folder ('' = ~\.claude), default model/effort ('' = none), folders it is used for.
-function New-Account([string] $Name, [string] $Dir, [string] $Model = '', [string] $Effort = '', $Folders = @()) {
-    [pscustomobject]@{ name = $Name; dir = $Dir; model = $Model; effort = $Effort; folders = @($Folders | Where-Object { $_ } | ForEach-Object { [string]$_ }) }
+# An account: name, config folder ('' = ~\.claude), default model/effort ('' = none), folders it is used for,
+# and the coding agent it runs (claude, codex, copilot).
+function New-Account([string] $Name, [string] $Dir, [string] $Model = '', [string] $Effort = '', $Folders = @(), [string] $Agent = 'claude') {
+    if (-not $Agent) { $Agent = 'claude' }
+    [pscustomobject]@{ name = $Name; dir = $Dir; model = $Model; effort = $Effort; folders = @($Folders | Where-Object { $_ } | ForEach-Object { [string]$_ }); agent = $Agent }
 }
 
 function ConvertTo-JsonString([string] $s) { ConvertTo-Json $s }
@@ -32,7 +35,7 @@ function Save-Accounts($List) {
         $folders = '[' + ((@($a.folders) | Where-Object { $_ } | ForEach-Object { ConvertTo-JsonString $_ }) -join ', ') + ']'
         '  {"name": ' + (ConvertTo-JsonString $a.name) + ', "dir": ' + (ConvertTo-JsonString $a.dir) +
             ', "model": ' + (ConvertTo-JsonString $a.model) + ', "effort": ' + (ConvertTo-JsonString $a.effort) +
-            ', "folders": ' + $folders + '}'
+            ', "folders": ' + $folders + ', "agent": ' + (ConvertTo-JsonString $(if ($a.agent) { $a.agent } else { 'claude' })) + '}'
     }
     Set-Content -Path $AccountsFile -Encoding UTF8 -Value ("[`r`n" + ($items -join ",`r`n") + "`r`n]")
 }
@@ -68,7 +71,7 @@ function Get-Accounts {
         if ($x.PSObject.Properties['value'] -and -not $x.PSObject.Properties['name']) { foreach ($y in @($x.value)) { $queue.Enqueue($y) }; continue }
         if ($x.PSObject.Properties['name'] -and ([string]$x.name).Trim()) {
             $folders = if ($x.PSObject.Properties['folders']) { @($x.folders) } else { @() }
-            [void]$flat.Add((New-Account ([string]$x.name).Trim() ([string]$x.dir) ([string]$x.model) ([string]$x.effort) $folders))
+            [void]$flat.Add((New-Account ([string]$x.name).Trim() ([string]$x.dir) ([string]$x.model) ([string]$x.effort) $folders ([string]$x.agent)))
         }
     }
     $seen = @{}; $clean = @()
@@ -77,10 +80,10 @@ function Get-Accounts {
         if ($seen.ContainsKey($key)) { continue }
         $seen[$key] = $true; $clean += $a
     }
-    if (-not ($clean | Where-Object { -not $_.dir })) {          # the default (~\.claude) account must exist
+    if (-not ($clean | Where-Object { -not $_.dir -and $_.agent -eq 'claude' })) {   # the default (~\.claude) account must exist
         $clean = @(New-Account 'main' '') + $clean
     }
-    if ($recovered -or -not (Test-Path $AccountsFile) -or (Get-Content -Raw $AccountsFile) -match '"value"' -or (Get-Content -Raw $AccountsFile) -notmatch '"folders"' -or $clean.Count -ne $flat.Count) {
+    if ($recovered -or -not (Test-Path $AccountsFile) -or (Get-Content -Raw $AccountsFile) -match '"value"' -or (Get-Content -Raw $AccountsFile) -notmatch '"agent"' -or $clean.Count -ne $flat.Count) {
         Save-Accounts $clean                                      # write back the repaired list
     }
     $clean
@@ -99,6 +102,10 @@ function Get-LoginEmail($Acc) {
 }
 
 function Get-Label($Acc, [string] $Tag = '') {
+    if ($Acc.agent -and $Acc.agent -ne 'claude') {               # other coding agents: show which tool it is
+        $d = @($Acc.model, $Acc.effort) | Where-Object { $_ }
+        return ('{0,-12} [{1}]{2}{3}' -f $Acc.name, $Acc.agent, $(if ($d) { "  [$($d -join ' / ')]" } else { '' }), $Tag)
+    }
     $email = Get-LoginEmail $Acc
     $who = if ($email) { $email } else { '(not logged in)' }
     $defaults = @($Acc.model, $Acc.effort) | Where-Object { $_ }
@@ -213,12 +220,23 @@ function Add-Account {
     $accounts = @(Get-Accounts)
     $name = Read-NewName 'New account name' $accounts
     if (-not $name) { return $null }
-    # A folder no other account uses (a renamed account keeps its old folder name) and that isn't on disk yet.
-    $base = Join-Path $HOME ".claude-$name"; $dir = $base; $n = 1
-    while (($accounts | Where-Object { $_.dir -and $_.dir.TrimEnd('\').ToLower() -eq $dir.ToLower() }) -or (Test-Path $dir)) { $n++; $dir = "$base-$n" }
-    $acc = New-Account $name $dir
+    $agent = 'claude'
+    $installed = @(node $AgentsJs installed 2>$null | Where-Object { $_ })
+    if ($installed.Count -gt 1) {
+        $k = Show-Menu "Which coding agent is '$name' for?" $installed 0
+        if ($k -isnot [int] -or $k -lt 0) { return $null }
+        $agent = $installed[$k]
+    }
+    if ($agent -ne 'claude' -and -not ($accounts | Where-Object { $_.agent -eq $agent })) {
+        $dir = (node $AgentsJs defaulthome $agent).Trim()           # first account of a tool uses its existing login
+    } else {
+        # A folder no other account uses (a renamed account keeps its old folder name) and that isn't on disk yet.
+        $base = Join-Path $HOME $(if ($agent -eq 'claude') { ".claude-$name" } else { ".$agent-$name" }); $dir = $base; $n = 1
+        while (($accounts | Where-Object { $_.dir -and $_.dir.TrimEnd('\').ToLower() -eq $dir.ToLower() }) -or (Test-Path $dir)) { $n++; $dir = "$base-$n" }
+    }
+    $acc = New-Account $name $dir '' '' @() $agent
     Save-Accounts (@($accounts) + $acc)
-    Sync-Shared $acc.dir
+    if ($agent -eq 'claude') { Sync-Shared $acc.dir }
     Write-Host "  Added '$name'." -ForegroundColor Green
     $acc
 }
@@ -247,7 +265,10 @@ function Remove-Account {
     $ok = Read-Host " Delete '$($acc.name)' and log it out on this PC? Shared history/memory are kept. (y/N)"
     if ($ok -notmatch '^(y|yes)$') { return }
     Save-Accounts @($accounts | Where-Object { $_.name -ne $acc.name })
-    Remove-AccountDir $acc.dir
+    $toolHome = if ($acc.agent -ne 'claude') { (node $AgentsJs defaulthome $acc.agent).Trim() } else { '' }
+    if ($toolHome -and $acc.dir.TrimEnd('\').ToLower() -eq $toolHome.TrimEnd('\').ToLower()) {
+        Write-Host "  Kept $($acc.dir): it is $($acc.agent)'s own folder." -ForegroundColor Yellow
+    } else { Remove-AccountDir $acc.dir }
     Remove-Item -Force (Join-Path $UsageDir "$($acc.name).json") -ErrorAction SilentlyContinue
     Write-Host "  Deleted '$($acc.name)'." -ForegroundColor Green
 }
@@ -351,6 +372,32 @@ function Add-AccountDefaults($Acc, [string[]] $ArgList) {
 }
 
 #   $RunId: the status line writes this run's exact chat ID to ~/.baton/runs/<RunId>.txt
+# Starts a non-Claude agent (codex, copilot) through agents.js. $Mode: new | last | pick.
+function Start-AgentAs($Acc, [string] $Mode, [string] $Prompt = '', [string[]] $ExtraArgs = @()) {
+    Set-Content $LastFile $Acc.name
+    $e = { param($v) if ($v) { $v } else { '-' } }               # '-' = empty (PowerShell 5.1 drops empty args)
+    $lines = @(node $AgentsJs launch $Acc.agent (& $e $Acc.dir) (& $e $Acc.model) (& $e $Acc.effort) $Mode (& $e $Prompt))
+    $cmd = ''; $envs = @{}; $argv = @()
+    foreach ($l in $lines) {
+        $f = $l -split "`t", 3
+        switch ($f[0]) { 'CMD' { $cmd = $f[1] } 'ENV' { $envs[$f[1]] = $f[2] } 'ARG' { $argv += $f[1] } }
+    }
+    if (-not $cmd) { Write-Host "  Could not start $($Acc.agent)." -ForegroundColor Red; return }
+    $argv += @($ExtraArgs | Where-Object { $_ })
+    $saved = @{}; foreach ($k in $envs.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k, 'Process') }
+    $oldTitle = $Host.UI.RawUI.WindowTitle
+    try {
+        foreach ($k in $envs.Keys) { Set-Item -Path "env:$k" -Value $envs[$k] }
+        $Host.UI.RawUI.WindowTitle = "$($Acc.agent) - $($Acc.name)"
+        Write-Host " Starting $($Acc.agent) as '$($Acc.name)'..." -ForegroundColor Green
+        & $cmd @argv
+    } finally {
+        foreach ($k in $envs.Keys) { if ($null -ne $saved[$k]) { Set-Item -Path "env:$k" -Value $saved[$k] } else { Remove-Item "env:$k" -ErrorAction SilentlyContinue } }
+        $Host.UI.RawUI.WindowTitle = $oldTitle
+    }
+}
+
+#   $RunId: the status line writes this run's exact chat ID to ~/.baton/runs/<RunId>.txt
 function Start-ClaudeAs($Acc, [string[]] $ArgList, [string] $RunId = '') {
     Sync-Shared $Acc.dir
     node $McpJs 2>$null | ForEach-Object { Write-Host $_ -ForegroundColor DarkGray }   # share MCP servers
@@ -432,9 +479,10 @@ function Remove-Prompt([string[]] $List) {
 # Chat menu. Returns @{ args; id; mode } or $null if cancelled.
 #   $ContinueId: the chat just used; offered first ("continue this chat") after a switch.
 #   -Guess: that chat was worked out from file times (no status line report), so say so.
-function Select-Chat([string] $ContinueId = '', [switch] $Guess) {
+function Select-Chat([string] $ContinueId = '', [switch] $Guess, [string] $HandoffFrom = '') {
     $chats = @(Get-RecentChats 7)
     $items = @(); $acts = @()
+    if ($HandoffFrom) { $items += "Continue with handoff from $HandoffFrom (new chat)"; $acts += , @('handoff', '') }
     $cur = $chats | Where-Object { $_.id -eq $ContinueId } | Select-Object -First 1
     if ($cur) { $items += "Continue this chat$(if ($Guess) { ' (best guess)' }):  $(Get-Short $cur.title 60)"; $acts += , @('resume', $cur.id) }
     $items += 'New chat'; $acts += , @('new', '')
@@ -451,8 +499,19 @@ function Select-Chat([string] $ContinueId = '', [switch] $Guess) {
     switch ($act[0]) {
         'new'    { $id = [guid]::NewGuid().ToString(); @{ args = @('--session-id', $id); id = $id; mode = 'new' } }
         'resume' { @{ args = @('--resume', $act[1]); id = $act[1]; mode = 'resume' } }
+        'handoff' { $id = [guid]::NewGuid().ToString(); @{ args = @('--session-id', $id); id = $id; mode = 'handoff' } }
         default  { @{ args = @('--resume'); id = ''; mode = 'picker' } }
     }
+}
+
+# Chat menu for a non-Claude agent. Returns @{ mode = new | last | pick | handoff } or $null.
+function Select-AgentChat($Acc, [string] $HandoffFrom = '') {
+    $items = @(); $modes = @()
+    if ($HandoffFrom) { $items += "Continue with handoff from $HandoffFrom"; $modes += 'handoff' }
+    $items += 'New chat', "Continue last $($Acc.agent) chat", "Pick from $($Acc.agent)'s list"; $modes += 'new', 'last', 'pick'
+    $i = Show-Menu "$($Acc.agent) chat  ($((Get-Location).ProviderPath))" $items 0
+    if ($i -isnot [int] -or $i -lt 0) { return $null }
+    @{ mode = $modes[$i] }
 }
 
 # ---------------------------------------------------------------- main
@@ -466,7 +525,10 @@ if (-not $acc) { return }
 $userArgs = @($ClaudeArgs | Where-Object { $_ })
 $baseArgs = @(Remove-SessionArgs $userArgs)
 $switchArgs = @(Remove-Prompt $baseArgs)                                # a typed prompt is sent on the first launch only
-if ($userArgs | Where-Object { $SessionArgs -contains $_ }) {
+if ($acc.agent -ne 'claude') {
+    $chat = Select-AgentChat $acc
+    if (-not $chat) { return }
+} elseif ($userArgs | Where-Object { $SessionArgs -contains $_ }) {
     $chat = @{ args = $userArgs; id = ''; mode = 'user' }                # e.g. baton -c / baton --resume: no chat menu
     $launchArgs = $userArgs
 } else {
@@ -475,29 +537,53 @@ if ($userArgs | Where-Object { $SessionArgs -contains $_ }) {
     $launchArgs = @($baseArgs) + $chat.args
 }
 $RunsDir = Join-Path $Root 'runs'
+$handoffPrompt = ''; $first = $true
 
 while ($true) {
-    $startedMs = Get-NowMs
-    $runId = [guid]::NewGuid().ToString('N')
-    Start-ClaudeAs $acc $launchArgs $runId
-    # Which chat was just used? 1) exact ID reported by the status line (also right after /resume inside Claude),
-    # 2) the ID baton chose, 3) a guess: the chat in this folder that changed during the run.
-    $runFile = Join-Path $RunsDir "$runId.txt"
     $usedId = ''; $guess = $false
-    if (Test-Path $runFile) { $usedId = (Get-Content -Raw $runFile).Trim(); Remove-Item -Force $runFile -ErrorAction SilentlyContinue }
-    if (-not $usedId) { $usedId = $chat.id }
-    if (-not $usedId) {
-        $changed = @(Get-RecentChats 1 ($startedMs - 2000))
-        if ($changed.Count) { $usedId = $changed[0].id; $guess = $true }
+    if ($acc.agent -eq 'claude') {
+        $startedMs = Get-NowMs
+        $runId = [guid]::NewGuid().ToString('N')
+        $runArgs = if ($chat.mode -eq 'handoff') { @($launchArgs) + $handoffPrompt } else { $launchArgs }
+        Start-ClaudeAs $acc $runArgs $runId
+        # Which chat was just used? 1) exact ID reported by the status line (also right after /resume inside Claude),
+        # 2) the ID baton chose, 3) a guess: the chat in this folder that changed during the run.
+        $runFile = Join-Path $RunsDir "$runId.txt"
+        if (Test-Path $runFile) { $usedId = (Get-Content -Raw $runFile).Trim(); Remove-Item -Force $runFile -ErrorAction SilentlyContinue }
+        if (-not $usedId) { $usedId = $chat.id }
+        if (-not $usedId) {
+            $changed = @(Get-RecentChats 1 ($startedMs - 2000))
+            if ($changed.Count) { $usedId = $changed[0].id; $guess = $true }
+        }
+    } else {
+        $mode = if ($chat.mode -eq 'handoff') { 'new' } else { $chat.mode }
+        $prompt = if ($chat.mode -eq 'handoff') { $handoffPrompt } else { '' }
+        Start-AgentAs $acc $mode $prompt $(if ($first) { $userArgs } else { @() })
     }
+    $first = $false
     Write-Host ""
-    Write-Host " [S] pass the baton (switch account, keep this chat)   [Enter] quit" -ForegroundColor Cyan
+    Write-Host " [S] pass the baton (switch account or agent)   [Enter] quit" -ForegroundColor Cyan
     if ([Console]::ReadKey($true).Key -ne 'S') { break }
+    $prev = $acc
     $other = @(Get-Accounts) | Where-Object { $_.name -ne $acc.name } | Select-Object -First 1
     $next = Select-Account 'Pass the baton to' $(if ($other) { $other.name } else { '' })
     if (-not $next) { break }
     $acc = $next
-    $chat = Select-Chat $usedId -Guess:$guess
-    if (-not $chat) { break }
-    $launchArgs = @($switchArgs) + $chat.args
+    if ($prev.agent -eq 'claude' -and $acc.agent -eq 'claude') {
+        $chat = Select-Chat $usedId -Guess:$guess                        # same chat continues by its ID
+        if (-not $chat) { break }
+        $launchArgs = @($switchArgs) + $chat.args
+    } else {
+        # Different tool (or a tool without shared history): hand over with a notes file.
+        $from = "$($prev.agent) ($($prev.name))"
+        $handoffPrompt = (node $AgentsJs handoff (Get-Location).ProviderPath $prev.agent $prev.name $(if ($usedId) { $usedId } else { '-' })) -join ' '
+        if ($acc.agent -eq 'claude') {
+            $chat = Select-Chat '' -HandoffFrom $from
+            if (-not $chat) { break }
+            $launchArgs = @($chat.args)
+        } else {
+            $chat = Select-AgentChat $acc $from
+            if (-not $chat) { break }
+        }
+    }
 }

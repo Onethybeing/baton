@@ -50,17 +50,18 @@ menu() {
 # ------------------------------------------------------------------ accounts
 # Loads the account list into parallel arrays A_NAME A_DIR A_MODEL A_EFFORT A_EMAIL.
 load_accounts() {
-  A_NAME=(); A_DIR=(); A_MODEL=(); A_EFFORT=(); A_EMAIL=()
-  local name dir model effort email folders
-  while IFS=$'\x1f' read -r name dir model effort email folders; do   # \x1f: empty fields keep their place
+  A_NAME=(); A_DIR=(); A_MODEL=(); A_EFFORT=(); A_EMAIL=(); A_AGENT=()
+  local name dir model effort email folders agent
+  while IFS=$'\x1f' read -r name dir model effort email folders agent; do   # \x1f: empty fields keep their place
     [ -n "$name" ] || continue
-    A_NAME+=("$name"); A_DIR+=("$dir"); A_MODEL+=("$model"); A_EFFORT+=("$effort"); A_EMAIL+=("$email")
+    A_NAME+=("$name"); A_DIR+=("$dir"); A_MODEL+=("$model"); A_EFFORT+=("$effort"); A_EMAIL+=("$email"); A_AGENT+=("${agent:-claude}")
   done < <(acc list)
 }
 
 label() {   # label <index> [tag]
   local i=$1 who extra=""
   who=${A_EMAIL[$i]:-"(not logged in)"}
+  [ "${A_AGENT[$i]}" != claude ] && who="[${A_AGENT[$i]}]"
   if [ -n "${A_MODEL[$i]}${A_EFFORT[$i]}" ]; then extra="  [$(echo "${A_MODEL[$i]} ${A_EFFORT[$i]}" | xargs | sed 's# # / #')]"; fi
   printf '%-12s %s%s%s' "${A_NAME[$i]}" "$who" "$extra" "$2"
 }
@@ -113,6 +114,45 @@ remove_dir() {   # deletes an account folder; links are removed first so shared 
   rm -rf "$dir"
 }
 
+# add_flow: ask name (and coding agent when several are installed), create it -> MANAGE_NEW (name) or 1 = cancelled
+add_flow() {
+  local out agent=claude agents=()
+  MANAGE_NEW=""
+  read_name "New account name"; [ -n "$NAME_IN" ] || return 1
+  while IFS= read -r out; do [ -n "$out" ] && agents+=("$out"); done < <(node "$ROOT/agents.js" installed)
+  if [ ${#agents[@]} -gt 1 ]; then
+    MENU_HINT="" MENU_EXTRA="" menu "Which coding agent is '$NAME_IN' for?" 0 "${agents[@]}" || return 1
+    agent=${agents[$MENU_RESULT]}
+  fi
+  out=$(acc add "$NAME_IN" "$agent") || return 1
+  [ "$agent" = claude ] && sync_shared "$out"
+  MANAGE_NEW=$(safe_name "$NAME_IN"); say "  \033[32mAdded '$MANAGE_NEW'.\033[0m"
+  return 0
+}
+
+# select_agent_chat <index> [handoff-from] -> AGENT_MODE: new | last | pick | handoff; 1 = cancel
+select_agent_chat() {
+  local i=$1 ag=${A_AGENT[$1]} items=() modes=()
+  if [ -n "$2" ]; then items+=("Continue with handoff from $2"); modes+=(handoff); fi
+  items+=("New chat" "Continue last $ag chat" "Pick from $ag's list"); modes+=(new last pick)
+  MENU_HINT="" MENU_EXTRA="" menu "$ag chat  ($PWD)" 0 "${items[@]}" || return 1
+  AGENT_MODE=${modes[$MENU_RESULT]}
+}
+
+# start_agent <index> <mode> [prompt] [extra args...]: start codex / copilot through agents.js
+start_agent() {
+  local i=$1 mode=$2 prompt=$3 kind a b cmd="" envs=() argv=()
+  shift 3 2>/dev/null || shift $#
+  echo "${A_NAME[$i]}" > "$LAST"
+  while IFS=$'\t' read -r kind a b; do
+    case "$kind" in CMD) cmd=$a ;; ENV) envs+=("$a=$b") ;; ARG) argv+=("$a") ;; esac
+  done < <(node "$ROOT/agents.js" launch "${A_AGENT[$i]}" "${A_DIR[$i]:--}" "${A_MODEL[$i]:--}" "${A_EFFORT[$i]:--}" "$mode" "${prompt:--}")
+  [ -n "$cmd" ] || { say "  Could not start ${A_AGENT[$i]}."; return 1; }
+  printf '\033]0;%s - %s\007' "${A_AGENT[$i]}" "${A_NAME[$i]}" >&2
+  say " \033[32mStarting ${A_AGENT[$i]} as '${A_NAME[$i]}'...\033[0m"
+  ( for a in "${envs[@]}"; do export "$a"; done; command "$cmd" "${argv[@]}" "$@" )
+}
+
 # ------------------------------------------------------------------ manage
 manage() {   # -> MANAGE_NEW = name of an account just added (start it), else ''
   MANAGE_NEW=""
@@ -122,9 +162,7 @@ manage() {   # -> MANAGE_NEW = name of an account just added (start it), else ''
   while true; do
     MENU_HINT="" MENU_EXTRA="" menu "Manage accounts" 0 "${items[@]}" || return 0
     case $MENU_RESULT in
-      0) read_name "New account name"; [ -n "$NAME_IN" ] || continue
-         if out=$(acc add "$NAME_IN"); then sync_shared "$out"; MANAGE_NEW=$(safe_name "$NAME_IN"); say "  \033[32mAdded '$MANAGE_NEW'.\033[0m"; return 0
-         fi ;;
+      0) add_flow && return 0 ;;
       1) pick_account "Rename which account?" || continue
          read_name "New name for '${A_NAME[$PICKED]}'"; [ -n "$NAME_IN" ] || continue
          if acc rename "${A_NAME[$PICKED]}" "$NAME_IN"; then
@@ -136,7 +174,7 @@ manage() {   # -> MANAGE_NEW = name of an account just added (start it), else ''
       2) pick_account "Delete which account?" || continue
          printf " Delete '%s' and log it out on this computer? Shared history/memory are kept. (y/N): " "${A_NAME[$PICKED]}" >&2
          read -r yn; case "$yn" in y | Y | yes) ;; *) continue ;; esac
-         if out=$(acc remove "${A_NAME[$PICKED]}"); then remove_dir "$out"; rm -f "$ROOT/usage/${A_NAME[$PICKED]}.json"; say "  \033[32mDeleted '${A_NAME[$PICKED]}'.\033[0m"; fi ;;
+         if out=$(acc remove "${A_NAME[$PICKED]}"); then [ -n "$out" ] && remove_dir "$out"; rm -f "$ROOT/usage/${A_NAME[$PICKED]}.json"; say "  \033[32mDeleted '${A_NAME[$PICKED]}'.\033[0m"; fi ;;
       3) pick_account "Which account should $PWD use?" || continue
          acc bind "${A_NAME[$PICKED]}" "$PWD" && say "  \033[32m$PWD (and its subfolders) will pick '${A_NAME[$PICKED]}' first.\033[0m" ;;
       4) out=$(acc unbind "$PWD"); if [ -n "$out" ]; then say "  \033[32mRemoved rule: $out\033[0m"; else say "  \033[33mNo folder rule applies here.\033[0m"; fi ;;
@@ -178,8 +216,7 @@ select_account() {
     MENU_HINT=", m = manage accounts" MENU_EXTRA="M" menu "$title" "$i" "${labels[@]}" || return 1
     if [ "$MENU_RESULT" = M ] || [ "$MENU_RESULT" = ${#A_NAME[@]} ]; then
       if [ "$MENU_RESULT" = M ]; then manage; else
-        read_name "New account name"; MANAGE_NEW=""
-        if [ -n "$NAME_IN" ] && out=$(acc add "$NAME_IN"); then sync_shared "$out"; MANAGE_NEW=$(safe_name "$NAME_IN"); fi
+        add_flow
       fi
       if [ -n "$MANAGE_NEW" ]; then load_accounts; SEL=$(index_of "$MANAGE_NEW"); return 0; fi
       continue
@@ -200,6 +237,7 @@ ago() {   # ago <ms>
 select_chat() {
   local cont=$1 note="" items=() acts=() id mtime title active line
   [ "$2" = guess ] && note=" (best guess)"
+  [ -n "$3" ] && { items=("Continue with handoff from $3 (new chat)"); acts=("handoff"); }
   while IFS=$'\t' read -r id mtime title; do
     [ -n "$id" ] || continue
     if [ "$id" = "$cont" ]; then items=("Continue this chat$note:  ${title:0:60}" "${items[@]}"); acts=("resume:$id" "${acts[@]}"); continue; fi
@@ -207,7 +245,9 @@ select_chat() {
     items+=("$(printf '%-50s %s%s' "${title:0:48}" "$(ago "$mtime")" "$active")"); acts+=("resume:$id")
   done < <(node "$ROOT/sessions.js" "$PWD" 7 0 --tsv; echo)
   # "New chat" goes right after "Continue this chat" (if present), else first
-  if [ ${#acts[@]} -gt 0 ] && [ "${acts[0]}" = "resume:$cont" ] && [ -n "$cont" ]; then
+  if [ ${#acts[@]} -gt 0 ] && [ "${acts[0]}" = handoff ]; then
+    items=("${items[0]}" "New chat" "${items[@]:1}"); acts=("${acts[0]}" "new" "${acts[@]:1}")
+  elif [ ${#acts[@]} -gt 0 ] && [ "${acts[0]}" = "resume:$cont" ] && [ -n "$cont" ]; then
     items=("${items[0]}" "New chat" "${items[@]:1}"); acts=("${acts[0]}" "new" "${acts[@]:1}")
   else
     items=("New chat" "${items[@]}"); acts=("new" "${acts[@]}")
@@ -218,6 +258,7 @@ select_chat() {
   case "$line" in
     new) CHAT_ID=$(node -e "console.log(require('crypto').randomUUID())"); CHAT_ARGS=(--session-id "$CHAT_ID") ;;
     resume:*) CHAT_ID=${line#resume:}; CHAT_ARGS=(--resume "$CHAT_ID") ;;
+    handoff) CHAT_ID=$(node -e "console.log(require('crypto').randomUUID())"); CHAT_ARGS=(--session-id "$CHAT_ID" "$HANDOFF_PROMPT") ;;
     *) CHAT_ID=""; CHAT_ARGS=(--resume) ;;
   esac
 }
@@ -280,24 +321,41 @@ if [ "$nb" -gt 0 ]; then
        elif ! is_value_flag "${base_args[$((nb - 2))]}"; then switch_args=("${base_args[@]:0:$((nb - 1))}"); fi ;;
   esac
 fi
-if [ -n "$has_session" ]; then CHAT_ID=""; launch=("${user_args[@]}")
+HANDOFF_PROMPT=""; first=1
+if [ "${A_AGENT[$SEL]}" != claude ]; then select_agent_chat "$SEL" || exit 0
+elif [ -n "$has_session" ]; then CHAT_ID=""; launch=("${user_args[@]}")
 else select_chat || exit 0; launch=("${base_args[@]}" "${CHAT_ARGS[@]}"); fi
 
 while true; do
-  started=$(now_ms)
-  RUN_ID=$(node -e "console.log(require('crypto').randomUUID().replace(/-/g,''))")
-  start_claude "$SEL" "${launch[@]}"
-  # which chat was just used: 1) exact ID from the status line, 2) the ID baton chose, 3) a guess from file times
   used=""; guess=""
-  if [ -f "$ROOT/runs/$RUN_ID.txt" ]; then used=$(cat "$ROOT/runs/$RUN_ID.txt"); rm -f "$ROOT/runs/$RUN_ID.txt"; fi
-  [ -z "$used" ] && used=$CHAT_ID
-  if [ -z "$used" ]; then used=$(node "$ROOT/sessions.js" "$PWD" 1 $((started - 2000)) --tsv | cut -f1); [ -n "$used" ] && guess=guess; fi
-  printf '\n \033[36m[s] pass the baton (switch account, keep this chat)   [Enter] quit\033[0m\n' >&2
+  if [ "${A_AGENT[$SEL]}" = claude ]; then
+    started=$(now_ms)
+    RUN_ID=$(node -e "console.log(require('crypto').randomUUID().replace(/-/g,''))")
+    start_claude "$SEL" "${launch[@]}"
+    # which chat was just used: 1) exact ID from the status line, 2) the ID baton chose, 3) a guess from file times
+    if [ -f "$ROOT/runs/$RUN_ID.txt" ]; then used=$(cat "$ROOT/runs/$RUN_ID.txt"); rm -f "$ROOT/runs/$RUN_ID.txt"; fi
+    [ -z "$used" ] && used=$CHAT_ID
+    if [ -z "$used" ]; then used=$(node "$ROOT/sessions.js" "$PWD" 1 $((started - 2000)) --tsv | cut -f1); [ -n "$used" ] && guess=guess; fi
+  else
+    mode=$AGENT_MODE; prompt=""
+    if [ "$AGENT_MODE" = handoff ]; then mode=new; prompt=$HANDOFF_PROMPT; fi
+    if [ -n "$first" ]; then start_agent "$SEL" "$mode" "$prompt" "${user_args[@]}"; else start_agent "$SEL" "$mode" "$prompt"; fi
+  fi
+  first=""
+  printf '\n \033[36m[s] pass the baton (switch account or agent)   [Enter] quit\033[0m\n' >&2
   IFS= read -rsn1 key
   case "$key" in s | S) ;; *) break ;; esac
-  current=${A_NAME[$SEL]}; other=""
-  for n in "${A_NAME[@]}"; do [ "$n" != "$current" ] && { other=$n; break; }; done
+  prev=$SEL; prev_agent=${A_AGENT[$SEL]}; prev_name=${A_NAME[$SEL]}; other=""
+  for n in "${A_NAME[@]}"; do [ "$n" != "$prev_name" ] && { other=$n; break; }; done
   select_account "Pass the baton to" "$other" || break
-  select_chat "$used" "$guess" || break
-  launch=("${switch_args[@]}" "${CHAT_ARGS[@]}")
+  if [ "$prev_agent" = claude ] && [ "${A_AGENT[$SEL]}" = claude ]; then
+    select_chat "$used" "$guess" || break                         # same chat continues by its ID
+    launch=("${switch_args[@]}" "${CHAT_ARGS[@]}")
+  else
+    # different tool (or a tool without shared history): hand over with a notes file
+    HANDOFF_PROMPT=$(node "$ROOT/agents.js" handoff "$PWD" "$prev_agent" "$prev_name" "${used:--}")
+    from="$prev_agent ($prev_name)"
+    if [ "${A_AGENT[$SEL]}" = claude ]; then select_chat "" "" "$from" || break; launch=("${CHAT_ARGS[@]}")
+    else select_agent_chat "$SEL" "$from" || break; fi
+  fi
 done

@@ -21,7 +21,7 @@ function readJson(file) {
 
 function accounts() {
   const flat = x => Array.isArray(x) ? x.flatMap(flat) : (x && x.value && !x.name ? flat(x.value) : (x && x.name ? [x] : []));
-  return flat(readJson(path.join(ROOT, 'accounts.json')) || []).map(a => ({
+  return flat(readJson(path.join(ROOT, 'accounts.json')) || []).filter(a => !a.agent || a.agent === 'claude').map(a => ({
     name: a.name,
     file: a.dir ? path.join(a.dir, '.claude.json') : path.join(os.homedir(), '.claude.json'),
   }));

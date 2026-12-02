@@ -13,7 +13,7 @@ const norm = p => (p ? path.resolve(p).replace(/[\\/]+$/, '').toLowerCase() : ''
 let accounts = [];
 try { accounts = JSON.parse(fs.readFileSync(path.join(ROOT, 'accounts.json'), 'utf8').replace(/^﻿/, '')); } catch (_) {}
 const flat = x => Array.isArray(x) ? x.flatMap(flat) : (x && x.value && !x.name ? flat(x.value) : (x && x.name ? [x] : []));
-accounts = flat(accounts);
+accounts = flat(accounts).filter(a => !a.agent || a.agent === 'claude');   // usage exists for Claude accounts only
 const current = norm(process.env.CLAUDE_CONFIG_DIR);
 const now = Date.now();
 

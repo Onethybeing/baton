@@ -2,11 +2,11 @@
 'use strict';
 // Account list helper for the macOS/Linux launcher (baton.sh). Same accounts.json as baton.ps1.
 //   list                         one line per account, fields split by \x1f (empty fields keep their place):
-//                                name dir model effort email('' = not logged in) folders('|'-joined)
+//                                name dir model effort email('' = not logged in) folders('|'-joined) agent
 //   folder-account <path>        name of the account whose folder rule covers <path> (most specific), or ''
-//   add <name>                   prints the new account's config dir
+//   add <name> [agent]           prints the new account's config dir (agent: claude, codex, copilot)
 //   rename <old> <new>
-//   remove <name>                prints the account's config dir (the caller deletes it)
+//   remove <name>                prints the account's config dir to delete ('' = keep: a tool's own folder)
 //   bind <name> <folder> | unbind <folder>
 //   defaults <name> <model> <effort>     '=' keeps a value, '-' clears it
 // Errors go to stderr with exit code 1.
@@ -32,9 +32,9 @@ function load() {
     const name = String(a.name).trim();
     if (!name || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
-    list.push({ name, dir: a.dir || '', model: a.model || '', effort: a.effort || '', folders: (a.folders || []).filter(Boolean).map(String) });
+    list.push({ name, dir: a.dir || '', model: a.model || '', effort: a.effort || '', folders: (a.folders || []).filter(Boolean).map(String), agent: a.agent || 'claude' });
   }
-  if (!list.some(a => !a.dir)) list.unshift({ name: 'main', dir: '', model: '', effort: '', folders: [] });
+  if (!list.some(a => !a.dir && a.agent === 'claude')) list.unshift({ name: 'main', dir: '', model: '', effort: '', folders: [], agent: 'claude' });
   return list;
 }
 
@@ -45,7 +45,10 @@ function save(list) {
   fs.renameSync(tmp, FILE);
 }
 
+const TOOL_HOME = { codex: '.codex', copilot: '.copilot' };
+
 function email(a) {
+  if (a.agent !== 'claude') return a.agent;                    // other tools: show the tool name
   const cfg = a.dir || path.join(HOME, '.claude');
   const json = a.dir ? path.join(a.dir, '.claude.json') : path.join(HOME, '.claude.json');
   if (WIN && !fs.existsSync(path.join(cfg, '.credentials.json'))) return '';   // macOS keeps the login in Keychain
@@ -66,7 +69,7 @@ const list = load();
 switch (cmd) {
   case 'list':
     // fields split by \x1f, not tab: bash `read` merges repeated tabs, which would shift empty fields
-    for (const a of list) console.log([a.name, a.dir, a.model, a.effort, email(a), a.folders.join('|')].join('\x1f'));
+    for (const a of list) console.log([a.name, a.dir, a.model, a.effort, email(a), a.folders.join('|'), a.agent].join('\x1f'));
     break;
   case 'folder-account': {
     let best = '', len = -1;
@@ -78,10 +81,17 @@ switch (cmd) {
     const name = safe(args[0]);
     if (!name) fail('Use letters or numbers.');
     if (list.some(a => a.name === name)) fail(`'${name}' already exists.`);
-    // a folder no other account uses (a renamed account keeps its old folder name) and that isn't on disk yet
-    const base = path.join(HOME, `.claude-${name}`); let dir = base; let n = 1;
-    while (list.some(a => a.dir && norm(a.dir) === norm(dir)) || fs.existsSync(dir)) { n++; dir = `${base}-${n}`; }
-    list.push({ name, dir, model: '', effort: '', folders: [] }); save(list); console.log(dir);
+    const agent = args[1] || 'claude';
+    if (agent !== 'claude' && !TOOL_HOME[agent]) fail(`Unknown agent '${agent}'.`);
+    let dir;
+    if (agent !== 'claude' && !list.some(a => a.agent === agent)) {
+      dir = path.join(HOME, TOOL_HOME[agent]);                   // first account of a tool uses its existing login
+    } else {
+      // a folder no other account uses (a renamed account keeps its old folder name) and that isn't on disk yet
+      const base = path.join(HOME, agent === 'claude' ? `.claude-${name}` : `.${agent}-${name}`); dir = base; let n = 1;
+      while (list.some(a => a.dir && norm(a.dir) === norm(dir)) || fs.existsSync(dir)) { n++; dir = `${base}-${n}`; }
+    }
+    list.push({ name, dir, model: '', effort: '', folders: [], agent }); save(list); console.log(dir);
     break;
   }
   case 'rename': {
@@ -93,8 +103,11 @@ switch (cmd) {
   }
   case 'remove': {
     const a = find(list, args[0]);
-    if (!a.dir) fail(`'${a.name}' is the main account (~/.claude) and can't be deleted. You can rename it.`);
-    save(list.filter(x => x !== a)); console.log(a.dir);
+    if (!a.dir && a.agent === 'claude') fail(`'${a.name}' is the main account (~/.claude) and can't be deleted. You can rename it.`);
+    save(list.filter(x => x !== a));
+    const own = TOOL_HOME[a.agent] && norm(a.dir) === norm(path.join(HOME, TOOL_HOME[a.agent]));
+    if (own) process.stderr.write(`Kept ${a.dir}: it is ${a.agent}'s own folder.\n`);
+    console.log(own ? '' : a.dir);
     break;
   }
   case 'bind': {

@@ -11,6 +11,7 @@ if (Test-Path $batonAccountsFile) {
         foreach ($batonAcc in (Get-Content -Raw $batonAccountsFile | ConvertFrom-Json)) {
             foreach ($a in @($batonAcc)) {
                 if (-not $a.PSObject.Properties['name'] -or [string]$a.name -notmatch '^[a-z0-9_-]+$') { continue }
+                if ($a.PSObject.Properties['agent'] -and $a.agent -and $a.agent -ne 'claude') { continue }   # Claude accounts only
                 $d = ([string]$a.dir) -replace "'", "''"
                 $set = if ($d) { "`$env:CLAUDE_CONFIG_DIR = '$d'" } else { 'Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue' }
                 $body = "`$old = `$env:CLAUDE_CONFIG_DIR; try { $set; claude @args } finally { if (`$old) { `$env:CLAUDE_CONFIG_DIR = `$old } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue } }"

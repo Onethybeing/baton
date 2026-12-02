@@ -18,6 +18,7 @@ account and keep the same chat.
 | **Per-account defaults** | Default `--model` and `--effort` per account. Flags you type still win. |
 | **Limit warning** | At 90% usage the status bar suggests the account with the most room left. |
 | **`/usage-all`** | 5-hour and 7-day usage of every account in one table. |
+| **Other coding agents** | Accounts can also be **Codex** or **GitHub Copilot CLI** (each with its own login). Switching between tools hands over a short notes file (recent requests, last reply, changed files), so the next tool picks up the work. |
 | **Easy login** | Shows which email each account uses, and how to log a new account in through a private window so the others stay logged in. |
 | **Safe by design** | Never reads or prints credentials. Deleting an account unlinks shared folders first, so shared data is never touched. A damaged account list is backed up and recovered. |
 
@@ -61,6 +62,13 @@ Then open a new terminal and run `baton` (on Windows `cc` works too).
 
 <p align="center"><img src="docs/manage.svg" alt="Manage accounts menu" width="520"></p>
 
+**Other tools (Codex, Copilot):** when you add an account and more than one tool is installed, baton asks which tool it is
+for. The first account of a tool uses that tool's existing login (`~/.codex`, `~/.copilot`); more accounts get their own
+folder. A chat can't move between different tools (each stores chats in its own format), so a switch to another tool
+offers **"Continue with handoff"**: baton writes `~/.baton/handoffs/<folder>.md` (recent requests and last reply of the
+Claude chat, plus git status, diff size and recent commits) and starts the next tool with a prompt to read it.
+Claude to Claude switches still continue the exact same chat.
+
 **Logging in a new account:** add it, type `/login` in Claude, close the page that opens, and open the printed
 link in a private/incognito window. Otherwise the browser reuses the account it is already signed in to.
 
@@ -93,6 +101,9 @@ flowchart LR
     sl -->|"current chat ID"| runs[("runs/*.txt")]
     usage --> warn["/usage-all<br/>+ limit warning"]
     runs -->|"Continue this chat"| menu
+    menu -->|"CODEX_HOME / COPILOT_HOME"| other["Codex / Copilot<br/>own logins"]
+    other -. "switch tool" .-> notes[("handoffs/*.md<br/>notes for the next tool")]
+    work -. "switch tool" .-> notes
 ```
 
 **Passing the baton:** the chat lives in the shared history, so another account can pick it up by its ID.
@@ -130,7 +141,8 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 | `accounts.js` | Account list helper used by `baton.sh` |
 | `sessions.js` | Recent chats of a folder |
 | `mcp-sync.js` | Shares user-level MCP servers across accounts |
-| `statusline.js` | Account tag, limit warning, usage snapshots |
+| `statusline.js` | Account tag, limit warning, usage snapshots, current chat ID |
+| `agents.js` | Codex / Copilot launch details and handoff notes |
 | `usage.js`, `commands/usage-all.md` | `/usage-all` |
 | `install.ps1`, `install.sh`, `setup-statusline.js` | Installers |
 

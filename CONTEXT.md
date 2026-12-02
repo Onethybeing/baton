@@ -27,11 +27,12 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `mcp-sync.js` | Shares user-level `mcpServers` across accounts' `.claude.json` (union; changed copy wins); `--list`, `--remove` |
 | `statusline.js` | `● <account>` tag + your own status line (`statusline-inner.txt`, run with bash) + limit warning; saves usage snapshots to `usage/` and the current chat ID to `runs/` |
 | `usage.js` + `commands/usage-all.md` | `/usage-all` table from the snapshots |
+| `agents.js` | Codex / Copilot support: installed agents, default homes, launch lines (`CMD`/`ENV`/`ARG`), handoff notes |
 | `install.ps1`, `install.sh`, `setup-statusline.js` | Installers; status line is set automatically, old one kept as inner |
 | `docs/*.svg` | README screenshots (drawn, example data only) |
 
 ## Account record (`accounts.json`)
-`{"name", "dir" ('' = ~/.claude), "model", "effort", "folders": [paths]}`
+`{"name", "dir" ('' = ~/.claude), "model", "effort", "folders": [paths], "agent": "claude" | "codex" | "copilot"}`
 
 ## Decisions log
 - Name: **baton** ("pass the baton" between accounts, later agents). Install folder `~/.baton`; repo renamed from `cc-account-switcher`.
@@ -61,6 +62,12 @@ Run several Claude Code accounts on one computer and switch between them fast, w
   - Review of PR #2: `baton.sh` took a new account's name from its folder (`work-2` when `~/.claude-work` existed) and
     started the wrong account; it now uses the typed name, cleaned like `accounts.js` does.
 - README explains the wiring with two Mermaid diagrams (GitHub renders them).
+- Other agents (Codex via `CODEX_HOME`, Copilot via `COPILOT_HOME`; flags read from their `--help`): first account of a
+  tool uses its own home (never deleted by baton), more accounts get `~/.<agent>-<name>`. Chats can't move between tools,
+  so any switch except Claude to Claude offers a handoff: `agents.js handoff` writes `~/.baton/handoffs/<folder>.md`
+  (Claude chat title, last 5 requests, last reply, git status/diff stat/log) and the next agent starts with a prompt to read it.
+  Notes live outside the project so repos stay clean. Usage, status line, MCP sharing and `claude-<name>` are Claude-only.
+- Shell-to-node calls pass `-` for empty values: Windows PowerShell 5.1 drops empty-string arguments to native programs.
 
 ## Status
 - Real test on Windows: a chat started on one account (`--session-id`) was resumed on the other (`--resume`) and remembered its content.
@@ -68,10 +75,12 @@ Run several Claude Code accounts on one computer and switch between them fast, w
   - Windows PowerShell 5.1 and 7: pick, new chat, switch + continue same chat, flags kept, `baton -c` (exact chat via status line), typed prompt not repeated, add/rename/re-add gets its own folder, delete, damaged-file recovery, folder rule, defaults, typed flag wins, rule removal.
   - Linux (WSL Ubuntu, bash 5): the same flows for `baton.sh`, plus `install.sh` (idempotent, zsh without `~/.zshrc`).
   - Sandbox tests (fake home): `mcp-sync.js`, limit warning, `setup-statusline.js`, recovery keeps fields, `O'Brien` paths, `--model=`.
-- Not tested: real browser `/login`, macOS (bash 3.2 syntax used but not run on a Mac).
+  - Other agents (sandbox, fake claude/codex/copilot, PowerShell 5.1 + 7 and Linux): add codex/copilot accounts, Claude to Codex
+    handoff (note has title, requests, last reply), Codex to Claude handoff, deleting a tool account keeps the tool's own folder.
+- Not tested: real browser `/login`, macOS (bash 3.2 syntax used but not run on a Mac), real codex/copilot sessions.
 
 ## Ideas / next
-- Other coding agents (Codex, OpenCode, Gemini CLI) with shared project context: proposed, not built.
+- More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `AGENTS` in `agents.js` once their flags are verified.
 
 ## Maintenance contract
 Update this file in the same commit as any change to behaviour, files, decisions or status.

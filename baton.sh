@@ -347,7 +347,7 @@ while true; do
   printf '\n \033[36m[s] pass the baton (switch account or agent)   [Enter] quit\033[0m\n' >&2
   IFS= read -rsn1 key
   case "$key" in s | S) ;; *) break ;; esac
-  prev=$SEL; prev_agent=${A_AGENT[$SEL]}; prev_name=${A_NAME[$SEL]}; other=""
+  prev=$SEL; prev_agent=${A_AGENT[$SEL]}; prev_name=${A_NAME[$SEL]}; prev_dir=${A_DIR[$SEL]}; other=""
   for n in "${A_NAME[@]}"; do [ "$n" != "$prev_name" ] && { other=$n; break; }; done
   select_account "Pass the baton to" "$other" || break
   if [ "$prev_agent" = claude ] && [ "${A_AGENT[$SEL]}" = claude ]; then
@@ -355,7 +355,7 @@ while true; do
     launch=("${switch_args[@]}" "${CHAT_ARGS[@]}")
   else
     # different tool (or a tool without shared history): hand over with a notes file
-    HANDOFF_PROMPT=$(node "$ROOT/agents.js" handoff "$PWD" "$prev_agent" "$prev_name" "${used:--}")
+    HANDOFF_PROMPT=$(node "$ROOT/agents.js" handoff "$PWD" "$prev_agent" "$prev_name" "${used:--}" "${prev_dir:--}")
     from="$prev_agent ($prev_name)"
     if [ "${A_AGENT[$SEL]}" = claude ]; then select_chat "" "" "$from" || break; launch=("${CHAT_ARGS[@]}")
     else select_agent_chat "$SEL" "$from" || break; fi

@@ -578,7 +578,7 @@ while ($true) {
     } else {
         # Different tool (or a tool without shared history): hand over with a notes file.
         $from = "$($prev.agent) ($($prev.name))"
-        $handoffPrompt = (node $AgentsJs handoff (Get-Location).ProviderPath $prev.agent $prev.name $(if ($usedId) { $usedId } else { '-' })) -join ' '
+        $handoffPrompt = (node $AgentsJs handoff (Get-Location).ProviderPath $prev.agent $prev.name $(if ($usedId) { $usedId } else { '-' }) $(if ($prev.dir) { $prev.dir } else { '-' })) -join ' '
         if ($acc.agent -eq 'claude') {
             $chat = Select-Chat '' -HandoffFrom $from
             if (-not $chat) { break }

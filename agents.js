@@ -6,12 +6,15 @@
 //   launch <agent> <dir> <model> <effort> <mode> [prompt]
 //                                               how to start it, one line each: CMD<tab>x | ENV<tab>K<tab>V | ARG<tab>x
 //                                               mode: new | last | pick; '' model/effort/dir = none/default
-//   handoff <folder> <from agent> <from account> [claude chat id]
-//                                               writes ~/.baton/handoffs/<folder>.md, prints the prompt for the next agent
+//   handoff <folder> <from agent> <from account> [claude chat id] [from account folder]
+//                                               writes ~/.baton/handoffs/<folder>.md, prints the prompt for the next agent.
+//                                               Claude: the given chat. Codex / Copilot: their newest chat in <folder>,
+//                                               read from their own logs in the account folder ('' = the tool's default).
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
 const HOME = os.homedir();
@@ -40,6 +43,95 @@ function git(cwd, args) {
   } catch (_) { return ''; }
 }
 
+const samePath = (a, b) => {
+  const n = x => path.resolve(x).replace(/[\\/]+$/, '');
+  return process.platform === 'win32' ? n(a).toLowerCase() === n(b).toLowerCase() : n(a) === n(b);
+};
+const isAsk = t => !!t.trim() && !t.trimStart().startsWith('<');
+const summary = (title, asks, reply) => ({ title, asks: asks.slice(-5), reply: reply.slice(0, 1500) });
+
+function* jsonl(text) {
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    try { yield JSON.parse(line); } catch (_) { /* skip a damaged line */ }
+  }
+}
+
+// Codex stores chats compressed (.jsonl.zst); Node 22.15+ can read them, older Node skips those files.
+function readLog(file) {
+  const raw = fs.readFileSync(file);
+  if (!file.endsWith('.zst')) return raw.toString('utf8');
+  return zlib.zstdDecompressSync ? zlib.zstdDecompressSync(raw).toString('utf8') : '';
+}
+
+function walk(dir, re, out = []) {
+  let entries;
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return out; }
+  for (const e of entries) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, re, out); else if (re.test(e.name)) out.push(p);
+  }
+  return out;
+}
+
+// Newest Codex chat started in <folder>: <home>/sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl[.zst].
+function codexChat(folder, home) {
+  const files = walk(path.join(home, 'sessions'), /^rollout-.*\.jsonl(\.zst)?$/)
+    .sort((a, b) => path.basename(b).localeCompare(path.basename(a)))      // names start with the time
+    .slice(0, 50);
+  for (const f of files) {
+    let text; try { text = readLog(f); } catch (_) { continue; }
+    let cwd = '', id = '', reply = ''; const items = [], events = [];
+    for (const o of jsonl(text)) {
+      const p = o.payload || {};
+      if (o.type === 'session_meta') { cwd = p.cwd || cwd; id = p.id || p.session_id || id; }
+      else if (o.type === 'event_msg' && p.type === 'item_completed' && p.item && p.item.type === 'UserMessage') {
+        const t = (p.item.content || []).filter(c => c && c.type === 'text').map(c => c.text).join('\n');
+        if (isAsk(t)) items.push(t.trim());
+      } else if (o.type === 'event_msg' && p.type === 'user_message' && typeof p.message === 'string') {
+        if (isAsk(p.message)) events.push(p.message.trim());                 // older Codex versions
+      } else if (o.type === 'response_item' && p.type === 'message' && p.role === 'assistant') {
+        const t = (p.content || []).filter(c => c && c.type === 'output_text').map(c => c.text).join('\n');
+        if (t.trim()) reply = t.trim();
+      }
+    }
+    if (!cwd || !samePath(cwd, folder)) continue;
+    let title = '';
+    try {
+      for (const o of jsonl(fs.readFileSync(path.join(home, 'session_index.jsonl'), 'utf8')))
+        if (o.id === id && o.thread_name) title = o.thread_name;                 // last rename wins
+    } catch (_) { /* no index */ }
+    return summary(title, items.length ? items : events, reply);
+  }
+  return null;
+}
+
+// Newest Copilot chat started in <folder>: <home>/session-state/<id>/events.jsonl.
+function copilotChat(folder, home) {
+  const root = path.join(home, 'session-state');
+  let files;
+  try { files = fs.readdirSync(root).map(d => path.join(root, d, 'events.jsonl')).filter(f => fs.existsSync(f)); } catch (_) { return null; }
+  files = files.map(f => [f, fs.statSync(f).mtimeMs]).sort((a, b) => b[1] - a[1]).slice(0, 50).map(x => x[0]);
+  for (const f of files) {
+    let text; try { text = fs.readFileSync(f, 'utf8'); } catch (_) { continue; }
+    let cwd = '', reply = ''; const asks = [];
+    for (const o of jsonl(text)) {
+      const d = o.data || {};
+      if ((o.type === 'session.start' || o.type === 'session.resume') && d.context && d.context.cwd) cwd = d.context.cwd;
+      else if (o.type === 'user.message' && typeof d.content === 'string' && isAsk(d.content)) asks.push(d.content.trim());
+      else if (o.type === 'assistant.message' && typeof d.content === 'string' && d.content.trim()) reply = d.content.trim();
+    }
+    if (!cwd || !samePath(cwd, folder)) continue;
+    let title = '';
+    try {
+      const m = fs.readFileSync(path.join(path.dirname(f), 'workspace.yaml'), 'utf8').match(/^(?:name|title|summary):[ \t]*(.+)$/m);
+      if (m) title = m[1].trim().replace(/^['"]|['"]$/g, '');
+    } catch (_) { /* no workspace file */ }
+    return summary(title, asks, reply);
+  }
+  return null;
+}
+
 // Recent requests, last reply and title of a Claude chat, from its transcript.
 function claudeChat(folder, id) {
   const file = path.join(HOME, '.claude', 'projects', folder.replace(/[^a-zA-Z0-9]/g, '-'), `${id}.jsonl`);
@@ -54,19 +146,23 @@ function claudeChat(folder, id) {
     if (o.type === 'user' && !o.isMeta && !text.trimStart().startsWith('<')) asks.push(text.trim());
     if (o.type === 'assistant') reply = text.trim();
   }
-  return { title, asks: asks.slice(-5), reply: reply.slice(0, 1500) };
+  return summary(title, asks, reply);
 }
 
-function handoff(folder, fromAgent, fromAccount, chatId) {
-  const chat = fromAgent === 'claude' ? claudeChat(folder, chatId) : null;
+function handoff(folder, fromAgent, fromAccount, chatId, fromDir) {
+  const home = fromDir || (AGENTS[fromAgent] ? path.join(HOME, AGENTS[fromAgent].home) : '');
+  let chat = null;
+  try {
+    chat = fromAgent === 'claude' ? claudeChat(folder, chatId)
+      : fromAgent === 'codex' ? codexChat(folder, home)
+      : fromAgent === 'copilot' ? copilotChat(folder, home) : null;
+  } catch (_) { chat = null; }                                             // a log we can't read: repo state only
   const out = [`# Handoff from ${fromAgent} (account: ${fromAccount})`, '', `Folder: ${folder}`, `Written: ${new Date().toISOString()}`, ''];
   if (chat) {
-    out.push(`## Last chat: ${chat.title || '(untitled)'}`, '', '### Recent requests', ...chat.asks.map(a => `- ${a.replace(/\s+/g, ' ').slice(0, 400)}`), '');
+    out.push(`## Last ${fromAgent} chat: ${chat.title || "(untitled)"}`, '', '### Recent requests', ...chat.asks.map(a => `- ${a.replace(/\s+/g, ' ').slice(0, 400)}`), '');
     if (chat.reply) out.push('### Last reply (start)', '', chat.reply, '');
-  } else if (fromAgent === 'claude') {
-    out.push('No Claude chat transcript was found for this folder, so only the repository state is below.', '');
   } else {
-    out.push(`The previous tool (${fromAgent}) keeps its chats in its own format, so only the repository state is below.`, '');
+    out.push(`No ${fromAgent} chat was found for this folder, so only the repository state is below.`, '');
   }
   const status = git(folder, ['status', '--short']);
   if (git(folder, ['rev-parse', '--is-inside-work-tree']) === 'true') {
@@ -103,7 +199,7 @@ switch (cmd) {
     break;
   }
   case 'handoff':
-    console.log(handoff(path.resolve(a[0] || '.'), a[1] || 'claude', a[2] || '', a[3] || ''));
+    console.log(handoff(path.resolve(a[0] || '.'), a[1] || 'claude', a[2] || '', a[3] || '', a[4] || ''));
     break;
   default:
     console.error('usage: agents.js installed | defaulthome <agent> | launch ... | handoff ...');

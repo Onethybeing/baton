@@ -65,8 +65,10 @@ Then open a new terminal and run `baton` (on Windows `cc` works too).
 **Other tools (Codex, Copilot):** when you add an account and more than one tool is installed, baton asks which tool it is
 for. The first account of a tool uses that tool's existing login (`~/.codex`, `~/.copilot`); more accounts get their own
 folder. A chat can't move between different tools (each stores chats in its own format), so a switch to another tool
-offers **"Continue with handoff"**: baton writes `~/.baton/handoffs/<folder>.md` (recent requests and last reply of the
-Claude chat, plus git status, diff size and recent commits) and starts the next tool with a prompt to read it.
+offers **"Continue with handoff"**: baton writes `~/.baton/handoffs/<folder>.md` (title, recent requests and last reply of the
+previous chat, plus git status, diff size and recent commits) and starts the next tool with a prompt to read it.
+It works in both directions: from Claude it reads the exact chat you were in; from Codex or Copilot it reads their
+newest chat in the same folder from their own logs (Codex's compressed `.jsonl.zst` files need Node 22.15+).
 Claude to Claude switches still continue the exact same chat.
 
 **Logging in a new account:** add it, type `/login` in Claude, close the page that opens, and open the printed

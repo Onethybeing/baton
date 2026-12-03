@@ -65,7 +65,10 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 - Other agents (Codex via `CODEX_HOME`, Copilot via `COPILOT_HOME`; flags read from their `--help`): first account of a
   tool uses its own home (never deleted by baton), more accounts get `~/.<agent>-<name>`. Chats can't move between tools,
   so any switch except Claude to Claude offers a handoff: `agents.js handoff` writes `~/.baton/handoffs/<folder>.md`
-  (Claude chat title, last 5 requests, last reply, git status/diff stat/log) and the next agent starts with a prompt to read it.
+  (chat title, last 5 requests, last reply, git status/diff stat/log; Claude: the exact chat; Codex: newest
+  `<home>/sessions/**/rollout-*.jsonl[.zst]` whose `session_meta.cwd` is the folder, title from `session_index.jsonl`;
+  Copilot: newest `<home>/session-state/*/events.jsonl` whose `session.start` cwd is the folder; the shells pass the
+  previous account's folder as the 5th argument) and the next agent starts with a prompt to read it.
   Notes live outside the project so repos stay clean. Usage, status line, MCP sharing and `claude-<name>` are Claude-only.
   Flags typed after `baton` are Claude flags and are never passed to another tool (review of PR #3).
 - Shell-to-node calls pass `-` for empty values: Windows PowerShell 5.1 drops empty-string arguments to native programs.
@@ -77,7 +80,8 @@ Run several Claude Code accounts on one computer and switch between them fast, w
   - Linux (WSL Ubuntu, bash 5): the same flows for `baton.sh`, plus `install.sh` (idempotent, zsh without `~/.zshrc`).
   - Sandbox tests (fake home): `mcp-sync.js`, limit warning, `setup-statusline.js`, recovery keeps fields, `O'Brien` paths, `--model=`.
   - Other agents (sandbox, fake claude/codex/copilot, PowerShell 5.1 + 7 and Linux): add codex/copilot accounts, Claude to Codex
-    handoff (note has title, requests, last reply), Codex to Claude handoff, deleting a tool account keeps the tool's own folder.
+    handoff (note has title, requests, last reply), Codex to Claude handoff (note has the Codex chat's title, request, reply), deleting a tool account keeps the tool's own folder.
+  - Two-way handoff on this PC's real Codex (.zst) and Copilot logs: title, requests and reply found (counts only checked).
 - Not tested: real browser `/login`, macOS (bash 3.2 syntax used but not run on a Mac), real codex/copilot sessions.
 
 ## Ideas / next

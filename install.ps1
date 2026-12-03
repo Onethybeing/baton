@@ -1,29 +1,33 @@
-# Installs baton for the current Windows user. Run from the cloned folder:
-#   git clone <repo> "$HOME\.baton"; & "$HOME\.baton\install.ps1"
+# Installs baton for the current Windows user: downloads the release binary to ~\.baton\bin,
+# checks its SHA-256, then runs `baton install` (profile line, status line, slash commands).
+# Safe to run again (also updates baton). Needs Claude Code; PowerShell 5.1 or 7.
 $ErrorActionPreference = 'Stop'
-$here = Split-Path -Parent $MyInvocation.MyCommand.Path
-if ((Resolve-Path $here).Path -ne (Join-Path $HOME '.baton')) {
-    throw "Clone this repo to $HOME\.baton first (it is currently at $here)."
-}
+$repo = 'Onethybeing/baton'
+$arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'amd64' }
+$asset = "baton_windows_$arch.zip"
+if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { Write-Host "Note: Claude Code (claude) is not on PATH yet; install it too." -ForegroundColor Yellow }
 
-# 1. Load the baton commands in every PowerShell (5.1 and 7, all hosts incl. VS Code/Cursor terminals)
-$docs = [Environment]::GetFolderPath('MyDocuments')
-$line = '. "$HOME\.baton\shell.ps1"   # baton: Claude account switcher'
-foreach ($sub in 'WindowsPowerShell', 'PowerShell') {
-    $dir = Join-Path $docs $sub; New-Item -ItemType Directory -Force $dir | Out-Null
-    $prof = Join-Path $dir 'profile.ps1'
-    if (-not (Test-Path $prof) -or -not (Select-String -Path $prof -SimpleMatch '.baton\shell.ps1' -Quiet)) {
-        Add-Content $prof "`r`n$line"; Write-Host "Added baton to $prof"
+$userHome = if ($env:BATON_USER_HOME) { $env:BATON_USER_HOME } else { $HOME }   # BATON_USER_HOME: test / sandbox home
+$bin = Join-Path $userHome '.baton\bin'; New-Item -ItemType Directory -Force $bin | Out-Null
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("baton-" + [guid]::NewGuid()); New-Item -ItemType Directory $tmp | Out-Null
+try {
+    $base = if ($env:BATON_RELEASE_URL) { $env:BATON_RELEASE_URL } else { "https://github.com/$repo/releases/latest/download" }   # override: tests
+    try {
+        Invoke-WebRequest "$base/$asset" -OutFile (Join-Path $tmp $asset) -UseBasicParsing
+        Invoke-WebRequest "$base/checksums.txt" -OutFile (Join-Path $tmp 'checksums.txt') -UseBasicParsing
+    } catch {
+        # private repository: download through the GitHub CLI's login
+        if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw "Download failed. While the repository is private, install the GitHub CLI and run: gh auth login" }
+        gh release download --repo $repo --pattern $asset --pattern checksums.txt --dir $tmp --clobber
+        if ($LASTEXITCODE -ne 0) { throw "gh release download failed." }
     }
+    $line = Get-Content (Join-Path $tmp 'checksums.txt') | Where-Object { $_ -match "\s$([regex]::Escape($asset))$" } | Select-Object -First 1
+    $want = if ($line) { ($line -split '\s+')[0].ToLower() } else { '' }
+    $got = (Get-FileHash (Join-Path $tmp $asset) -Algorithm SHA256).Hash.ToLower()
+    if (-not $want -or $want -ne $got) { throw "Checksum mismatch for $asset; not installing." }
+    Expand-Archive (Join-Path $tmp $asset) -DestinationPath (Join-Path $tmp 'x') -Force
+    Copy-Item (Join-Path $tmp 'x\baton.exe') (Join-Path $bin 'baton.exe') -Force
+} finally {
+    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }
-
-# 2. /usage-all and /fanout slash commands
-$cmds = Join-Path $HOME '.claude\commands'; New-Item -ItemType Directory -Force $cmds | Out-Null
-Copy-Item (Join-Path $here 'commands\usage-all.md'), (Join-Path $here 'commands\fanout.md') $cmds -Force
-Write-Host "Installed /usage-all and /fanout"
-
-# 3. Status line: show the active account (your existing status line is kept after it)
-node (Join-Path $here 'setup-statusline.js')
-
-Write-Host ""
-Write-Host "Done. Open a new terminal and run: baton (or cc)" -ForegroundColor Green
+& (Join-Path $bin 'baton.exe') install

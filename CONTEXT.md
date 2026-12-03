@@ -7,11 +7,13 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 `/logout` + `/login`, keeping the same chat when switching.
 
 ## Hard constraints
-- Windows: must work in Windows PowerShell 5.1 **and** PowerShell 7, in every host (console, VS Code, Cursor).
-- macOS/Linux: `baton.sh` must run on bash 3.2 (macOS default).
-- Command is `baton` everywhere; on Windows `cc` is a short alias (not on Unix: `cc` is the C compiler there).
-- Never read, print or commit credentials or personal data. Per-user files are git-ignored:
-  `accounts.json`, `last.txt`, `usage/`, `runs/`, `mcp-state.json`, `statusline-inner.txt`.
+- One Go binary (`~/.baton/bin/baton[.exe]`), no runtime needed. Windows 10+, macOS 12+, Linux; amd64 + arm64.
+- Windows: the profile line works in Windows PowerShell 5.1 **and** PowerShell 7, in every host (console, VS Code, Cursor).
+- Command is `baton` everywhere; `cc` is a short alias in PowerShell only (on macOS/Linux `cc` is the C compiler).
+- Same data files and formats as the old PowerShell/Node version: an existing `~/.baton` keeps working with no migration.
+- Never read, print or commit credentials or personal data (only check that a credentials file exists). Per-user files are
+  git-ignored: `accounts.json`, `last.txt`, `usage/`, `runs/`, `handoffs/`, `fanout/`, `mcp-state.json`, `statusline-inner.txt`, `bin/`.
+- Never delete `~/.claude`, `~/.codex`, `~/.copilot` or the home folder (`share.RemoveAccountDir` refuses them).
 - One account per Claude process: the login is fixed when Claude starts (`CLAUDE_CONFIG_DIR`).
 - Repo is private; no personal names, emails, paths or account names in tracked files (examples use
   `main`, `work`, `personal`, `@example.com`).
@@ -19,24 +21,36 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 ## Files
 | File | Role |
 |---|---|
-| `baton.ps1` | Windows launcher: account menu (folder rule > last used), chat menu, manage menu (M), switch loop (S) |
-| `baton.sh` | macOS/Linux launcher with the same flow; uses `accounts.js` for the account list |
-| `shell.ps1` | Defines `baton`, `cc` and one `claude-<name>` per account (generated from `accounts.json`); dot-sourced from both `profile.ps1` files |
-| `accounts.js` | Account list CLI for `baton.sh` (list / add / rename / remove / bind / unbind / defaults); list fields split by `\x1f` |
-| `sessions.js` | Recent chats of a folder from `~/.claude/projects/<slug>/*.jsonl` (slug = path with non-alphanumerics as `-`); JSON or `--tsv` |
-| `mcp-sync.js` | Shares user-level `mcpServers` across accounts' `.claude.json` (union; changed copy wins); `--list`, `--remove` |
-| `statusline.js` | `● <account>` tag + your own status line (`statusline-inner.txt`, run with bash) + limit warning; saves usage snapshots to `usage/` and the current chat ID to `runs/` |
-| `usage.js` + `commands/usage-all.md` | `/usage-all` table from the snapshots |
-| `fanout.js` | Fan-out: `new/accounts/plan/start/watch/status/wait/open/stop/collect/cleanup/list`, worker wrapper `run` |
-| `commands/fanout.md` | `/fanout` instructions for the lead Claude (decide, assign, compact brief + cards, launch, wait, merge) |
-| `agents.js` | Codex / Copilot support: installed agents, default homes, launch lines (`CMD`/`ENV`/`ARG`), handoff notes |
-| `install.ps1`, `install.sh`, `setup-statusline.js` | Installers; status line is set automatically, old one kept as inner |
+| `cmd/baton` | Subcommand dispatch: no subcommand = menus + loop; `fan`, `install`, `shell-init`, `statusline`, `usage`, `sessions`, `handoff`, `agents`, `accounts`, `mcp`, `version` |
+| `internal/paths` | `BATON_HOME` (default `~/.baton`) and `BATON_USER_HOME` (default the OS home); tests set both |
+| `internal/fsx` | `WriteAtomic` (temp file + POSIX-semantics rename on Windows, so open readers never block it), `ReadFile` (shares delete on Windows), loose JSON |
+| `internal/jsonobj` | Ordered JSON objects: edits `.claude.json` / `settings.json` keeping key order and other values byte-for-byte |
+| `internal/accounts` | `accounts.json` load/repair/save (accepts PowerShell 5.1 files), add/rename/remove/bind/unbind/defaults, labels, last used |
+| `internal/share` | Junctions (Windows API, no cmd.exe) / symlinks to `~/.claude`, newest-wins `settings.json`/`CLAUDE.md`, safe account delete |
+| `internal/claude` | Recent chats of a folder, usage snapshots + `/usage-all` table, MCP union sync / list / remove |
+| `internal/statusline` | `● <account>` tag + the user's own status line (5 s timeout), runs/<id>.txt, usage snapshots, limit warning |
+| `internal/agents` | Codex / Copilot table and launch args, installed agents (24 h cache), npm shim resolution, chat readers (Claude, Codex .zst, Copilot), handoff notes |
+| `internal/launch` | Flag handling, starting tools as an account (Ctrl+C goes to the tool), the pass-the-baton loop (`Loop` with UI + Runner interfaces) |
+| `internal/tui` | Bubble Tea menu / prompt / key primitives (`Term`), account / chat / manage menus (`App`, implements `launch.UI`) |
+| `internal/fanout` | Fan-out: runs, plan check, worktrees, worker wrapper (`fan run`), terminals, dashboard, collect, cleanup |
+| `internal/shell` | `baton install` (profile line, status line, slash commands) and `baton shell-init` (PATH, `cc`, `claude-<name>`) |
+| `assets.go`, `commands/*.md` | `/usage-all` and `/fanout`, embedded in the binary |
+| `install.ps1`, `install.sh` | Download the release binary, check SHA-256, run `baton install` (`BATON_RELEASE_URL` overrides the URL for tests) |
+| `.goreleaser.yaml`, `.github/workflows/go.yml` | Release binaries; CI (`go vet` + `go test` on Windows, Linux, macOS) |
+| `tests/e2e` | `pty_test.py` (pywinpty, Windows) + stand-in agents in `fake/`: menus, switch, handoff, delete, fan-out terminal worker |
+| `tests/parity` | Old Node helpers vs Go on the same fixture (skips once the Node files are removed) |
 | `docs/*.svg` | README screenshots (drawn, example data only) |
 
 ## Account record (`accounts.json`)
 `{"name", "dir" ('' = ~/.claude), "model", "effort", "folders": [paths], "agent": "claude" | "codex" | "copilot"}`
 
 ## Decisions log
+Entries before the Go rewrite name the old PowerShell/Node files; the Go packages keep the same behavior.
+- Go rewrite decisions: npm .cmd shims are resolved to their real program (no cmd.exe re-parsing arguments); junctions are made
+  with the Windows API; WriteAtomic uses POSIX-semantics renames so readers never block writers; the status line only reads
+  accounts.json (never repairs it); MCP/settings edits keep key order (jsonobj); install changes no registry PATH (the profile
+  line runs shell-init); the slash commands are embedded in the binary; Windows sandbox runs (BATON_USER_HOME) never touch
+  the real PowerShell profiles. Full list of rulings: the plan ledger and the PR description.
 - Name: **baton** ("pass the baton" between accounts, later agents). Install folder `~/.baton`; repo renamed from `cc-account-switcher`.
 - Separate config dir per account (official approach), not `setup-token` tokens: tokens are inference-only (no Remote Control).
 - Share `projects`, `file-history`, `skills`, `plugins`, `commands`, `agents` with links (junctions on Windows, no admin; symlinks on Unix); settings and `CLAUDE.md` are copied newest-wins at each launch (Claude writes them atomically, which would break links).
@@ -76,37 +90,32 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 - Shell-to-node calls pass `-` for empty values: Windows PowerShell 5.1 drops empty-string arguments to native programs.
 
 ## Status
-- Real test on Windows: a chat started on one account (`--session-id`) was resumed on the other (`--resume`) and remembered its content.
-- Tested with simulated keypresses in a pseudo-terminal and a stand-in `claude` (which runs the real status line):
-  - Windows PowerShell 5.1 and 7: pick, new chat, switch + continue same chat, flags kept, `baton -c` (exact chat via status line), typed prompt not repeated, add/rename/re-add gets its own folder, delete, damaged-file recovery, folder rule, defaults, typed flag wins, rule removal.
-  - Linux (WSL Ubuntu, bash 5): the same flows for `baton.sh`, plus `install.sh` (idempotent, zsh without `~/.zshrc`).
-  - Sandbox tests (fake home): `mcp-sync.js`, limit warning, `setup-statusline.js`, recovery keeps fields, `O'Brien` paths, `--model=`.
-  - Other agents (sandbox, fake claude/codex/copilot, PowerShell 5.1 + 7 and Linux): add codex/copilot accounts, Claude to Codex
-    handoff (note has title, requests, last reply), Codex to Claude handoff (note has the Codex chat's title, request, reply), deleting a tool account keeps the tool's own folder.
-  - Two-way handoff on this PC's real Codex (.zst) and Copilot logs: title, requests and reply found (counts only checked).
-  - Fan-out (sandbox, fake claude/codex/copilot .cmd shims): plan check, bg start (workers survive the starting process),
-    status/wait, per-agent flags and homes, log parsing, collect (merge + conflict detection + abort), safe cleanup
-    (keeps unmerged branches and dirty worktrees); PTY: dashboard keys (select, details, k twice, t), terminal worker
-    with no result -> b -> resumed in background; tabs layout (dry run, `BATON_FANOUT_DRY=1`).
-- Not tested: real browser `/login`, macOS (bash 3.2 syntax used but not run on a Mac), real codex/copilot sessions.
+- Go rewrite (branch `plan/go-rewrite`, plan in `docs/superpowers/plans/2026-12-03-go-rewrite.md`): all packages built test-first.
+  - `go test ./...` green on Windows and Linux (WSL); macOS runs in CI once the workflow can be pushed.
+  - Parity with the old Node helpers (identical, non-empty output): accounts list, sessions, usage, status line, MCP list and
+    sync result files, fan plan table; handoff notes byte-identical (Claude and Codex sources).
+  - PTY end-to-end (real binary, stand-in agents): switch keeps the chat and flags without repeating the prompt, add a Codex
+    account, Claude -> Codex -> Claude handoff with Codex history, delete keeps `~/.codex`, fan-out terminal worker -> b -> resumed.
+  - Real tools on this PC: `claude`, `codex`, `copilot` resolve through their npm shims and run (`--version`).
+  - Status line ~34 ms per refresh (Node version ~150 ms), measured without an inner command.
+- Not tested: macOS hardware, real browser `/login`, Windows Ctrl+C in a pseudo-terminal (ConPTY can't simulate it; Unix test in CI).
 
 ## Fan-out design
 - Run data: `~/.baton/fanout/<run>/` (gitignored): `run.json` (goal, repo, base commit), `plan.json`, `brief.md`, `card-<id>.md`,
   `task-<id>.json` (one state file per worker, so wrappers never race), `logs/<id>.log`, `wt/<id>` worktrees, `wt/_merge`.
 - Branches: workers `fan/<run>/w<id>`, merged result `fan/<run>/all` (git can't have `fan/<run>` and `fan/<run>/x` both).
-- Workers get a plain prompt ("Read .fanout/WORKER.md and follow it.") because npm installs the agents as `.cmd` shims on
-  Windows, which need a shell; the real instructions, brief and card are files in `<worktree>/.fanout/` (excluded via
+- Workers get a plain prompt ("Read .fanout/WORKER.md and follow it."); the real instructions, brief and card are files in `<worktree>/.fanout/` (excluded via
   `info/exclude`; inside the worktree because Codex/Copilot sandboxes may not read outside it).
 - Headless: Claude `-p --session-id <uuid> --output-format stream-json --verbose --permission-mode acceptEdits --allowedTools Bash`;
   Codex `exec --json -s workspace-write` (resume: `exec resume --json -c sandbox_mode=workspace-write <id>`);
   Copilot `-p --allow-all-tools --no-ask-user --output-format json`. Codex/Copilot session ids are found afterwards
-  from their logs by worktree folder (`agents.js lastChat`).
+  from their logs by worktree folder (`agents.LastChat`).
 - `collect` commits leftovers first, then merges with `--no-ff`; a conflict is aborted and reported. `cleanup` removes only
   clean worktrees and only branches merged into `fan/<run>/all` (or without commits).
 
 ## Ideas / next
-- Go rewrite (one binary, same files and behavior): plan in `docs/superpowers/plans/2026-12-03-go-rewrite.md`, not started.
-- More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `AGENTS` in `agents.js` once their flags are verified.
+- Go rewrite: built and tested on `plan/go-rewrite`; cutover on a real PC and the first release still to do.
+- More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `agents.Table` in `internal/agents/table.go` once their flags are verified (issue #9).
 
 ## Maintenance contract
 Update this file in the same commit as any change to behaviour, files, decisions or status.

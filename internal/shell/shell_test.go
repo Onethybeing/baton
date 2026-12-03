@@ -37,13 +37,15 @@ func TestShellInitBash(t *testing.T) {
 	got := ShellInit(p, "bash", "/h/it's/.baton/bin/baton")
 	for _, want := range []string{
 		`case ":$PATH:" in *':/h/it'\''s/.baton/bin:'*) ;; *) export PATH='/h/it'\''s/.baton/bin':"$PATH" ;; esac`,
-		`cc() { '/h/it'\''s/.baton/bin/baton' "$@"; }`,
 		`claude-main() { (unset CLAUDE_CONFIG_DIR; claude "$@"); }`,
 		`claude-work() { CLAUDE_CONFIG_DIR='/h/it'\''s/.claude-work' claude "$@"; }`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
+	}
+	if strings.Contains(got, "cc()") {
+		t.Fatal("cc must not be defined in bash/zsh: it is the C compiler there")
 	}
 }
 
@@ -147,5 +149,15 @@ func TestStatusLineInvalidSettingsUntouched(t *testing.T) {
 	notes, _ := Install(p, opts(t, p))
 	if b, _ := os.ReadFile(filepath.Join(p.ClaudeMain, "settings.json")); string(b) != `{broken` || !strings.Contains(strings.Join(notes, "\n"), "not valid JSON") {
 		t.Fatalf("settings changed or no note: %q %v", b, notes)
+	}
+}
+
+func TestDefaultOptionsSandboxNeverRealProfiles(t *testing.T) {
+	p := tp(t)
+	t.Setenv("BATON_USER_HOME", p.UserHome)
+	for _, f := range append(DefaultOptions(p).PowerShellProfiles, DefaultOptions(p).RCFiles...) {
+		if !strings.HasPrefix(f, p.UserHome) {
+			t.Fatalf("sandbox install would touch %s", f)
+		}
 	}
 }

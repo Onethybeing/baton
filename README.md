@@ -32,23 +32,25 @@ account and keep the same chat.
 
 ## Install
 
-Needs [Claude Code](https://code.claude.com) and [Node.js](https://nodejs.org). The repo must live in `~/.baton`.
+baton is one small binary (no Node.js or other runtime needed). Needs [Claude Code](https://code.claude.com).
 
 **Windows** (PowerShell 5.1 or 7):
 
 ```powershell
-gh repo clone <owner>/baton "$HOME\.baton"; & "$HOME\.baton\install.ps1"
+irm https://github.com/Onethybeing/baton/releases/latest/download/install.ps1 | iex
 ```
 
 **macOS / Linux** (bash or zsh):
 
 ```bash
-gh repo clone <owner>/baton ~/.baton && ~/.baton/install.sh
+curl -fsSL https://github.com/Onethybeing/baton/releases/latest/download/install.sh | bash
 ```
 
-The installer adds `baton` to your shell profile, installs `/usage-all`, and points the status line at
-`statusline.js`. Your existing status line is kept and shown after the account tag (backup: `settings.json.bak`).
-Then open a new terminal and run `baton` (on Windows `cc` works too).
+The installer puts the binary in `~/.baton/bin` (after checking its SHA-256) and runs `baton install`, which adds one
+line to your shell profile, installs `/usage-all` and `/fanout`, and points the status line at `baton statusline`.
+Your existing status line is kept and shown after the account tag (backup: `settings.json.bak`). Run it again to
+update. Then open a new terminal and run `baton` (`cc` works too). While the repository is private, the installer
+downloads through the GitHub CLI (`gh auth login` first).
 
 ## Use
 
@@ -58,7 +60,7 @@ Then open a new terminal and run `baton` (on Windows `cc` works too).
 | `baton -c`, `baton --resume` | Pick account, skip the chat menu |
 | `baton --model sonnet` | Any Claude flag passes through (and survives a switch) |
 | **M** in the account menu | Add, rename, delete, folder rules, default model/effort, remove a shared MCP server |
-| `claude-<name>` (Windows) | Start one account directly, one command per account |
+| `claude-<name>` | Start one account directly, one command per account |
 | `/usage-all` (inside Claude) | Usage of all accounts |
 | `/fanout <task>` (inside Claude) | Split a task across accounts and tools; `--bg`, `--tabs`, `--plan`, `--max N`, `--accounts a,b` |
 | `baton fan` | Live dashboard of the newest fan-out run |
@@ -71,7 +73,7 @@ folder. A chat can't move between different tools (each stores chats in its own 
 offers **"Continue with handoff"**: baton writes `~/.baton/handoffs/<folder>.md` (title, recent requests and last reply of the
 previous chat, plus git status, diff size and recent commits) and starts the next tool with a prompt to read it.
 It works in both directions: from Claude it reads the exact chat you were in; from Codex or Copilot it reads their
-newest chat in the same folder from their own logs (Codex's compressed `.jsonl.zst` files need Node 22.15+).
+newest chat in the same folder from their own logs (including Codex's compressed `.jsonl.zst` files).
 Claude to Claude switches still continue the exact same chat.
 
 **Logging in a new account:** add it, type `/login` in Claude, close the page that opens, and open the printed
@@ -128,7 +130,7 @@ flowchart LR
     pers -. "linked" .-> hist
     pers -. "linked" .-> tools
 
-    work -->|"status line"| sl["statusline.js"]
+    work -->|"status line"| sl["baton statusline"]
     pers -->|"status line"| sl
     sl -->|"usage %"| usage[("usage/*.json")]
     sl -->|"current chat ID"| runs[("runs/*.txt")]
@@ -169,16 +171,19 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 
 | File | Role |
 |---|---|
-| `baton.ps1` / `baton.sh` | Launcher (Windows / macOS + Linux) |
-| `shell.ps1` | Defines `baton`, `cc` and the `claude-<name>` commands on Windows |
-| `accounts.js` | Account list helper used by `baton.sh` |
-| `sessions.js` | Recent chats of a folder |
-| `mcp-sync.js` | Shares user-level MCP servers across accounts |
-| `statusline.js` | Account tag, limit warning, usage snapshots, current chat ID |
-| `agents.js` | Codex / Copilot launch details and handoff notes |
-| `fanout.js`, `commands/fanout.md` | Fan-out: worktrees, workers, dashboard, merge; the `/fanout` instructions for the lead |
-| `usage.js`, `commands/usage-all.md` | `/usage-all` |
-| `install.ps1`, `install.sh`, `setup-statusline.js` | Installers |
+| `cmd/baton` | The `baton` command (subcommands: menus, `fan`, `install`, `shell-init`, `statusline`, `usage`, ...) |
+| `internal/accounts` | `accounts.json`: load/repair/save, add, rename, delete, folder rules, defaults |
+| `internal/share` | Links the shared folders (junctions / symlinks), newest-wins settings, safe delete |
+| `internal/launch` | Starts Claude / Codex / Copilot as an account; the pass-the-baton loop |
+| `internal/tui` | Account, chat and manage menus |
+| `internal/claude` | Recent chats, usage snapshots and table, MCP sharing |
+| `internal/statusline` | Account tag, limit warning, usage snapshots, current chat ID |
+| `internal/agents` | Codex / Copilot launch details, chat readers, handoff notes |
+| `internal/fanout` | Fan-out: worktrees, workers, terminals, dashboard, merge |
+| `internal/shell` | `baton install` and `baton shell-init` (profile line, status line, slash commands) |
+| `commands/*.md` | `/usage-all` and `/fanout` (embedded in the binary) |
+| `install.ps1`, `install.sh` | Download the release binary, check it, run `baton install` |
+| `tests/e2e`, `tests/parity` | Terminal end-to-end tests with stand-in agents; old-vs-new output checks (until removed) |
 
 ## Compared with other switchers
 

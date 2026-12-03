@@ -1,25 +1,24 @@
 #!/usr/bin/env bash
-# Installs baton (Claude Code account switcher) for macOS / Linux. Run from the cloned folder:
-#   git clone <repo> ~/.baton && ~/.baton/install.sh
-set -e
-here=$(cd "$(dirname "$0")" && pwd)
-[ "$here" = "$HOME/.baton" ] || { echo "Clone this repo to ~/.baton first (it is at $here)."; exit 1; }
-command -v node >/dev/null || { echo "Node.js is required (https://nodejs.org)."; exit 1; }
-chmod +x "$here/baton.sh"
+# Installs baton for macOS / Linux: downloads the release binary to ~/.baton/bin, checks its SHA-256,
+# then runs `baton install` (shell profile line, status line, slash commands). Safe to run again.
+set -euo pipefail
+repo=Onethybeing/baton
+case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) echo "Unsupported OS: $(uname -s)"; exit 1 ;; esac
+case "$(uname -m)" in x86_64 | amd64) arch=amd64 ;; arm64 | aarch64) arch=arm64 ;; *) echo "Unsupported CPU: $(uname -m)"; exit 1 ;; esac
+asset="baton_${os}_${arch}.tar.gz"
+command -v claude >/dev/null || echo "Note: Claude Code (claude) is not on PATH yet; install it too."
 
-line='baton() { bash "$HOME/.baton/baton.sh" "$@"; }   # Claude account switcher'
-# Shell startup files to update: ~/.bashrc always; ~/.zshrc if it exists, zsh is the login shell, or on macOS
-# (zsh is the default there and a new Mac has no ~/.zshrc); ~/.bash_profile on macOS (Terminal opens login shells).
-rcs="$HOME/.bashrc"
-if [ -f "$HOME/.zshrc" ] || [ "$(basename "${SHELL:-}")" = zsh ] || [ "$(uname)" = Darwin ]; then rcs="$rcs $HOME/.zshrc"; fi
-if [ "$(uname)" = Darwin ]; then rcs="$rcs $HOME/.bash_profile"; fi
-for rc in $rcs; do
-  grep -qF '.baton/baton.sh' "$rc" 2>/dev/null || { printf '\n%s\n' "$line" >> "$rc"; echo "Added baton to $rc"; }
-done
-
-mkdir -p "$HOME/.claude/commands"
-cp "$here/commands/usage-all.md" "$here/commands/fanout.md" "$HOME/.claude/commands/"
-echo "Installed /usage-all and /fanout"
-node "$here/setup-statusline.js"
-echo
-echo "Done. Open a new terminal and run: baton"
+bin="${BATON_USER_HOME:-$HOME}/.baton/bin"; mkdir -p "$bin"   # BATON_USER_HOME: test / sandbox home
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+base="${BATON_RELEASE_URL:-https://github.com/$repo/releases/latest/download}"   # override: tests
+if ! { curl -fsSL "$base/$asset" -o "$tmp/$asset" && curl -fsSL "$base/checksums.txt" -o "$tmp/checksums.txt"; }; then
+  # private repository: download through the GitHub CLI's login
+  command -v gh >/dev/null || { echo "Download failed. While the repository is private, install the GitHub CLI and run: gh auth login"; exit 1; }
+  gh release download --repo "$repo" --pattern "$asset" --pattern checksums.txt --dir "$tmp" --clobber
+fi
+want=$(awk -v a="$asset" '$2 == a { print $1 }' "$tmp/checksums.txt")
+if command -v sha256sum >/dev/null; then got=$(sha256sum "$tmp/$asset" | awk '{print $1}'); else got=$(shasum -a 256 "$tmp/$asset" | awk '{print $1}'); fi
+[ -n "$want" ] && [ "$want" = "$got" ] || { echo "Checksum mismatch for $asset; not installing."; exit 1; }
+tar -xzf "$tmp/$asset" -C "$tmp"
+install -m 755 "$tmp/baton" "$bin/baton"
+"$bin/baton" install

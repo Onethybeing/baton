@@ -1,0 +1,25 @@
+# Release binaries for every platform baton supports: goreleaser release --clean
+version: 2
+project_name: baton
+builds:
+  - main: ./cmd/baton
+    binary: baton
+    env: [CGO_ENABLED=0]
+    goos: [windows, darwin, linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{.Version}}"]
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "baton_{{ .Os }}_{{ .Arch }}"
+checksum:
+  name_template: checksums.txt
+changelog:
+  use: github
+release:
+  extra_files:            # the one-line installers in the README download these
+    - glob: ./install.ps1
+    - glob: ./install.sh

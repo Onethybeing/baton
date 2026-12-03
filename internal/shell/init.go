@@ -43,7 +43,7 @@ func ShellInit(p paths.Paths, shell, exe string) string {
 		return b.String()
 	}
 	fmt.Fprintf(&b, "case \":$PATH:\" in *%s*) ;; *) export PATH=%s:\"$PATH\" ;; esac\n", shQuote(":"+bin+":"), shQuote(bin))
-	fmt.Fprintf(&b, "cc() { %s \"$@\"; }\n", shQuote(exe))
+	// no cc here: on macOS/Linux cc is the C compiler
 	for _, a := range list {
 		if a.Agent != "claude" || !reSafeName.MatchString(a.Name) {
 			continue

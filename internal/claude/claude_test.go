@@ -73,7 +73,7 @@ func TestUsageTableGolden(t *testing.T) {
 		"* work   0% (reset)                            -             -        -             3d ago",
 		"  new    no data yet - open this account once",
 		"",
-		"Most room now: work (5h 0% used)",
+		"Most room now: work (5h 0% used; 7d unknown)",
 		"",
 		"* = account of this session. Numbers update while an account is in use.",
 		""}, "\n")

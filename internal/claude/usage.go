@@ -184,13 +184,17 @@ func mostRoom(p paths.Paths, list []accounts.Account, now time.Time) string {
 	if best == "" {
 		return ""
 	}
+	seven := "7d unknown"
+	if u7 := used(bestSnap.SevenDay, now); u7 >= 0 {
+		seven = fmt.Sprintf("7d %d%% used", jsRound(u7))
+	}
 	u := used(bestSnap.FiveHour, now)
 	if u < 0 {
-		return fmt.Sprintf("Most room now: %s", best)
+		return fmt.Sprintf("Most room now: %s (5h unknown; %s)", best, seven)
 	}
 	resets := ""
 	if w := bestSnap.FiveHour; w.ResetsAt != 0 && w.ResetsAt*1000 > float64(now.UnixMilli()) {
 		resets = ", resets in " + Until(w.ResetsAt, now)
 	}
-	return fmt.Sprintf("Most room now: %s (5h %d%% used%s)", best, jsRound(u), resets)
+	return fmt.Sprintf("Most room now: %s (5h %d%% used%s; %s)", best, jsRound(u), resets, seven)
 }

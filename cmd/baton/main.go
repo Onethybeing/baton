@@ -1,0 +1,31 @@
+// baton: switch Claude Code accounts and keep the same chat; hand work to Codex or Copilot; fan out tasks.
+// This file only dispatches subcommands; the work lives in internal/*.
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+)
+
+var version = "dev" // set by the release build (-ldflags "-X main.version=...")
+
+func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+
+const usage = `usage: baton [claude flags]      pick an account and a chat, then start
+       baton version`
+
+func run(args []string, out, errOut io.Writer) int {
+	cmd := ""
+	if len(args) > 0 {
+		cmd = args[0]
+	}
+	switch cmd {
+	case "version":
+		fmt.Fprintf(out, "baton %s\n", version)
+		return 0
+	default:
+		fmt.Fprintln(errOut, usage)
+		return 2
+	}
+}

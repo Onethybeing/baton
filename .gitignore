@@ -10,3 +10,7 @@ runs/
 handoffs/
 Microsoft/
 fanout/
+/dist/
+/baton
+/baton.exe
+.superpowers/

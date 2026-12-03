@@ -48,6 +48,9 @@ func lastValue(text, typ, key string) string {
 	return ""
 }
 
+// ChatTitle: a chat's title from its transcript (custom title, else AI title, else last prompt).
+func ChatTitle(text string) string { return title(text) }
+
 func title(text string) string {
 	t := lastValue(text, "custom-title", "customTitle")
 	if t == "" {

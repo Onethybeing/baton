@@ -218,3 +218,21 @@ func TestNotifyCommand(t *testing.T) {
 		t.Fatalf("status after off: %q", out.String())
 	}
 }
+
+func TestFindCommand(t *testing.T) {
+	uh := sandbox(t)
+	d := uh + "/.claude/projects/C--app"
+	os.MkdirAll(d, 0o755)
+	os.WriteFile(d+"/c1.jsonl", []byte(`{"type":"user","cwd":"C:/app","message":{"content":"fix the login bug"}}`+"\n"+`{"type":"ai-title","aiTitle":"Login bug"}`), 0o644)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"find", "login"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "Login bug") || !strings.Contains(out.String(), "baton --resume c1") {
+		t.Fatalf("code %d %q %q", code, out.String(), errOut.String())
+	}
+	out.Reset()
+	if code := run([]string{"find", "zzz-nothing"}, &out, &errOut); code != 1 || !strings.Contains(out.String(), "No chats match") {
+		t.Fatalf("no match: code %d %q", code, out.String())
+	}
+	if code := run([]string{"find"}, &out, &errOut); code != 2 {
+		t.Fatalf("no query: code %d", code)
+	}
+}

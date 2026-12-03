@@ -33,6 +33,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `internal/launch` | Flag handling, starting tools as an account (Ctrl+C goes to the tool), the pass-the-baton loop (`Loop` with UI + Runner interfaces) |
 | `internal/tui` | Bubble Tea menu / prompt / key primitives (`Term`), account / chat / manage menus (`App`, implements `launch.UI`) |
 | `internal/fanout` | Fan-out: runs, plan check, worktrees, worker wrapper (`fan run`), terminals, dashboard, collect, cleanup |
+| `internal/search` | `baton find`: matches titles and requests across `agents.ClaudeChats` / `CodexChats` / `CopilotChats` (up to 400 newest chats per source), newest first |
 | `internal/notify` | Desktop notifications (off by default, `~/.baton/notify.on`): Windows toast via PowerShell 5.1 WinRT, macOS osascript, Linux notify-send; text only via env/args; `BATON_NOTIFY_LOG` for tests |
 | `internal/doctor` | `baton doctor [--fix]`: profile line, status line, slash commands, skill, PATH, tools, accounts (login file exists, links) |
 | `internal/shell` | `baton install` (profile line, status line, slash commands) and `baton shell-init` (PATH, `cc`, `claude-<name>`) |

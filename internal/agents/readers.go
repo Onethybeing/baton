@@ -16,11 +16,13 @@ import (
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
-// ChatSummary: what a handoff note needs from a chat.
+// ChatSummary: what a handoff note (or a search) needs from a chat.
 type ChatSummary struct {
 	ID, Title string
 	Asks      []string
 	Reply     string
+	Folder    string // the folder the chat ran in
+	MTime     int64  // last change, ms
 }
 
 func summary(id, title string, asks []string, reply string) ChatSummary {
@@ -136,9 +138,8 @@ func readLog(f string) ([]byte, error) {
 
 var reRollout = regexp.MustCompile(`^rollout-.*\.jsonl(\.zst)?$`)
 
-// CodexChat: the newest Codex chat started in folder:
-// <home>/sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl[.zst].
-func CodexChat(home, folder string) (ChatSummary, bool) {
+// codexFiles: <home>/sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl[.zst], newest first.
+func codexFiles(home string) []string {
 	var files []string
 	filepath.WalkDir(filepath.Join(home, "sessions"), func(path string, d os.DirEntry, err error) error {
 		if err == nil && !d.IsDir() && reRollout.MatchString(d.Name()) {
@@ -147,57 +148,96 @@ func CodexChat(home, folder string) (ChatSummary, bool) {
 		return nil
 	})
 	sort.SliceStable(files, func(i, j int) bool { return filepath.Base(files[i]) > filepath.Base(files[j]) }) // names start with the time
+	return files
+}
+
+// parseCodex reads one Codex chat with all its requests (title from session_index.jsonl).
+func parseCodex(home, f string, titles map[string]string) (ChatSummary, bool) {
+	data, err := readLog(f)
+	if err != nil {
+		return ChatSummary{}, false
+	}
+	var items, events []string
+	cwd, id, reply := "", "", ""
+	jsonLines(data, func(o map[string]any) {
+		pl := m(o["payload"])
+		switch typ := s(o["type"]); {
+		case typ == "session_meta":
+			if c := s(pl["cwd"]); c != "" {
+				cwd = c
+			}
+			if x := s(pl["id"]); x != "" {
+				id = x
+			} else if x := s(pl["session_id"]); x != "" {
+				id = x
+			}
+		case typ == "event_msg" && s(pl["type"]) == "item_completed" && s(m(pl["item"])["type"]) == "UserMessage":
+			if t := textParts(m(pl["item"])["content"], "text"); isAsk(t) {
+				items = append(items, strings.TrimSpace(t))
+			}
+		case typ == "event_msg" && s(pl["type"]) == "user_message":
+			if t, ok := pl["message"].(string); ok && isAsk(t) { // older Codex versions
+				events = append(events, strings.TrimSpace(t))
+			}
+		case typ == "response_item" && s(pl["type"]) == "message" && s(pl["role"]) == "assistant":
+			if t := textParts(pl["content"], "output_text"); strings.TrimSpace(t) != "" {
+				reply = strings.TrimSpace(t)
+			}
+		}
+	})
+	if cwd == "" {
+		return ChatSummary{}, false
+	}
+	if len(items) == 0 {
+		items = events
+	}
+	var mt int64
+	if st, err := os.Stat(f); err == nil {
+		mt = st.ModTime().UnixMilli()
+	}
+	return ChatSummary{ID: id, Title: titles[id], Asks: items, Reply: reply, Folder: cwd, MTime: mt}, true
+}
+
+func codexTitles(home string) map[string]string {
+	titles := map[string]string{}
+	if idx, err := fsx.ReadFile(filepath.Join(home, "session_index.jsonl")); err == nil {
+		jsonLines(idx, func(o map[string]any) {
+			if s(o["thread_name"]) != "" {
+				titles[s(o["id"])] = s(o["thread_name"]) // last rename wins
+			}
+		})
+	}
+	return titles
+}
+
+// CodexChats: up to limit Codex chats of an account home, newest first, with all requests.
+func CodexChats(home string, limit int) []ChatSummary {
+	titles := codexTitles(home)
+	var out []ChatSummary
+	for _, f := range codexFiles(home) {
+		if len(out) >= limit {
+			break
+		}
+		if c, ok := parseCodex(home, f, titles); ok {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// CodexChat: the newest Codex chat started in folder (last 5 requests, reply shortened).
+func CodexChat(home, folder string) (ChatSummary, bool) {
+	files := codexFiles(home)
 	if len(files) > 50 {
 		files = files[:50]
 	}
+	titles := codexTitles(home)
 	for _, f := range files {
-		data, err := readLog(f)
-		if err != nil {
-			continue
+		if c, ok := parseCodex(home, f, titles); ok && samePath(c.Folder, folder) {
+			sum := summary(c.ID, c.Title, c.Asks, c.Reply)
+			sum.Folder, sum.MTime = c.Folder, c.MTime
+			return sum, true
 		}
-		var items, events []string
-		cwd, id, reply := "", "", ""
-		jsonLines(data, func(o map[string]any) {
-			pl := m(o["payload"])
-			switch typ := s(o["type"]); {
-			case typ == "session_meta":
-				if c := s(pl["cwd"]); c != "" {
-					cwd = c
-				}
-				if x := s(pl["id"]); x != "" {
-					id = x
-				} else if x := s(pl["session_id"]); x != "" {
-					id = x
-				}
-			case typ == "event_msg" && s(pl["type"]) == "item_completed" && s(m(pl["item"])["type"]) == "UserMessage":
-				if t := textParts(m(pl["item"])["content"], "text"); isAsk(t) {
-					items = append(items, strings.TrimSpace(t))
-				}
-			case typ == "event_msg" && s(pl["type"]) == "user_message":
-				if t, ok := pl["message"].(string); ok && isAsk(t) { // older Codex versions
-					events = append(events, strings.TrimSpace(t))
-				}
-			case typ == "response_item" && s(pl["type"]) == "message" && s(pl["role"]) == "assistant":
-				if t := textParts(pl["content"], "output_text"); strings.TrimSpace(t) != "" {
-					reply = strings.TrimSpace(t)
-				}
-			}
-		})
-		if cwd == "" || !samePath(cwd, folder) {
-			continue
-		}
-		title := ""
-		if idx, err := fsx.ReadFile(filepath.Join(home, "session_index.jsonl")); err == nil {
-			jsonLines(idx, func(o map[string]any) {
-				if s(o["id"]) == id && s(o["thread_name"]) != "" {
-					title = s(o["thread_name"]) // last rename wins
-				}
-			})
-		}
-		if len(items) == 0 {
-			items = events
-		}
-		return summary(id, title, items, reply), true
 	}
 	return ChatSummary{}, false
 }
@@ -207,13 +247,10 @@ var (
 	reEndQuote  = regexp.MustCompile(`^['"]|['"]$`) // one quote at each end, as agents.js
 )
 
-// CopilotChat: the newest Copilot chat started in folder: <home>/session-state/<id>/events.jsonl.
-func CopilotChat(home, folder string) (ChatSummary, bool) {
+// copilotFiles: <home>/session-state/<id>/events.jsonl, newest first.
+func copilotFiles(home string) []string {
 	root := filepath.Join(home, "session-state")
-	entries, err := os.ReadDir(root)
-	if err != nil {
-		return ChatSummary{}, false
-	}
+	entries, _ := os.ReadDir(root)
 	type file struct {
 		path  string
 		mtime int64
@@ -226,43 +263,80 @@ func CopilotChat(home, folder string) (ChatSummary, bool) {
 		}
 	}
 	sort.SliceStable(files, func(i, j int) bool { return files[i].mtime > files[j].mtime })
+	out := make([]string, len(files))
+	for i, f := range files {
+		out[i] = f.path
+	}
+	return out
+}
+
+// parseCopilot reads one Copilot chat with all its requests (title from workspace.yaml).
+func parseCopilot(f string) (ChatSummary, bool) {
+	data, err := fsx.ReadFile(f)
+	if err != nil {
+		return ChatSummary{}, false
+	}
+	cwd, reply := "", ""
+	var asks []string
+	jsonLines(data, func(o map[string]any) {
+		d := m(o["data"])
+		switch typ := s(o["type"]); typ {
+		case "session.start", "session.resume":
+			if c := s(m(d["context"])["cwd"]); c != "" {
+				cwd = c
+			}
+		case "user.message":
+			if t, ok := d["content"].(string); ok && isAsk(t) {
+				asks = append(asks, strings.TrimSpace(t))
+			}
+		case "assistant.message":
+			if t, ok := d["content"].(string); ok && strings.TrimSpace(t) != "" {
+				reply = strings.TrimSpace(t)
+			}
+		}
+	})
+	if cwd == "" {
+		return ChatSummary{}, false
+	}
+	title := ""
+	if y, err := fsx.ReadFile(filepath.Join(filepath.Dir(f), "workspace.yaml")); err == nil {
+		if mm := reYamlTitle.FindSubmatch(y); mm != nil {
+			title = reEndQuote.ReplaceAllString(strings.TrimSpace(string(mm[1])), "")
+		}
+	}
+	var mt int64
+	if st, err := os.Stat(f); err == nil {
+		mt = st.ModTime().UnixMilli()
+	}
+	return ChatSummary{ID: filepath.Base(filepath.Dir(f)), Title: title, Asks: asks, Reply: reply, Folder: cwd, MTime: mt}, true
+}
+
+// CopilotChats: up to limit Copilot chats of an account home, newest first, with all requests.
+func CopilotChats(home string, limit int) []ChatSummary {
+	var out []ChatSummary
+	for _, f := range copilotFiles(home) {
+		if len(out) >= limit {
+			break
+		}
+		if c, ok := parseCopilot(f); ok {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// CopilotChat: the newest Copilot chat started in folder (last 5 requests, reply shortened).
+func CopilotChat(home, folder string) (ChatSummary, bool) {
+	files := copilotFiles(home)
 	if len(files) > 50 {
 		files = files[:50]
 	}
 	for _, f := range files {
-		data, err := fsx.ReadFile(f.path)
-		if err != nil {
-			continue
+		if c, ok := parseCopilot(f); ok && samePath(c.Folder, folder) {
+			sum := summary(c.ID, c.Title, c.Asks, c.Reply)
+			sum.Folder, sum.MTime = c.Folder, c.MTime
+			return sum, true
 		}
-		cwd, reply := "", ""
-		var asks []string
-		jsonLines(data, func(o map[string]any) {
-			d := m(o["data"])
-			switch typ := s(o["type"]); typ {
-			case "session.start", "session.resume":
-				if c := s(m(d["context"])["cwd"]); c != "" {
-					cwd = c
-				}
-			case "user.message":
-				if t, ok := d["content"].(string); ok && isAsk(t) {
-					asks = append(asks, strings.TrimSpace(t))
-				}
-			case "assistant.message":
-				if t, ok := d["content"].(string); ok && strings.TrimSpace(t) != "" {
-					reply = strings.TrimSpace(t)
-				}
-			}
-		})
-		if cwd == "" || !samePath(cwd, folder) {
-			continue
-		}
-		title := ""
-		if y, err := fsx.ReadFile(filepath.Join(filepath.Dir(f.path), "workspace.yaml")); err == nil {
-			if mm := reYamlTitle.FindSubmatch(y); mm != nil {
-				title = reEndQuote.ReplaceAllString(strings.TrimSpace(string(mm[1])), "")
-			}
-		}
-		return summary(filepath.Base(filepath.Dir(f.path)), title, asks, reply), true
 	}
 	return ChatSummary{}, false
 }

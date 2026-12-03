@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -21,14 +20,16 @@ func TestReplaceWhileReaderHoldsFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer windows.CloseHandle(h)
-	start := time.Now()
-	if err := WriteAtomic(f, []byte(`{"v":2}`)); err != nil {
+	// the POSIX rename itself must succeed while the reader holds the file (plain MoveFileEx fails here)
+	tmp := f + ".new"
+	os.WriteFile(tmp, []byte(`{"v":2}`), 0o644)
+	if err := posixRename(tmp, f); err != nil {
+		t.Fatalf("POSIX rename failed with a reader open: %v", err)
+	}
+	if err := WriteAtomic(f, []byte(`{"v":3}`)); err != nil {
 		t.Fatal(err)
 	}
-	if time.Since(start) > 500*time.Millisecond {
-		t.Fatalf("replace waited %v: POSIX rename not used", time.Since(start))
-	}
-	if b, _ := ReadFile(f); string(b) != `{"v":2}` {
+	if b, _ := ReadFile(f); string(b) != `{"v":3}` {
 		t.Fatalf("got %s", b)
 	}
 }

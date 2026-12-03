@@ -195,7 +195,7 @@ func Failed(checks []Check) bool {
 func Print(w io.Writer, checks []Check) {
 	sym := map[Status]string{OK: "\x1b[32m✔\x1b[0m", Warn: "\x1b[33m!\x1b[0m", Fail: "\x1b[31m✖\x1b[0m"}
 	for _, c := range checks {
-		fmt.Fprintf(w, " %s %-16s %s\n", sym[c.Status], c.Name, c.Detail)
+		fmt.Fprintf(w, " %s %-22s %s\n", sym[c.Status], c.Name, c.Detail)
 		if c.Fix != "" && c.Status != OK {
 			fmt.Fprintf(w, "   \x1b[2m→ %s\x1b[0m\n", c.Fix)
 		}

@@ -4,7 +4,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -94,63 +93,6 @@ func TestClaudeChat(t *testing.T) {
 	if _, ok := ClaudeChat(p, folder, ""); ok {
 		t.Fatal("empty id matched")
 	}
-}
-
-var reWritten = regexp.MustCompile(`(?m)^Written: .*$`)
-
-// The note must be byte-identical to the old agents.js output (timestamp masked).
-func TestHandoffNoteGolden(t *testing.T) {
-	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Skip("node not installed")
-	}
-	js, _ := filepath.Abs(filepath.Join("..", "..", "agents.js"))
-	if _, err := os.Stat(js); err != nil {
-		t.Skip("old agents.js not present")
-	}
-	p := tp(t)
-	folder := filepath.Join(p.UserHome, "proj")
-	os.MkdirAll(folder, 0o755)
-	git := func(a ...string) { c := exec.Command("git", a...); c.Dir = folder; c.Run() }
-	git("init", "-q")
-	git("config", "user.email", "t@t")
-	git("config", "user.name", "t")
-	os.WriteFile(filepath.Join(folder, "a.txt"), []byte("a\n"), 0o644)
-	git("add", ".")
-	git("commit", "-qm", "first")
-	os.WriteFile(filepath.Join(folder, "a.txt"), []byte("b\n"), 0o644)
-	os.WriteFile(filepath.Join(folder, "new.txt"), []byte("n\n"), 0o644)
-	write(t, filepath.Join(p.ClaudeMain, "projects", regexp.MustCompile(`[^a-zA-Z0-9]`).ReplaceAllString(folder, "-"), "id1.jsonl"),
-		[]byte(`{"type":"user","message":{"content":"build   the\nlogin page"}}`+"\n"+`{"type":"ai-title","aiTitle":"Login"}`+"\n"+`{"type":"assistant","message":{"content":"done"}}`), time.Time{})
-	for _, tc := range [][]string{{"claude", "main", "id1", ""}, {"codex", "cx", "", filepath.Join(p.UserHome, ".codex")}} {
-		cmd := exec.Command(node, js, "handoff", folder, tc[0], tc[1], dash(tc[2]), dash(tc[3]))
-		cmd.Env = append(os.Environ(), "USERPROFILE="+p.UserHome, "HOME="+p.UserHome)
-		jsPrompt, err := cmd.Output()
-		if err != nil {
-			t.Fatal(err)
-		}
-		noteFile := strings.TrimSpace(strings.SplitN(string(jsPrompt), "first: ", 2)[1])
-		jsNote, _ := os.ReadFile(noteFile)
-		os.Remove(noteFile)
-		prompt, err := Handoff(p, folder, tc[0], tc[1], tc[2], tc[3])
-		if err != nil {
-			t.Fatal(err)
-		}
-		goNote, _ := os.ReadFile(noteFile)
-		if prompt != strings.TrimSpace(string(jsPrompt)) {
-			t.Fatalf("prompt differs:\n%s\n%s", prompt, jsPrompt)
-		}
-		if a, b := reWritten.ReplaceAllString(string(jsNote), "W"), reWritten.ReplaceAllString(string(goNote), "W"); a != b {
-			t.Fatalf("%s note differs:\n--- node\n%s\n--- go\n%s", tc[0], a, b)
-		}
-	}
-}
-
-func dash(s string) string {
-	if s == "" {
-		return "-"
-	}
-	return s
 }
 
 func TestHandoffFileNameUnicode(t *testing.T) {

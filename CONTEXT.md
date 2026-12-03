@@ -38,7 +38,6 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `install.ps1`, `install.sh` | Download the release binary, check SHA-256, run `baton install` (`BATON_RELEASE_URL` overrides the URL for tests) |
 | `.goreleaser.yaml`, `.github/workflows/go.yml` | Release binaries; CI (`go vet` + `go test` on Windows, Linux, macOS) |
 | `tests/e2e` | `pty_test.py` (pywinpty, Windows) + stand-in agents in `fake/`: menus, switch, handoff, delete, fan-out terminal worker |
-| `tests/parity` | Old Node helpers vs Go on the same fixture (skips once the Node files are removed) |
 | `docs/*.svg` | README screenshots (drawn, example data only) |
 
 ## Account record (`accounts.json`)
@@ -92,11 +91,15 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 ## Status
 - Go rewrite (branch `plan/go-rewrite`, plan in `docs/superpowers/plans/2026-12-03-go-rewrite.md`): all packages built test-first.
   - `go test ./...` green on Windows and Linux (WSL); macOS runs in CI once the workflow can be pushed.
-  - Parity with the old Node helpers (identical, non-empty output): accounts list, sessions, usage, status line, MCP list and
+  - Parity with the old Node helpers before they were removed (identical, non-empty output): accounts list, sessions, usage, status line, MCP list and
     sync result files, fan plan table; handoff notes byte-identical (Claude and Codex sources).
   - PTY end-to-end (real binary, stand-in agents): switch keeps the chat and flags without repeating the prompt, add a Codex
     account, Claude -> Codex -> Claude handoff with Codex history, delete keeps `~/.codex`, fan-out terminal worker -> b -> resumed.
   - Real tools on this PC: `claude`, `codex`, `copilot` resolve through their npm shims and run (`--version`).
+  - Cutover on the dev PC (2026-12-03): backup of profiles/settings/commands/accounts first; `baton install` replaced the old
+    profile lines in both PowerShell profiles, moved the status line to `~/.baton/bin/baton statusline` (only that key changed,
+    key order kept, usage monitor kept as inner), `accounts.json` byte-identical; `/usage-all` and the status line matched the
+    Node version on real data; the real account menu shows both logins.
   - Status line ~34 ms per refresh (Node version ~150 ms), measured without an inner command.
 - Not tested: macOS hardware, real browser `/login`, Windows Ctrl+C in a pseudo-terminal (ConPTY can't simulate it; Unix test in CI).
 
@@ -114,7 +117,7 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
   clean worktrees and only branches merged into `fan/<run>/all` (or without commits).
 
 ## Ideas / next
-- Go rewrite: built and tested on `plan/go-rewrite`; cutover on a real PC and the first release still to do.
+- Go rewrite: built, tested and cut over on the dev PC (old Node/PowerShell files removed); first release still to do.
 - More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `agents.Table` in `internal/agents/table.go` once their flags are verified (issue #9).
 
 ## Maintenance contract

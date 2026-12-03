@@ -183,7 +183,7 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 | `internal/shell` | `baton install` and `baton shell-init` (profile line, status line, slash commands) |
 | `commands/*.md` | `/usage-all` and `/fanout` (embedded in the binary) |
 | `install.ps1`, `install.sh` | Download the release binary, check it, run `baton install` |
-| `tests/e2e`, `tests/parity` | Terminal end-to-end tests with stand-in agents; old-vs-new output checks (until removed) |
+| `tests/e2e` | Terminal end-to-end tests with stand-in agents (`pty_test.py`) |
 
 ## Compared with other switchers
 

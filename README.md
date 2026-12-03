@@ -116,6 +116,17 @@ Set `BATON_WARN` (default `90`) to change the limit-warning threshold.
  [↑↓] select  [Enter] details  [t] open in terminal  [k] stop  [m] merge finished  [q] quit
 ```
 
+## Speed and size
+
+Measured with `tests/perf` (CI fails if a budget is exceeded):
+
+| | Linux | Windows | Budget |
+|---|---|---|---|
+| Binary | 4.7 MB | 5.1 MB | 15 MB |
+| `baton version` (start to exit) | 3 ms | 18 ms | 100 ms |
+| Status line refresh (start to exit) | 3 ms | 19 ms | 150 ms |
+| Status line peak memory | 5 MB | (not reported) | 30 MB |
+
 ## How it works
 
 **How it's wired:** every account is its own Claude config folder with its own login, but the folders that hold

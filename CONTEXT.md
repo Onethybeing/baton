@@ -39,6 +39,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `skills/baton-setup/SKILL.md` | Agent skill (Claude Code skill format, readable by any agent): check, install, verify, accounts, troubleshooting, uninstall; embedded and written to `~/.claude/skills/baton-setup/` by `baton install` |
 | `install.ps1`, `install.sh` | Download the release binary, check SHA-256, run `baton install` (`BATON_RELEASE_URL` overrides the URL for tests) |
 | `.goreleaser.yaml`, `.github/workflows/go.yml` | Release binaries; CI (`go vet` + `go test` on Windows, Linux, macOS) |
+| `tests/perf` | Performance budget (binary size, start-up, status line time, peak memory on Unix); CI fails when exceeded |
 | `tests/e2e` | `pty_test.py` (pywinpty, Windows) + stand-in agents in `fake/`: menus, switch, handoff, delete, fan-out terminal worker |
 | `docs/*.svg` | README screenshots (drawn, example data only) |
 
@@ -124,6 +125,9 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
   versions of the menu actions).
 - Its hard rules: never read or print credential files, never delete `~/.claude` / `~/.codex` / `~/.copilot` or account
   folders by hand, logins are done by the user in a private browser window.
+
+- Prompts use a small line editor instead of bubbles/textinput: that package pulled in atotto/clipboard, whose start-up
+  PATH scan made every baton start take 1.3 s under WSL (now 3 ms).
 
 ## Ideas / next
 - Go rewrite: built, tested and cut over on the dev PC (old Node/PowerShell files removed); first release still to do.

@@ -9,7 +9,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -113,41 +112,51 @@ func (m menuModel) View() string {
 	return b.String()
 }
 
-// ---- prompt
+// ---- prompt (a small line editor; bubbles/textinput pulls in a clipboard package whose start-up
+// scan of PATH cost over a second on systems with long PATHs)
 
 type promptModel struct {
-	input     textinput.Model
+	label     string
+	runes     []rune
 	value     string
 	cancelled bool
 }
 
-func newPrompt(text string) promptModel {
-	ti := textinput.New()
-	ti.Prompt = text + ": "
-	ti.CharLimit = 200
-	ti.Focus()
-	return promptModel{input: ti}
-}
+func newPrompt(text string) promptModel { return promptModel{label: text + ": "} }
 
-func (m promptModel) Init() tea.Cmd { return textinput.Blink }
+func (m promptModel) Init() tea.Cmd { return nil }
 
 func (m promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	if k, ok := msg.(tea.KeyMsg); ok {
-		switch k.Type {
-		case tea.KeyEnter:
-			m.value = m.input.Value()
-			return m, tea.Quit
-		case tea.KeyEsc, tea.KeyCtrlC:
-			m.cancelled = true
-			return m, tea.Quit
+	k, ok := msg.(tea.KeyMsg)
+	if !ok {
+		return m, nil
+	}
+	switch k.Type {
+	case tea.KeyEnter:
+		m.value = string(m.runes)
+		return m, tea.Quit
+	case tea.KeyEsc, tea.KeyCtrlC:
+		m.cancelled = true
+		return m, tea.Quit
+	case tea.KeyBackspace:
+		if len(m.runes) > 0 {
+			m.runes = m.runes[:len(m.runes)-1]
+		}
+	case tea.KeyCtrlU:
+		m.runes = nil
+	case tea.KeySpace:
+		if len(m.runes) < 200 {
+			m.runes = append(m.runes, ' ')
+		}
+	case tea.KeyRunes:
+		if len(m.runes)+len(k.Runes) <= 200 {
+			m.runes = append(m.runes, k.Runes...)
 		}
 	}
-	var cmd tea.Cmd
-	m.input, cmd = m.input.Update(msg)
-	return m, cmd
+	return m, nil
 }
 
-func (m promptModel) View() string { return m.input.View() + "\n" }
+func (m promptModel) View() string { return m.label + string(m.runes) + "█\n" }
 
 // ---- one key
 

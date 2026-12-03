@@ -1,0 +1,91 @@
+// Package perf fails CI when baton gets slow or heavy (issue #15). Budgets are generous for shared
+// CI machines; the README shows numbers measured on a normal PC.
+package perf
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+)
+
+const (
+	maxBinary     = 15 << 20 // bytes
+	maxStatusline = 150 * time.Millisecond
+	maxVersion    = 100 * time.Millisecond
+	maxMemoryMB   = 30
+)
+
+var exe string
+
+func TestMain(m *testing.M) {
+	dir, _ := os.MkdirTemp("", "perf")
+	exe = filepath.Join(dir, "baton")
+	if runtime.GOOS == "windows" {
+		exe += ".exe"
+	}
+	if out, err := exec.Command("go", "build", "-trimpath", "-ldflags", "-s -w", "-o", exe, "../../cmd/baton").CombinedOutput(); err != nil {
+		os.Stderr.Write(out)
+		os.Exit(1)
+	}
+	code := m.Run()
+	os.RemoveAll(dir)
+	os.Exit(code)
+}
+
+// median run time of baton with args (stdin given), after one warm-up run.
+func median(t *testing.T, stdin string, args ...string) (time.Duration, *os.ProcessState) {
+	t.Helper()
+	home := t.TempDir()
+	var times []time.Duration
+	var last *os.ProcessState
+	for i := 0; i < 8; i++ {
+		cmd := exec.Command(exe, args...)
+		cmd.Env = append(os.Environ(), "BATON_HOME="+filepath.Join(home, ".baton"), "BATON_USER_HOME="+home, "NO_COLOR=1")
+		cmd.Stdin = strings.NewReader(stdin)
+		start := time.Now()
+		if err := cmd.Run(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+		if i > 0 {
+			times = append(times, time.Since(start))
+		}
+		last = cmd.ProcessState
+	}
+	sort.Slice(times, func(i, j int) bool { return times[i] < times[j] })
+	return times[len(times)/2], last
+}
+
+func TestBinarySize(t *testing.T) {
+	st, err := os.Stat(exe)
+	if err != nil || st.Size() > maxBinary {
+		t.Fatalf("binary is %d bytes (budget %d)", st.Size(), maxBinary)
+	}
+	t.Logf("binary: %.1f MB", float64(st.Size())/(1<<20))
+}
+
+func TestStartupBudget(t *testing.T) {
+	d, _ := median(t, "", "version")
+	t.Logf("baton version: %v", d)
+	if d > maxVersion {
+		t.Fatalf("baton version took %v (budget %v)", d, maxVersion)
+	}
+}
+
+func TestStatuslineBudget(t *testing.T) {
+	d, ps := median(t, `{"session_id":"s","model":{"display_name":"Opus"},"rate_limits":{"five_hour":{"used_percentage":40}}}`, "statusline")
+	t.Logf("baton statusline: %v", d)
+	if d > maxStatusline {
+		t.Fatalf("status line took %v (budget %v)", d, maxStatusline)
+	}
+	if mb, ok := maxRSSMB(ps); ok {
+		t.Logf("baton statusline peak memory: %.1f MB", mb)
+		if mb > maxMemoryMB {
+			t.Fatalf("status line used %.1f MB (budget %d MB)", mb, maxMemoryMB)
+		}
+	}
+}

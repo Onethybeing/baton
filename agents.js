@@ -111,7 +111,8 @@ function copilotChat(folder, home) {
   const root = path.join(home, 'session-state');
   let files;
   try { files = fs.readdirSync(root).map(d => path.join(root, d, 'events.jsonl')).filter(f => fs.existsSync(f)); } catch (_) { return null; }
-  files = files.map(f => [f, fs.statSync(f).mtimeMs]).sort((a, b) => b[1] - a[1]).slice(0, 50).map(x => x[0]);
+  const mtime = f => { try { return fs.statSync(f).mtimeMs; } catch (_) { return -1; } };   // deleted meanwhile: skip
+  files = files.map(f => [f, mtime(f)]).filter(x => x[1] >= 0).sort((a, b) => b[1] - a[1]).slice(0, 50).map(x => x[0]);
   for (const f of files) {
     let text; try { text = fs.readFileSync(f, 'utf8'); } catch (_) { continue; }
     let cwd = '', reply = ''; const asks = [];

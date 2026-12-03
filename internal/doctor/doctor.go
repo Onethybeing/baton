@@ -181,6 +181,16 @@ func orNone(s string) string {
 
 func normalize(b []byte) []byte { return bytes.ReplaceAll(b, []byte("\r\n"), []byte("\n")) }
 
+// NeedsInstall reports whether `baton install` would fix something (a failure or a warning).
+func NeedsInstall(checks []Check) bool {
+	for _, c := range checks {
+		if c.Status != OK && c.Fix == fixInstall {
+			return true
+		}
+	}
+	return false
+}
+
 // Failed reports whether any check failed.
 func Failed(checks []Check) bool {
 	for _, c := range checks {

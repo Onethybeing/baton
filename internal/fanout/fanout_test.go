@@ -290,3 +290,17 @@ func TestStartErrorIsNotAnExit(t *testing.T) {
 		t.Fatal("an exit with a code is not a start error")
 	}
 }
+
+func TestWorkerThatCannotStartNotifies(t *testing.T) {
+	e := setup(t, `{"tasks":[{"id":1,"title":"Ghost","owns":["x/**"],"account":"nobody"}]}`, map[string]string{"1": "c"})
+	notes := filepath.Join(t.TempDir(), "notes.log")
+	t.Setenv("BATON_NOTIFY_LOG", notes)
+	notify.SetEnabled(e.p, true)
+	os.MkdirAll(e.run.Worktree("1"), 0o755)
+	if err := RunWorker(e.p, e.run.ID, "1", false, false, &bytes.Buffer{}); err == nil {
+		t.Fatal("expected an error for a missing account")
+	}
+	if b, _ := os.ReadFile(notes); !strings.Contains(string(b), "Ghost") || !strings.Contains(string(b), "failed") {
+		t.Fatalf("no notification: %q", b)
+	}
+}

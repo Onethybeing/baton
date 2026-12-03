@@ -166,3 +166,72 @@ func TestExportFindsChatOfTheCurrentFolder(t *testing.T) {
 	}
 	t.Fatal("no NOTES.md")
 }
+
+func evilZip(t *testing.T, base string, names ...string) string {
+	f := filepath.Join(t.TempDir(), "evil.zip")
+	fh, _ := os.Create(f)
+	z := zip.NewWriter(fh)
+	w, _ := z.Create("bundle.json")
+	w.Write([]byte(`{"base":"` + base + `"}`))
+	for _, n := range names {
+		w, _ = z.Create(n)
+		w.Write([]byte("#!/bin/sh\necho owned\n"))
+	}
+	z.Close()
+	fh.Close()
+	return f
+}
+
+func TestImportRefusesGitDirAndBackslashes(t *testing.T) {
+	p, repo := setup(t)
+	base := git(t, repo, "rev-parse", "HEAD")
+	for _, name := range []string{"files/.git/hooks/post-commit", "files/.GIT/config", `files/..\..\evil.txt`, `files/sub\..\..\evil.txt`} {
+		if _, err := Import(p, repo, evilZip(t, base, name)); err == nil {
+			t.Fatalf("%s accepted", name)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(repo, ".git", "hooks", "post-commit")); err == nil {
+		t.Fatal("wrote a git hook")
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(repo), "evil.txt")); err == nil {
+		t.Fatal("wrote outside the repository")
+	}
+}
+
+func TestExportSkipsNestedReposSymlinksAndOldBundles(t *testing.T) {
+	p, repo := setup(t)
+	nested := filepath.Join(repo, "vendor", "lib")
+	os.MkdirAll(nested, 0o755)
+	git(t, nested, "init", "-q")
+	os.WriteFile(filepath.Join(repo, "repo-handoff-20261203-1200.zip"), []byte("old bundle"), 0o644)
+	secret := filepath.Join(t.TempDir(), "secret.json")
+	os.WriteFile(secret, []byte("TOKEN"), 0o644)
+	linked := os.Symlink(secret, filepath.Join(repo, "creds")) == nil
+	out := filepath.Join(t.TempDir(), "b.zip")
+	if err := Export(p, repo, out, "main"); err != nil {
+		t.Fatalf("export failed: %v", err)
+	}
+	z, _ := zip.OpenReader(out)
+	defer z.Close()
+	for _, f := range z.File {
+		if strings.Contains(f.Name, "vendor/lib") || strings.Contains(f.Name, "handoff-") || (linked && f.Name == "files/creds") {
+			t.Fatalf("bundle contains %s", f.Name)
+		}
+	}
+}
+
+func TestPatchIgnoresUserDiffSettings(t *testing.T) {
+	p, repo := setup(t)
+	git(t, repo, "config", "diff.noprefix", "true")
+	git(t, repo, "config", "color.diff", "always")
+	os.WriteFile(filepath.Join(repo, "a.txt"), []byte("one\nthree\n"), 0o644)
+	out := filepath.Join(t.TempDir(), "b.zip")
+	if err := Export(p, repo, out, "main"); err != nil {
+		t.Fatal(err)
+	}
+	other := filepath.Join(t.TempDir(), "clone")
+	git(t, filepath.Dir(other), "clone", "-q", repo, other)
+	if _, err := Import(p, other, out); err != nil {
+		t.Fatalf("patch from a noprefix/color config did not apply: %v", err)
+	}
+}

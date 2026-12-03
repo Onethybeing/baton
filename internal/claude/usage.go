@@ -172,7 +172,11 @@ func mostRoom(p paths.Paths, list []accounts.Account, now time.Time) string {
 		if !ok {
 			continue
 		}
-		room := 100 - math.Max(math.Max(used(s.FiveHour, now), used(s.SevenDay, now)), 0)
+		u5, u7 := used(s.FiveHour, now), used(s.SevenDay, now)
+		if u5 < 0 && u7 < 0 {
+			continue // no numbers: can't say it has room
+		}
+		room := 100 - math.Max(math.Max(u5, u7), 0)
 		if room > bestRoom {
 			best, bestRoom, bestSnap = a.Name, room, s
 		}

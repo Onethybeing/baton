@@ -41,7 +41,8 @@ func cmdBundle(args []string, out, errOut io.Writer) int {
 		return 1
 	}
 	if file == "" {
-		file = fmt.Sprintf("%s-handoff-%s.zip", filepath.Base(root), time.Now().Format("20060102-1504"))
+		// next to the repository, not inside it (a zip inside would be picked up by the next export)
+		file = filepath.Join(filepath.Dir(root), fmt.Sprintf("%s-handoff-%s.zip", filepath.Base(root), time.Now().Format("20060102-1504")))
 	}
 	if err := bundle.Export(p, cwd, file, accounts.ReadLast(p)); err != nil {
 		fmt.Fprintln(errOut, err)

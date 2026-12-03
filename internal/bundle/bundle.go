@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -22,6 +23,8 @@ import (
 	"github.com/Onethybeing/baton/internal/fsx"
 	"github.com/Onethybeing/baton/internal/paths"
 )
+
+var reOldBundle = regexp.MustCompile(`-handoff-\d{8}-\d{4}\.zip$`)
 
 type meta struct {
 	Base    string `json:"base"`
@@ -77,7 +80,8 @@ func Export(p paths.Paths, folder, out, account string) error {
 	if err != nil {
 		return err
 	}
-	patch, err := gitOut(root, "diff", "--binary", "HEAD")
+	// fixed options, so the user's diff settings (noprefix, colors, external diff) can't break the patch
+	patch, err := gitOut(root, "diff", "--binary", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "HEAD")
 	if err != nil {
 		return err
 	}
@@ -109,10 +113,14 @@ func Export(p paths.Paths, folder, out, account string) error {
 		}
 	}
 	for _, rel := range strings.Split(untracked, "\x00") {
-		if rel == "" {
-			continue
+		if rel == "" || strings.HasSuffix(rel, "/") || reOldBundle.MatchString(rel) {
+			continue // nested repositories, and earlier handoff zips written into the repo
 		}
-		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		full := filepath.Join(root, filepath.FromSlash(rel))
+		if st, err := os.Lstat(full); err != nil || !st.Mode().IsRegular() {
+			continue // symlinks (could point at files outside the repo, such as credentials) and folders
+		}
+		data, err := os.ReadFile(full)
 		if err != nil {
 			return err
 		}
@@ -123,14 +131,27 @@ func Export(p paths.Paths, folder, out, account string) error {
 	return z.Close()
 }
 
-// safeRel rejects zip entries that would land outside the repository.
+// safeRel accepts only plain relative paths inside the repository: no "..", no absolute or drive
+// paths, no backslashes (Windows would treat them as separators) and nothing under .git (hooks there
+// would run code).
 func safeRel(name string) (string, error) {
+	bad := fmt.Errorf("unsafe path in bundle: %s", name)
 	rel := strings.TrimPrefix(name, "files/")
-	clean := path.Clean(rel)
-	if rel == "" || path.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../") || strings.Contains(clean, ":") {
-		return "", fmt.Errorf("unsafe path in bundle: %s", name)
+	if rel == "" || strings.ContainsAny(rel, `\:`) {
+		return "", bad
 	}
-	return filepath.FromSlash(clean), nil
+	clean := path.Clean(rel)
+	if path.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../") {
+		return "", bad
+	}
+	if first := strings.SplitN(clean, "/", 2)[0]; strings.EqualFold(first, ".git") {
+		return "", bad
+	}
+	local := filepath.FromSlash(clean)
+	if !filepath.IsLocal(local) {
+		return "", bad
+	}
+	return local, nil
 }
 
 // Import applies a bundle to the repository containing folder and saves its notes for the next

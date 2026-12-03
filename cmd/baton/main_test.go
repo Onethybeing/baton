@@ -3,6 +3,11 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
+	"path/filepath"
+
+	"github.com/Onethybeing/baton/internal/paths"
+	"github.com/Onethybeing/baton/internal/search"
 	"strings"
 	"testing"
 )
@@ -271,5 +276,52 @@ func TestHandoffExportImportFlags(t *testing.T) {
 	defer os.Chdir(old)
 	if code := run([]string{"handoff", "--export"}, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "git repository") {
 		t.Fatalf("export outside a repo: code %d %q", code, errOut.String())
+	}
+}
+
+func TestExportDefaultGoesOutsideTheRepo(t *testing.T) {
+	sandbox(t)
+	parent := t.TempDir()
+	repo := parent + "/proj"
+	os.MkdirAll(repo, 0o755)
+	for _, a := range [][]string{{"init", "-q"}, {"config", "user.email", "t@t"}, {"config", "user.name", "t"}, {"commit", "-q", "--allow-empty", "-m", "i"}} {
+		c := exec.Command("git", a...)
+		c.Dir = repo
+		c.Run()
+	}
+	old, _ := os.Getwd()
+	os.Chdir(repo)
+	defer os.Chdir(old)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"handoff", "--export"}, &out, &errOut); code != 0 {
+		t.Fatalf("export: %q", errOut.String())
+	}
+	if m, _ := filepath.Glob(parent + "/proj-handoff-*.zip"); len(m) != 1 {
+		t.Fatalf("default bundle not next to the repo: %q", out.String())
+	}
+	if m, _ := filepath.Glob(repo + "/*.zip"); len(m) != 0 {
+		t.Fatal("bundle written inside the repo")
+	}
+}
+
+func TestOpenHitWithUnreadableAccounts(t *testing.T) {
+	uh := sandbox(t)
+	os.MkdirAll(uh+"/.baton/accounts.json", 0o755) // a folder: reading it fails
+	var out, errOut bytes.Buffer
+	if code := openHit(paths.FromEnv(), search.Hit{Agent: "claude", ID: "c1", Folder: uh}, &out, &errOut); code != 1 {
+		t.Fatalf("code %d", code)
+	}
+}
+
+func TestDoctorFixRepairsWarnings(t *testing.T) {
+	uh := sandbox(t)
+	var out, errOut bytes.Buffer
+	run([]string{"doctor", "--fix"}, &out, &errOut) // full install
+	skill := uh + "/.claude/skills/baton-setup/SKILL.md"
+	os.WriteFile(skill, []byte("old skill"), 0o644) // only a warning is left
+	out.Reset()
+	run([]string{"doctor", "--fix"}, &out, &errOut)
+	if b, _ := os.ReadFile(skill); string(b) == "old skill" {
+		t.Fatalf("--fix left the outdated skill: %q", out.String())
 	}
 }

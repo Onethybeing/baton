@@ -41,7 +41,7 @@ func cmdDoctor(args []string, out io.Writer) int {
 	p := paths.FromEnv()
 	o := shell.DefaultOptions(p)
 	checks := doctor.Run(p, o)
-	if len(args) > 0 && args[0] == "--fix" && doctor.Failed(checks) {
+	if len(args) > 0 && args[0] == "--fix" && doctor.NeedsInstall(checks) {
 		notes, err := shell.Install(p, o)
 		for _, n := range notes {
 			fmt.Fprintln(out, n)

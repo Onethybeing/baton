@@ -85,7 +85,11 @@ func openHit(p paths.Paths, h search.Hit, out, errOut io.Writer) int {
 		fmt.Fprintf(errOut, "The chat's folder is gone: %s\n", h.Folder)
 		return 1
 	}
-	list, _ := accounts.Load(p)
+	list, err := accounts.Load(p)
+	if err != nil || len(list) == 0 {
+		fmt.Fprintf(errOut, "Can't read the account list: %v\n", err)
+		return 1
+	}
 	r := launch.Real{P: p, Out: out, Cwd: h.Folder}
 	if h.Agent == "claude" {
 		acc := list[0]

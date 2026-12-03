@@ -187,6 +187,7 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 	cmd, acc, err := WorkerCommand(p, r, t, interactive, shouldResume(acc.Agent, st.SessionID, resume), sid)
 	if err != nil {
 		r.SetState(t.ID, func(s *State) { s.Status, s.Note, s.EndedAt = "failed", err.Error(), time.Now().UnixMilli() })
+		notifyEnd(p, r, t)
 		return err
 	}
 	status, mode := "working", "bg"
@@ -212,6 +213,7 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 			r.SetState(t.ID, func(s *State) {
 				s.Status, s.Note, s.EndedAt = "failed", "could not start: "+err.Error(), time.Now().UnixMilli()
 			})
+			notifyEnd(p, r, t)
 			return err
 		}
 		r.SetState(t.ID, func(s *State) { s.ChildPid = cmd.Process.Pid })
@@ -236,8 +238,7 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 				s.SessionID = found
 			}
 		})
-		final := r.State(t.ID)
-		notify.Send(p, "baton fan", fmt.Sprintf("Worker %s · %s: %s (%s)", t.ID, t.Title, final.Status, r.ID))
+		notifyEnd(p, r, t)
 		return nil
 	}
 
@@ -254,6 +255,7 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 		r.SetState(t.ID, func(s *State) {
 			s.Status, s.Note, s.EndedAt = "failed", "could not start: "+werr.Error(), time.Now().UnixMilli()
 		})
+		notifyEnd(p, r, t)
 		fmt.Fprintf(out, "%sCould not start %s: %v%s\n", cRed, acc.Agent, werr, cR)
 		time.Sleep(3 * time.Second)
 		return werr
@@ -283,6 +285,11 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 	}
 	time.Sleep(1200 * time.Millisecond)
 	return nil
+}
+
+// notifyEnd tells the user (when notifications are on) how a worker ended.
+func notifyEnd(p paths.Paths, r *Run, t Task) {
+	notify.Send(p, "baton fan", fmt.Sprintf("Worker %s · %s: %s (%s)", t.ID, t.Title, r.State(t.ID).Status, r.ID))
 }
 
 // shouldResume: a Claude worker can only be resumed when a chat id was recorded (a fresh id would

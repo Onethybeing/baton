@@ -12,8 +12,8 @@ var version = "dev" // set by the release build (-ldflags "-X main.version=...")
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
-const usage = `usage: baton [claude flags]      pick an account and a chat, then start
-       baton version`
+const usage = `usage: baton [claude flags]            pick an account and a chat, then start (needs a terminal)
+       baton usage | statusline | sessions | handoff | agents | accounts | mcp | version`
 
 func run(args []string, out, errOut io.Writer) int { return runWithStdin(args, os.Stdin, out, errOut) }
 
@@ -40,8 +40,7 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 		return cmdAgents(args[1:], out, errOut)
 	case "mcp":
 		return cmdMCP(args[1:], out, errOut)
-	default:
-		fmt.Fprintln(errOut, usage)
-		return 2
+	default: // no subcommand: everything is passed to Claude (baton -c, baton --model opus, ...)
+		return cmdLaunch(args, out, errOut)
 	}
 }

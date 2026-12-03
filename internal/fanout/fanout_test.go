@@ -66,6 +66,9 @@ func setup(t *testing.T, plan string, cards map[string]string) env {
 	t.Setenv("BATON_HOME", p.BatonHome)
 	t.Setenv("BATON_USER_HOME", uh)
 	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	t.Setenv("CODEX_HOME", "") // host values must not leak into the stand-in agents
+	t.Setenv("COPILOT_HOME", "")
+	t.Setenv("GEMINI_CLI_HOME", "")
 	bin := filepath.Join(uh, "fakebin")
 	os.MkdirAll(bin, 0o755)
 	os.WriteFile(filepath.Join(bin, "fake.js"), []byte(fakeJS), 0o644)

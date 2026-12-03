@@ -31,6 +31,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `commands/fanout.md` | `/fanout` instructions for the lead Claude (decide, assign, compact brief + cards, launch, wait, merge) |
 | `agents.js` | Codex / Copilot support: installed agents, default homes, launch lines (`CMD`/`ENV`/`ARG`), handoff notes |
 | `install.ps1`, `install.sh`, `setup-statusline.js` | Installers; status line is set automatically, old one kept as inner |
+| `skills/baton-setup/SKILL.md` | Agent skill (Claude Code skill format, readable by any agent): check, install, verify, accounts, troubleshooting, uninstall. Installers copy it to `~/.claude/skills/baton-setup/` (shared by all accounts) |
 | `docs/*.svg` | README screenshots (drawn, example data only) |
 
 ## Account record (`accounts.json`)
@@ -103,6 +104,12 @@ Run several Claude Code accounts on one computer and switch between them fast, w
   from their logs by worktree folder (`agents.js lastChat`).
 - `collect` commits leftovers first, then merges with `--no-ff`; a conflict is aborted and reported. `cleanup` removes only
   clean worktrees and only branches merged into `fan/<run>/all` (or without commits).
+
+## Agent skill
+- `skills/baton-setup/SKILL.md` must match the installers and commands: update it in the same change when install steps,
+  file names, menus or commands change (e.g. at the Go cutover: binary download instead of `git clone` + Node).
+- Its hard rules: never read or print credential files, never delete `~/.claude` / `~/.codex` / `~/.copilot` or account
+  folders by hand, logins are done by the user in a private browser window.
 
 ## Ideas / next
 - More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `AGENTS` in `agents.js` once their flags are verified.

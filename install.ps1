@@ -21,6 +21,9 @@ foreach ($sub in 'WindowsPowerShell', 'PowerShell') {
 $cmds = Join-Path $HOME '.claude\commands'; New-Item -ItemType Directory -Force $cmds | Out-Null
 Copy-Item (Join-Path $here 'commands\usage-all.md'), (Join-Path $here 'commands\fanout.md') $cmds -Force
 Write-Host "Installed /usage-all and /fanout"
+$skill = Join-Path $HOME '.claude\skills\baton-setup'; New-Item -ItemType Directory -Force $skill | Out-Null
+Copy-Item (Join-Path $here 'skills\baton-setup\SKILL.md') $skill -Force
+Write-Host "Installed the baton-setup skill (lets a coding agent set up or repair baton)"
 
 # 3. Status line: show the active account (your existing status line is kept after it)
 node (Join-Path $here 'setup-statusline.js')

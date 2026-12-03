@@ -20,6 +20,9 @@ done
 mkdir -p "$HOME/.claude/commands"
 cp "$here/commands/usage-all.md" "$here/commands/fanout.md" "$HOME/.claude/commands/"
 echo "Installed /usage-all and /fanout"
+mkdir -p "$HOME/.claude/skills/baton-setup"
+cp "$here/skills/baton-setup/SKILL.md" "$HOME/.claude/skills/baton-setup/"
+echo "Installed the baton-setup skill (lets a coding agent set up or repair baton)"
 node "$here/setup-statusline.js"
 echo
 echo "Done. Open a new terminal and run: baton"

@@ -34,6 +34,11 @@ account and keep the same chat.
 
 Needs [Claude Code](https://code.claude.com) and [Node.js](https://nodejs.org). The repo must live in `~/.baton`.
 
+**Let your coding agent do it:** ask Claude Code, Codex or Copilot to *"set up baton using
+`skills/baton-setup/SKILL.md` from github.com/Onethybeing/baton"*. The skill walks the agent through checks, install,
+verification, adding accounts and troubleshooting, and never touches your logins (you sign in yourself). The installer
+also copies it to `~/.claude/skills/baton-setup/`, so later you can just ask Claude to add an account or fix baton.
+
 **Windows** (PowerShell 5.1 or 7):
 
 ```powershell
@@ -179,6 +184,7 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 | `fanout.js`, `commands/fanout.md` | Fan-out: worktrees, workers, dashboard, merge; the `/fanout` instructions for the lead |
 | `usage.js`, `commands/usage-all.md` | `/usage-all` |
 | `install.ps1`, `install.sh`, `setup-statusline.js` | Installers |
+| `skills/baton-setup/SKILL.md` | Agent skill: lets a coding agent install, check, extend or repair baton for the user |
 
 ## Compared with other switchers
 

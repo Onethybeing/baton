@@ -69,7 +69,7 @@ func cmdAccounts(args []string, out, errOut io.Writer) int {
 		return 0
 	case "remove":
 		if arg(2) != "--yes" {
-			fmt.Fprintf(errOut, "This logs '%s' out on this PC and deletes its folder (shared history is kept). Add --yes to confirm.\n", arg(1))
+			fmt.Fprintf(errOut, "This logs '%s' out on this PC and deletes its folder (a tool's own folder and the shared history are kept). Add --yes to confirm.\n", arg(1))
 			return 2
 		}
 		kept, toDelete, err := accounts.Remove(p, arg(1))

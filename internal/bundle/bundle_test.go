@@ -135,3 +135,34 @@ func TestImportRefusesPathsOutsideTheRepo(t *testing.T) {
 		t.Fatal("wrote outside the repository")
 	}
 }
+
+// A chat started in a subfolder (or filed under another spelling of the path) is found from where
+// export runs, not only at the repository root that git reports.
+func TestExportFindsChatOfTheCurrentFolder(t *testing.T) {
+	p, repo := setup(t)
+	sub := filepath.Join(repo, "web")
+	os.MkdirAll(sub, 0o755)
+	os.WriteFile(filepath.Join(sub, "x.txt"), []byte("x\n"), 0o644)
+	d := claude.ProjectDir(p, sub)
+	os.MkdirAll(d, 0o755)
+	os.WriteFile(filepath.Join(d, "c9.jsonl"), []byte(`{"type":"user","message":{"content":"style the web page"}}`), 0o644)
+	out := filepath.Join(t.TempDir(), "s.zip")
+	if err := Export(p, sub, out, "main"); err != nil {
+		t.Fatal(err)
+	}
+	z, _ := zip.OpenReader(out)
+	defer z.Close()
+	for _, f := range z.File {
+		if f.Name == "NOTES.md" {
+			rc, _ := f.Open()
+			b := make([]byte, 4096)
+			n, _ := rc.Read(b)
+			rc.Close()
+			if !strings.Contains(string(b[:n]), "style the web page") {
+				t.Fatalf("notes miss the subfolder chat: %s", b[:n])
+			}
+			return
+		}
+	}
+	t.Fatal("no NOTES.md")
+}

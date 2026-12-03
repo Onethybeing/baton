@@ -101,3 +101,14 @@ func TestHandoffAndAgentsCommands(t *testing.T) {
 		t.Fatalf("agents installed: %d %q", code, errOut.String())
 	}
 }
+
+func TestShellInitCommand(t *testing.T) {
+	sandbox(t)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"shell-init", "powershell"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "function global:cc") {
+		t.Fatalf("code %d out %q", code, out.String())
+	}
+	if code := run([]string{"shell-init", "fish"}, &out, &errOut); code != 2 {
+		t.Fatalf("unknown shell: code %d", code)
+	}
+}

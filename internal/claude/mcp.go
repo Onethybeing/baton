@@ -12,109 +12,14 @@ import (
 
 	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/fsx"
+	"github.com/Onethybeing/baton/internal/jsonobj"
 	"github.com/Onethybeing/baton/internal/paths"
 )
-
-// kv is one key of a JSON object; objects are kept as ordered lists so .claude.json keeps its key
-// order and every value byte-for-byte (only "mcpServers" is changed).
-type kv struct {
-	K string
-	V json.RawMessage
-}
-
-func parseObject(raw []byte) ([]kv, error) {
-	dec := json.NewDecoder(bytes.NewReader(bytes.TrimPrefix(raw, []byte("\xEF\xBB\xBF"))))
-	tok, err := dec.Token()
-	if err != nil {
-		return nil, err
-	}
-	if d, ok := tok.(json.Delim); !ok || d != '{' {
-		return nil, errors.New("not a JSON object")
-	}
-	var out []kv
-	for dec.More() {
-		t, err := dec.Token()
-		if err != nil {
-			return nil, err
-		}
-		k, _ := t.(string)
-		var v json.RawMessage
-		if err := dec.Decode(&v); err != nil {
-			return nil, err
-		}
-		out = append(out, kv{k, v})
-	}
-	if _, err := dec.Token(); err != nil { // closing brace
-		return nil, err
-	}
-	if dec.More() {
-		return nil, errors.New("trailing data")
-	}
-	return out, nil
-}
-
-func encodeObject(o []kv) []byte {
-	var b bytes.Buffer
-	b.WriteByte('{')
-	for i, e := range o {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		k, _ := json.Marshal(e.K)
-		b.Write(k)
-		b.WriteByte(':')
-		var c bytes.Buffer
-		if json.Compact(&c, e.V) == nil {
-			b.Write(c.Bytes())
-		} else {
-			b.Write(e.V)
-		}
-	}
-	b.WriteByte('}')
-	return b.Bytes()
-}
-
-func get(o []kv, k string) (json.RawMessage, bool) {
-	for _, e := range o {
-		if e.K == k {
-			return e.V, true
-		}
-	}
-	return nil, false
-}
-
-func set(o []kv, k string, v json.RawMessage) []kv {
-	for i, e := range o {
-		if e.K == k {
-			o[i].V = v
-			return o
-		}
-	}
-	return append(o, kv{k, v})
-}
-
-func del(o []kv, k string) []kv {
-	out := o[:0:0]
-	for _, e := range o {
-		if e.K != k {
-			out = append(out, e)
-		}
-	}
-	return out
-}
-
-func compact(v json.RawMessage) string {
-	var c bytes.Buffer
-	if json.Compact(&c, v) != nil {
-		return string(v)
-	}
-	return c.String()
-}
 
 type mcpAccount struct {
 	name, file string
 	mtime      int64
-	servers    []kv
+	servers    []jsonobj.KV
 }
 
 func claudeJSON(p paths.Paths, a accounts.Account) string {
@@ -124,12 +29,12 @@ func claudeJSON(p paths.Paths, a accounts.Account) string {
 	return filepath.Join(p.UserHome, ".claude.json")
 }
 
-func servers(obj []kv) []kv {
-	raw, ok := get(obj, "mcpServers")
+func servers(obj []jsonobj.KV) []jsonobj.KV {
+	raw, ok := jsonobj.Get(obj, "mcpServers")
 	if !ok {
 		return nil
 	}
-	s, err := parseObject(raw)
+	s, err := jsonobj.Parse(raw)
 	if err != nil {
 		return nil
 	}
@@ -149,7 +54,7 @@ func loadMCP(p paths.Paths) []mcpAccount {
 		if err != nil {
 			continue
 		}
-		obj, err := parseObject(raw)
+		obj, err := jsonobj.Parse(raw)
 		if err != nil {
 			continue
 		}
@@ -161,23 +66,23 @@ func loadMCP(p paths.Paths) []mcpAccount {
 
 // saveMCP applies change to the file as it is now (re-read just before writing), so edits a running
 // Claude made meanwhile are kept. Writes only when the servers changed.
-func saveMCP(acc mcpAccount, change func([]kv) []kv) (bool, error) {
+func saveMCP(acc mcpAccount, change func([]jsonobj.KV) []jsonobj.KV) (bool, error) {
 	raw, err := fsx.ReadFile(acc.file)
 	if err != nil {
 		return false, nil
 	}
-	obj, err := parseObject(raw)
+	obj, err := jsonobj.Parse(raw)
 	if err != nil {
 		return false, nil // became unreadable: leave it alone
 	}
 	before := servers(obj)
-	after := change(append([]kv(nil), before...))
-	if bytes.Equal(encodeObject(before), encodeObject(after)) {
+	after := change(append([]jsonobj.KV(nil), before...))
+	if bytes.Equal(jsonobj.Encode(before), jsonobj.Encode(after)) {
 		return false, nil
 	}
-	obj = set(obj, "mcpServers", encodeObject(after))
+	obj = jsonobj.Set(obj, "mcpServers", jsonobj.Encode(after))
 	var out bytes.Buffer
-	if err := json.Indent(&out, encodeObject(obj), "", "  "); err != nil {
+	if err := json.Indent(&out, jsonobj.Encode(obj), "", "  "); err != nil {
 		return false, err
 	}
 	return true, fsx.WriteAtomic(acc.file, out.Bytes())
@@ -224,7 +129,7 @@ func SyncMCP(p paths.Paths) (updated []string, errs []error) {
 			}
 		}
 	}
-	var merged []kv
+	var merged []jsonobj.KV
 	newState := map[string]string{}
 	for _, n := range names {
 		type have struct {
@@ -233,8 +138,8 @@ func SyncMCP(p paths.Paths) (updated []string, errs []error) {
 		}
 		var all, changed []have
 		for _, a := range accs {
-			if v, ok := get(a.servers, n); ok {
-				h := have{a.mtime, compact(v)}
+			if v, ok := jsonobj.Get(a.servers, n); ok {
+				h := have{a.mtime, jsonobj.Compact(v)}
 				all = append(all, h)
 				if h.str != state[n] {
 					changed = append(changed, h)
@@ -246,13 +151,13 @@ func SyncMCP(p paths.Paths) (updated []string, errs []error) {
 			pick = changed
 		}
 		sort.SliceStable(pick, func(i, j int) bool { return pick[i].mtime > pick[j].mtime })
-		merged = append(merged, kv{n, json.RawMessage(pick[0].str)})
+		merged = append(merged, jsonobj.KV{K: n, V: json.RawMessage(pick[0].str)})
 		newState[n] = pick[0].str
 	}
 	for _, a := range accs {
-		ok, err := saveMCP(a, func(s []kv) []kv {
+		ok, err := saveMCP(a, func(s []jsonobj.KV) []jsonobj.KV {
 			for _, m := range merged {
-				s = set(s, m.K, m.V)
+				s = jsonobj.Set(s, m.K, m.V)
 			}
 			return s
 		})
@@ -298,7 +203,7 @@ func RemoveMCP(p paths.Paths, name string) (failed []string, err error) {
 		return nil, errors.New("usage: baton mcp --remove <server name>")
 	}
 	for _, a := range loadMCP(p) {
-		if _, e := saveMCP(a, func(s []kv) []kv { return del(s, name) }); e != nil {
+		if _, e := saveMCP(a, func(s []jsonobj.KV) []jsonobj.KV { return jsonobj.Del(s, name) }); e != nil {
 			failed = append(failed, fmt.Sprintf("%s (%v)", a.name, e))
 		}
 	}

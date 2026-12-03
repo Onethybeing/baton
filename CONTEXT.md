@@ -29,7 +29,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `internal/share` | Junctions (Windows API, no cmd.exe) / symlinks to `~/.claude`, newest-wins `settings.json`/`CLAUDE.md`, safe account delete |
 | `internal/claude` | Recent chats of a folder, usage snapshots + `/usage-all` table (with the most-room line), usage history (`usage/<name>.history.jsonl`, every 10 min, 14 days), MCP union sync / list / remove |
 | `internal/statusline` | `● <account>` tag + the user's own status line (5 s timeout), runs/<id>.txt, usage snapshots, limit warning |
-| `internal/agents` | Codex / Copilot table and launch args, installed agents (24 h cache), npm shim resolution, chat readers (Claude, Codex .zst, Copilot), handoff notes |
+| `internal/agents` | Codex / Copilot / Gemini table and launch args (Gemini: `GEMINI_CLI_HOME` is the folder holding `.gemini`, so extra accounts live in `~/.gemini-<name>/.gemini`; chats in `<home>/tmp/<sha256(project root)>/chats/*.jsonl|json`), installed agents (24 h cache), npm shim resolution, chat readers (Claude, Codex .zst, Copilot), handoff notes |
 | `internal/launch` | Flag handling, starting tools as an account (Ctrl+C goes to the tool), the pass-the-baton loop (`Loop` with UI + Runner interfaces) |
 | `internal/tui` | Bubble Tea menu / prompt / key primitives (`Term`), account / chat / manage menus (`App`, implements `launch.UI`) |
 | `internal/fanout` | Fan-out: runs, plan check, worktrees, worker wrapper (`fan run`), terminals, dashboard, collect, cleanup |
@@ -134,6 +134,10 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 
 - Prompts use a small line editor instead of bubbles/textinput: that package pulled in atotto/clipboard, whose start-up
   PATH scan made every baton start take 1.3 s under WSL (now 3 ms).
+
+- Gemini CLI flags and storage come from its official docs and source (cli-reference.md, configuration.md `GEMINI_CLI_HOME`,
+  chatRecording*.ts). OpenCode not added: CLI flags are documented, but separate logins (XDG data dir) and its SQLite
+  session store were not verified (issue #9).
 
 ## Ideas / next
 - Go rewrite: built, tested and cut over on the dev PC (old Node/PowerShell files removed); first release still to do.

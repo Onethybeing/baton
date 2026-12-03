@@ -60,7 +60,7 @@ func Handoff(p paths.Paths, folder, fromAgent, fromAccount, chatID, fromDir stri
 	switch fromAgent {
 	case "claude":
 		chat, ok = ClaudeChat(p, folder, chatID)
-	case "codex", "copilot":
+	case "codex", "copilot", "gemini":
 		chat, ok = LastChat(fromAgent, home, folder)
 	}
 	out := []string{fmt.Sprintf("# Handoff from %s (account: %s)", fromAgent, fromAccount), "",

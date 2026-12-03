@@ -1,6 +1,8 @@
 package agents
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -122,11 +124,11 @@ func TestInstalledCache(t *testing.T) {
 		return "/bin/" + name, nil
 	}
 	defer func() { lookPath = old }()
-	if got := Installed(p, false); strings.Join(got, ",") != "claude,codex" {
+	if got := Installed(p, false); strings.Join(got, ",") != "claude,codex,gemini" {
 		t.Fatalf("got %v", got)
 	}
 	n := calls
-	if got := Installed(p, false); strings.Join(got, ",") != "claude,codex" || calls != n {
+	if got := Installed(p, false); strings.Join(got, ",") != "claude,codex,gemini" || calls != n {
 		t.Fatalf("cache not used: %d -> %d", n, calls)
 	}
 	Installed(p, true)
@@ -160,5 +162,46 @@ func TestSamePathThroughSymlink(t *testing.T) {
 	}
 	if !samePath(link, real) {
 		t.Fatal("a folder and a symlink to it should match (macOS: /var -> /private/var)")
+	}
+}
+
+func TestLaunchArgsGemini(t *testing.T) {
+	home := filepath.Join("/u", ".gemini-work", ".gemini")
+	cmd, env, args := Launch("gemini", home, "flash", "high", "new", "go on", "/u")
+	if cmd != "gemini" || env[0] != "GEMINI_CLI_HOME" || env[1] != filepath.Join("/u", ".gemini-work") || strings.Join(args, "|") != "-m|flash|-i|go on" {
+		t.Fatalf("%s %v %q", cmd, env, args) // effort is ignored: Gemini CLI has no effort flag
+	}
+	_, env, args = Launch("gemini", "", "", "", "last", "", "/u")
+	if env[1] != filepath.Clean("/u") || strings.Join(args, "|") != "-r|latest" {
+		t.Fatalf("default account: %v %q", env, args)
+	}
+}
+
+func geminiFixture(t *testing.T, home, folder string) {
+	sum := sha256.Sum256([]byte(folder))
+	dir := filepath.Join(home, "tmp", hex.EncodeToString(sum[:]), "chats")
+	write(t, filepath.Join(dir, "session-2026-12-03T10-00-abc.jsonl"), []byte(strings.Join([]string{
+		`{"sessionId":"g1","projectHash":"x","startTime":"2026-12-03T10:00:00Z","lastUpdated":"2026-12-03T10:05:00Z"}`,
+		`{"id":"m1","timestamp":"t","type":"user","content":[{"text":"add a dark mode toggle"}]}`,
+		`{"id":"m2","timestamp":"t","type":"gemini","content":"Added the toggle."}`,
+		`{"$set":{"summary":"Dark mode toggle"}}`,
+	}, "\n")), time.Now())
+	write(t, filepath.Join(dir, "session-2026-12-01T09-00-old.json"), []byte(`{"sessionId":"g0","projectHash":"x","summary":"Old","messages":[{"id":"a","type":"user","content":"older request"}]}`), time.Now().Add(-time.Hour))
+}
+
+func TestGeminiReader(t *testing.T) {
+	home := t.TempDir()
+	folder := filepath.Join(t.TempDir(), "proj")
+	geminiFixture(t, home, folder)
+	c, ok := GeminiChat(home, folder)
+	if !ok || c.ID != "g1" || c.Title != "Dark mode toggle" || len(c.Asks) != 1 || c.Asks[0] != "add a dark mode toggle" || c.Reply != "Added the toggle." {
+		t.Fatalf("got %+v %v", c, ok)
+	}
+	all := GeminiChats(home, 10)
+	if len(all) != 2 || all[1].ID != "g0" || all[1].Asks[0] != "older request" {
+		t.Fatalf("all %+v", all)
+	}
+	if _, ok := GeminiChat(home, filepath.Join(folder, "other")); ok {
+		t.Fatal("matched another folder")
 	}
 }

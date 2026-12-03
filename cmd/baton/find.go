@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -81,6 +82,10 @@ func short(s string, n int) string {
 // openHit reopens a chat in its folder: Claude with the folder rule / last used account, Codex and
 // Copilot with the account whose logs hold the chat.
 func openHit(p paths.Paths, h search.Hit, out, errOut io.Writer) int {
+	if h.Folder == "" { // Gemini records only a hash of the folder
+		fmt.Fprintln(out, "Gemini doesn't record the folder of its chats. Open it with:\n  "+h.Resume())
+		return 0
+	}
 	if _, err := os.Stat(h.Folder); err != nil {
 		fmt.Fprintf(errOut, "The chat's folder is gone: %s\n", h.Folder)
 		return 1
@@ -115,8 +120,11 @@ func openHit(p paths.Paths, h search.Hit, out, errOut io.Writer) int {
 			home = agents.DefaultHome(a.Agent, p.UserHome)
 		}
 		resume := []string{"resume", h.ID}
-		if a.Agent == "copilot" {
+		switch a.Agent {
+		case "copilot":
 			resume = []string{"--resume=" + h.ID}
+		case "gemini":
+			resume = []string{"-r", h.ID}
 		}
 		cmd, err := agents.Command(t.Cmd, resume)
 		if err != nil {
@@ -124,6 +132,9 @@ func openHit(p paths.Paths, h search.Hit, out, errOut io.Writer) int {
 			return 1
 		}
 		cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = h.Folder, os.Stdin, os.Stdout, os.Stderr
+		if t.HomeIsParent {
+			home = filepath.Dir(home)
+		}
 		cmd.Env = append(os.Environ(), t.HomeEnv+"="+home)
 		accounts.WriteLast(p, a.Name)
 		launch.RunForeground(cmd)

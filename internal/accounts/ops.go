@@ -12,7 +12,7 @@ import (
 )
 
 // ToolHome: each other tool's own login folder under the home folder; its first account uses it.
-var ToolHome = map[string]string{"codex": ".codex", "copilot": ".copilot"}
+var ToolHome = map[string]string{"codex": ".codex", "copilot": ".copilot", "gemini": ".gemini"}
 
 var (
 	reUnsafe = regexp.MustCompile(`[^a-z0-9_-]`)
@@ -112,6 +112,9 @@ func Add(p paths.Paths, name, agent string) (Account, error) {
 			}
 			dir = fmt.Sprintf("%s-%d", base, n)
 		}
+	}
+	if agent == "gemini" && !first {
+		dir = filepath.Join(dir, ".gemini") // GEMINI_CLI_HOME is the folder that holds .gemini
 	}
 	acc := Account{Name: name, Dir: dir, Folders: []string{}, Agent: agent}
 	return acc, Save(p, append(list, acc))

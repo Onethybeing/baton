@@ -16,6 +16,7 @@ import (
 // Agent describes one tool's command line (flags read from each tool's --help).
 type Agent struct {
 	Cmd, HomeEnv, Home string
+	HomeIsParent       bool // HomeEnv names the folder that holds Home (Gemini), not Home itself
 	New                func(prompt string) []string
 	Last, Pick         func() []string
 	Model, Effort      func(string) []string
@@ -36,6 +37,18 @@ var Table = map[string]Agent{
 		Model:  func(m string) []string { return []string{"--model", m} },
 		Effort: func(e string) []string { return []string{"-c", `model_reasoning_effort="` + e + `"`} },
 	},
+	"gemini": { // flags from the official CLI reference (docs/cli/cli-reference.md)
+		Cmd: "gemini", HomeEnv: "GEMINI_CLI_HOME", Home: ".gemini", HomeIsParent: true,
+		New: func(p string) []string {
+			if p == "" {
+				return nil
+			}
+			return []string{"-i", p}
+		},
+		Last:  func() []string { return []string{"-r", "latest"} },
+		Pick:  func() []string { return nil }, // pick inside Gemini with /resume
+		Model: func(m string) []string { return []string{"-m", m} },
+	},
 	"copilot": {
 		Cmd: "copilot", HomeEnv: "COPILOT_HOME", Home: ".copilot",
 		New: func(p string) []string {
@@ -52,7 +65,7 @@ var Table = map[string]Agent{
 }
 
 // Order is the order agents are offered in.
-var Order = []string{"claude", "codex", "copilot"}
+var Order = []string{"claude", "codex", "copilot", "gemini"}
 
 // DefaultHome is the agent's own config folder.
 func DefaultHome(agent, userHome string) string {
@@ -70,7 +83,7 @@ func Launch(agent, dir, model, effort, mode, prompt, userHome string) (string, [
 	if model != "" {
 		args = append(args, a.Model(model)...)
 	}
-	if effort != "" {
+	if effort != "" && a.Effort != nil {
 		args = append(args, a.Effort(effort)...)
 	}
 	switch mode {
@@ -83,6 +96,9 @@ func Launch(agent, dir, model, effort, mode, prompt, userHome string) (string, [
 	}
 	if dir == "" {
 		dir = filepath.Join(userHome, a.Home)
+	}
+	if a.HomeIsParent {
+		dir = filepath.Dir(dir)
 	}
 	return a.Cmd, [2]string{a.HomeEnv, dir}, args
 }

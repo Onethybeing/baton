@@ -96,7 +96,11 @@ func WorkerCommand(p paths.Paths, r *Run, t Task, interactive, resume bool, sid 
 		if home == "" {
 			home = filepath.Join(p.UserHome, ag.Home)
 		}
-		set[ag.HomeEnv] = home
+		if ag.HomeIsParent {
+			set[ag.HomeEnv] = filepath.Dir(home) // GEMINI_CLI_HOME holds .gemini
+		} else {
+			set[ag.HomeEnv] = home
+		}
 		name = ag.Cmd
 		var m []string
 		if model != "" {
@@ -116,6 +120,18 @@ func WorkerCommand(p paths.Paths, r *Run, t Task, interactive, resume bool, sid 
 				args = append(append([]string{"exec", "resume", "--json", "-c", "sandbox_mode=workspace-write"}, m...), sid, resumePrompt)
 			default:
 				args = append(append([]string{"exec", "--json", "-s", "workspace-write"}, m...), pr)
+			}
+		} else if acc.Agent == "gemini" {
+			auto := []string{"--approval-mode=yolo", "--output-format", "stream-json"} // only inside the worker's worktree
+			switch {
+			case interactive && resume && sid != "":
+				args = append(append([]string{}, m...), "-r", sid)
+			case interactive:
+				args = append(append([]string{}, m...), "-i", pr)
+			case resume && sid != "":
+				args = append(append(append([]string{}, m...), "-r", sid, "-p", resumePrompt), auto...)
+			default:
+				args = append(append(append([]string{}, m...), "-p", pr), auto...)
 			}
 		} else { // copilot
 			var rs []string

@@ -169,7 +169,11 @@ func (a *App) PickAgentChat(acc accounts.Account, handoffFrom string) (string, b
 	if handoffFrom != "" {
 		items, modes = append(items, "Continue with handoff from "+handoffFrom), append(modes, "handoff")
 	}
-	items = append(items, "New chat", "Continue last "+acc.Agent+" chat", "Pick from "+acc.Agent+"'s list")
+	pick := "Pick from " + acc.Agent + "'s list"
+	if acc.Agent == "gemini" {
+		pick += " (then type /resume)" // Gemini has no command-line chat picker
+	}
+	items = append(items, "New chat", "Continue last "+acc.Agent+" chat", pick)
 	modes = append(modes, "new", "last", "pick")
 	i, _ := a.T.Menu(acc.Agent+" chat  ("+a.Cwd+")", items, 0, "", "")
 	if i < 0 || i >= len(modes) {

@@ -1,6 +1,6 @@
 ---
 name: baton-setup
-description: Install, configure, check or repair baton (switch between several Claude Code accounts and keep the same chat; hand work to Codex or Copilot CLI; fan out tasks). Use when the user asks to set up or update baton, add or log in another Claude/Codex/Copilot account, fix "baton not recognized", a missing status bar tag, /usage-all or /fanout, or to uninstall baton.
+description: Install, configure, check or repair baton (switch between several Claude Code accounts and keep the same chat; hand work to Codex, Copilot or Gemini CLI; fan out tasks). Use when the user asks to set up or update baton, add or log in another Claude/Codex/Copilot account, fix "baton not recognized", a missing status bar tag, /usage-all or /fanout, or to uninstall baton.
 ---
 
 # Set up baton for the user
@@ -59,13 +59,13 @@ share chat history, memory, skills, plugins, commands and agents with the main o
 | Task | Command |
 |---|---|
 | list | `baton accounts list` (fields separated by the `\x1f` character: name, dir, model, effort, email, folders, agent) |
-| add | `baton accounts add <name> [claude\|codex\|copilot]` (names: lowercase letters, digits, `-`, `_`) |
+| add | `baton accounts add <name> [claude\|codex\|copilot\|gemini]` (names: lowercase letters, digits, `-`, `_`) |
 | rename | `baton accounts rename <old> <new>` |
 | delete | `baton accounts remove <name> --yes` (only when the user asked; it logs that account out on this PC) |
 | default model / effort | `baton accounts defaults <name> <model\|=\|-> <effort\|=\|->` (`=` keeps, `-` clears) |
 | folder rule | `baton accounts bind <name> <folder>` / `baton accounts unbind <folder>` |
 
-The first Codex / Copilot account uses that tool's existing login (`~/.codex`, `~/.copilot`); later ones get a new folder.
+The first Codex / Copilot / Gemini account uses that tool's existing login (`~/.codex`, `~/.copilot`, `~/.gemini`); later ones get a new folder.
 
 **Log in** (the user does this, you can't): run `baton`, pick the new account, start a new chat, type `/login`. Tell them:
 don't use the browser tab that opens automatically (it is signed in to the other account); copy the link Claude prints into

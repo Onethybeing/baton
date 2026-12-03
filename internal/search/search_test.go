@@ -65,3 +65,16 @@ func TestResumeCommand(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestSearchFindsGeminiChats(t *testing.T) {
+	uh := t.TempDir()
+	p := paths.Paths{BatonHome: filepath.Join(uh, ".baton"), UserHome: uh, ClaudeMain: filepath.Join(uh, ".claude")}
+	home := filepath.Join(uh, ".gemini")
+	accounts.Save(p, []accounts.Account{{Name: "main", Agent: "claude"}, {Name: "gm", Dir: home, Agent: "gemini"}})
+	put(t, filepath.Join(home, "tmp", "abc123", "chats", "session-1.jsonl"),
+		[]byte(`{"sessionId":"g7","projectHash":"abc123"}`+"\n"+`{"id":"1","type":"user","content":"tune the cache size"}`), time.Now())
+	hits := Search(p, "cache", 10)
+	if len(hits) != 1 || hits[0].Agent != "gemini" || hits[0].Account != "gm" || hits[0].ID != "g7" {
+		t.Fatalf("got %+v", hits)
+	}
+}

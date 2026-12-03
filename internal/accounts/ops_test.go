@@ -41,7 +41,7 @@ func TestAddDirRules(t *testing.T) {
 	if _, err := Add(p, "WORK", "claude"); err == nil {
 		t.Fatal("duplicate name accepted")
 	}
-	if _, err := Add(p, "z", "gemini"); err == nil {
+	if _, err := Add(p, "z", "no-such-agent"); err == nil {
 		t.Fatal("unknown agent accepted")
 	}
 }
@@ -144,5 +144,21 @@ func TestLabel(t *testing.T) {
 	}
 	if got := Label(p, Account{Name: "main", Agent: "claude"}, " <- this folder"); got != "main         (not logged in) <- this folder" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestAddGeminiAccounts(t *testing.T) {
+	p := testPaths(t)
+	g, _ := Add(p, "gm", "gemini")
+	if g.Dir != filepath.Join(p.UserHome, ".gemini") {
+		t.Fatalf("first gemini: %s", g.Dir)
+	}
+	g2, _ := Add(p, "gm2", "gemini")
+	if g2.Dir != filepath.Join(p.UserHome, ".gemini-gm2", ".gemini") {
+		t.Fatalf("second gemini: %s (GEMINI_CLI_HOME points at the folder that holds .gemini)", g2.Dir)
+	}
+	os.MkdirAll(g.Dir, 0o755)
+	if kept, _, _ := Remove(p, "gm"); kept != g.Dir {
+		t.Fatalf("gemini's own folder must be kept, got %q", kept)
 	}
 }

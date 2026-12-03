@@ -36,7 +36,7 @@ func TestMain(m *testing.M) {
 
 const fakeJS = `const fs = require('fs'), [agent, ...args] = process.argv.slice(2);
 const task = (process.env.BATON_FANOUT || '/?').split('/')[1];
-const home = process.env.CLAUDE_CONFIG_DIR || process.env.CODEX_HOME || process.env.COPILOT_HOME || '(default)';
+const home = process.env.CLAUDE_CONFIG_DIR || process.env.CODEX_HOME || process.env.COPILOT_HOME || process.env.GEMINI_CLI_HOME || '(default)';
 fs.writeFileSync('.fanout/fake-args.txt', agent + ' home=' + home.split(/[\\/]/).pop() + ' cfg=' + (process.env.CLAUDE_CONFIG_DIR ? 'set' : 'unset') + ' args=' + args.join(' | ') + '\n');
 console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Write', input: { file_path: agent + '-' + task + '.txt' } }] } }));
 const card = fs.readFileSync('.fanout/card.md', 'utf8');
@@ -69,7 +69,7 @@ func setup(t *testing.T, plan string, cards map[string]string) env {
 	bin := filepath.Join(uh, "fakebin")
 	os.MkdirAll(bin, 0o755)
 	os.WriteFile(filepath.Join(bin, "fake.js"), []byte(fakeJS), 0o644)
-	for _, a := range []string{"claude", "codex", "copilot"} {
+	for _, a := range []string{"claude", "codex", "copilot", "gemini"} {
 		if runtime.GOOS == "windows" {
 			os.WriteFile(filepath.Join(bin, a+".cmd"), []byte(fmt.Sprintf("@ECHO off\r\nSET dp0=%%~dp0\r\n\"%%_prog%%\"  \"%%dp0%%\\fake.js\" %s %%*\r\n", a)), 0o644)
 			// the shim passes the agent name as the first argument: rewrite to a per-agent script
@@ -85,6 +85,7 @@ func setup(t *testing.T, plan string, cards map[string]string) env {
 		{Name: "main", Agent: "claude"},
 		{Name: "cx", Dir: filepath.Join(uh, ".codex"), Agent: "codex"},
 		{Name: "cp", Dir: filepath.Join(uh, ".copilot"), Agent: "copilot"},
+		{Name: "gm", Dir: filepath.Join(uh, ".gemini-gm", ".gemini"), Agent: "gemini"},
 	})
 	repo := filepath.Join(uh, "proj")
 	os.MkdirAll(repo, 0o755)
@@ -302,5 +303,17 @@ func TestWorkerThatCannotStartNotifies(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(notes); !strings.Contains(string(b), "Ghost") || !strings.Contains(string(b), "failed") {
 		t.Fatalf("no notification: %q", b)
+	}
+}
+
+func TestGeminiWorker(t *testing.T) {
+	e := setup(t, `{"tasks":[{"id":1,"title":"G","owns":["g/**"],"account":"gm","model":"flash"}]}`, map[string]string{"1": "task"})
+	if err := Start(e.p, e.run, "bg", false, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	Wait(e.p, e.run, time.Minute, &bytes.Buffer{})
+	b, _ := os.ReadFile(filepath.Join(e.run.Worktree("1"), ".fanout", "fake-args.txt"))
+	if !strings.HasPrefix(string(b), "gemini home=.gemini-gm cfg=unset args=-m | flash | -p | Read .fanout/WORKER.md and follow it. | --approval-mode=yolo | --output-format | stream-json") {
+		t.Fatalf("gemini worker args: %s", b)
 	}
 }

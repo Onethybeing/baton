@@ -348,6 +348,8 @@ func LastChat(agent, home, folder string) (ChatSummary, bool) {
 		return CodexChat(home, folder)
 	case "copilot":
 		return CopilotChat(home, folder)
+	case "gemini":
+		return GeminiChat(home, folder)
 	}
 	return ChatSummary{}, false
 }

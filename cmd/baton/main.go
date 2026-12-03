@@ -15,7 +15,9 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 const usage = `usage: baton [claude flags]      pick an account and a chat, then start
        baton version`
 
-func run(args []string, out, errOut io.Writer) int {
+func run(args []string, out, errOut io.Writer) int { return runWithStdin(args, os.Stdin, out, errOut) }
+
+func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 	cmd := ""
 	if len(args) > 0 {
 		cmd = args[0]
@@ -30,6 +32,8 @@ func run(args []string, out, errOut io.Writer) int {
 		return cmdUsage(out)
 	case "sessions":
 		return cmdSessions(args[1:], out)
+	case "statusline":
+		return cmdStatusline(in, out, errOut)
 	case "mcp":
 		return cmdMCP(args[1:], out, errOut)
 	default:

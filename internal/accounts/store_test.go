@@ -136,3 +136,18 @@ func TestLastRoundTrip(t *testing.T) {
 		t.Fatal("last not saved")
 	}
 }
+
+func TestRawReadsWithoutWriting(t *testing.T) {
+	p := testPaths(t)
+	f := filepath.Join(p.BatonHome, "accounts.json")
+	writeFile(t, f, `{"value": [{"name": "work", "dir": "X"}]}`)
+	before, _ := os.ReadFile(f)
+	accs := Raw(p)
+	after, _ := os.ReadFile(f)
+	if len(accs) != 1 || accs[0].Name != "work" || string(before) != string(after) {
+		t.Fatalf("got %+v; file changed: %v", accs, string(before) != string(after))
+	}
+	if Raw(testPaths(t)) != nil {
+		t.Fatal("missing file should give nil")
+	}
+}

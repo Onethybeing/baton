@@ -97,6 +97,20 @@ func Load(p paths.Paths) ([]Account, error) {
 	return clean, nil
 }
 
+// Raw reads the list without repairing or writing anything (for the status line, which runs several
+// times a second): no dedupe, no default account added. Nil if the file is missing or unreadable.
+func Raw(p paths.Paths) []Account {
+	raw, err := fsx.ReadFile(file(p))
+	if err != nil {
+		return nil
+	}
+	var v any
+	if json.Unmarshal(bytes.TrimPrefix(raw, []byte("\xEF\xBB\xBF")), &v) != nil {
+		return nil
+	}
+	return flatten([]any{v})
+}
+
 func flatten(items []any) []Account {
 	var out []Account
 	for len(items) > 0 {

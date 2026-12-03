@@ -79,3 +79,12 @@ func TestMCPCommand(t *testing.T) {
 		t.Fatalf("remove without a name: code %d", code)
 	}
 }
+
+func TestStatuslineCommand(t *testing.T) {
+	sandbox(t)
+	t.Setenv("NO_COLOR", "1")
+	var out, errOut bytes.Buffer
+	if code := runWithStdin([]string{"statusline"}, strings.NewReader(`{"model":{"display_name":"Opus"}}`), &out, &errOut); code != 0 || out.String() != "● default | Opus" { // no accounts.json yet: same as statusline.js
+		t.Fatalf("code %d out %q err %q", code, out.String(), errOut.String())
+	}
+}

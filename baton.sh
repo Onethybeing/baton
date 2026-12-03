@@ -7,6 +7,8 @@
 # Works with bash 3.2 (macOS default). Needs node (for the JSON helpers).
 
 ROOT="$HOME/.baton"
+# baton fan [run]: fan-out dashboard (see fanout.js)
+if [ "$1" = fan ]; then shift; exec node "$ROOT/fanout.js" watch "$@"; fi
 MAIN="$HOME/.claude"
 LAST="$ROOT/last.txt"
 SHARED_DIRS="projects file-history skills plugins commands agents"

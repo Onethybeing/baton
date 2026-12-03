@@ -7,6 +7,8 @@
 # After Claude exits: press S to switch account and keep the same chat.
 
 $ClaudeArgs = @($args)
+# baton fan [run]: fan-out dashboard (see fanout.js)
+if ($ClaudeArgs.Count -gt 0 -and $ClaudeArgs[0] -eq 'fan') { node (Join-Path $HOME '.baton\fanout.js') watch @($ClaudeArgs | Select-Object -Skip 1); return }
 
 $Root         = Join-Path $HOME '.baton'
 $AccountsFile = Join-Path $Root 'accounts.json'

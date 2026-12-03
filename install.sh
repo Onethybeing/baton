@@ -18,8 +18,8 @@ for rc in $rcs; do
 done
 
 mkdir -p "$HOME/.claude/commands"
-cp "$here/commands/usage-all.md" "$HOME/.claude/commands/"
-echo "Installed /usage-all"
+cp "$here/commands/usage-all.md" "$here/commands/fanout.md" "$HOME/.claude/commands/"
+echo "Installed /usage-all and /fanout"
 node "$here/setup-statusline.js"
 echo
 echo "Done. Open a new terminal and run: baton"

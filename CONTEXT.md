@@ -27,6 +27,8 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `mcp-sync.js` | Shares user-level `mcpServers` across accounts' `.claude.json` (union; changed copy wins); `--list`, `--remove` |
 | `statusline.js` | `● <account>` tag + your own status line (`statusline-inner.txt`, run with bash) + limit warning; saves usage snapshots to `usage/` and the current chat ID to `runs/` |
 | `usage.js` + `commands/usage-all.md` | `/usage-all` table from the snapshots |
+| `fanout.js` | Fan-out: `new/accounts/plan/start/watch/status/wait/open/stop/collect/cleanup/list`, worker wrapper `run` |
+| `commands/fanout.md` | `/fanout` instructions for the lead Claude (decide, assign, compact brief + cards, launch, wait, merge) |
 | `agents.js` | Codex / Copilot support: installed agents, default homes, launch lines (`CMD`/`ENV`/`ARG`), handoff notes |
 | `install.ps1`, `install.sh`, `setup-statusline.js` | Installers; status line is set automatically, old one kept as inner |
 | `docs/*.svg` | README screenshots (drawn, example data only) |
@@ -82,7 +84,25 @@ Run several Claude Code accounts on one computer and switch between them fast, w
   - Other agents (sandbox, fake claude/codex/copilot, PowerShell 5.1 + 7 and Linux): add codex/copilot accounts, Claude to Codex
     handoff (note has title, requests, last reply), Codex to Claude handoff (note has the Codex chat's title, request, reply), deleting a tool account keeps the tool's own folder.
   - Two-way handoff on this PC's real Codex (.zst) and Copilot logs: title, requests and reply found (counts only checked).
+  - Fan-out (sandbox, fake claude/codex/copilot .cmd shims): plan check, bg start (workers survive the starting process),
+    status/wait, per-agent flags and homes, log parsing, collect (merge + conflict detection + abort), safe cleanup
+    (keeps unmerged branches and dirty worktrees); PTY: dashboard keys (select, details, k twice, t), terminal worker
+    with no result -> b -> resumed in background; tabs layout (dry run, `BATON_FANOUT_DRY=1`).
 - Not tested: real browser `/login`, macOS (bash 3.2 syntax used but not run on a Mac), real codex/copilot sessions.
+
+## Fan-out design
+- Run data: `~/.baton/fanout/<run>/` (gitignored): `run.json` (goal, repo, base commit), `plan.json`, `brief.md`, `card-<id>.md`,
+  `task-<id>.json` (one state file per worker, so wrappers never race), `logs/<id>.log`, `wt/<id>` worktrees, `wt/_merge`.
+- Branches: workers `fan/<run>/w<id>`, merged result `fan/<run>/all` (git can't have `fan/<run>` and `fan/<run>/x` both).
+- Workers get a plain prompt ("Read .fanout/WORKER.md and follow it.") because npm installs the agents as `.cmd` shims on
+  Windows, which need a shell; the real instructions, brief and card are files in `<worktree>/.fanout/` (excluded via
+  `info/exclude`; inside the worktree because Codex/Copilot sandboxes may not read outside it).
+- Headless: Claude `-p --session-id <uuid> --output-format stream-json --verbose --permission-mode acceptEdits --allowedTools Bash`;
+  Codex `exec --json -s workspace-write` (resume: `exec resume --json -c sandbox_mode=workspace-write <id>`);
+  Copilot `-p --allow-all-tools --no-ask-user --output-format json`. Codex/Copilot session ids are found afterwards
+  from their logs by worktree folder (`agents.js lastChat`).
+- `collect` commits leftovers first, then merges with `--no-ff`; a conflict is aborted and reported. `cleanup` removes only
+  clean worktrees and only branches merged into `fan/<run>/all` (or without commits).
 
 ## Ideas / next
 - More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `AGENTS` in `agents.js` once their flags are verified.

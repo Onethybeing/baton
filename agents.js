@@ -101,7 +101,7 @@ function codexChat(folder, home) {
       for (const o of jsonl(fs.readFileSync(path.join(home, 'session_index.jsonl'), 'utf8')))
         if (o.id === id && o.thread_name) title = o.thread_name;                 // last rename wins
     } catch (_) { /* no index */ }
-    return summary(title, items.length ? items : events, reply);
+    return { ...summary(title, items.length ? items : events, reply), id };
   }
   return null;
 }
@@ -128,7 +128,7 @@ function copilotChat(folder, home) {
       const m = fs.readFileSync(path.join(path.dirname(f), 'workspace.yaml'), 'utf8').match(/^(?:name|title|summary):[ \t]*(.+)$/m);
       if (m) title = m[1].trim().replace(/^['"]|['"]$/g, '');
     } catch (_) { /* no workspace file */ }
-    return summary(title, asks, reply);
+    return { ...summary(title, asks, reply), id: path.basename(path.dirname(f)) };
   }
   return null;
 }
@@ -177,6 +177,14 @@ function handoff(folder, fromAgent, fromAccount, chatId, fromDir) {
   fs.writeFileSync(file, out.join('\n'));
   return `Continue the work in this folder. Read the handoff notes from the previous coding agent first: ${file}`;
 }
+
+// Newest chat of an agent in <folder> (used by fanout.js to resume a worker): { id, title, asks, reply } or null.
+function lastChat(agent, home, folder) {
+  try { return agent === 'codex' ? codexChat(folder, home) : agent === 'copilot' ? copilotChat(folder, home) : null; } catch (_) { return null; }
+}
+
+module.exports = { AGENTS, HOME, lastChat, onPath };
+if (require.main !== module) return;
 
 // '-' means empty: Windows PowerShell 5.1 drops empty-string arguments, which would shift the others.
 const [cmd, ...a] = process.argv.slice(2).map(x => (x === '-' ? '' : x));

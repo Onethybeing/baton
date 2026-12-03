@@ -17,10 +17,10 @@ foreach ($sub in 'WindowsPowerShell', 'PowerShell') {
     }
 }
 
-# 2. /usage-all slash command
+# 2. /usage-all and /fanout slash commands
 $cmds = Join-Path $HOME '.claude\commands'; New-Item -ItemType Directory -Force $cmds | Out-Null
-Copy-Item (Join-Path $here 'commands\usage-all.md') $cmds -Force
-Write-Host "Installed /usage-all"
+Copy-Item (Join-Path $here 'commands\usage-all.md'), (Join-Path $here 'commands\fanout.md') $cmds -Force
+Write-Host "Installed /usage-all and /fanout"
 
 # 3. Status line: show the active account (your existing status line is kept after it)
 node (Join-Path $here 'setup-statusline.js')

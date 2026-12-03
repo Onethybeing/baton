@@ -19,6 +19,7 @@ account and keep the same chat.
 | **Limit warning** | At 90% usage the status bar suggests the account with the most room left. |
 | **`/usage-all`** | 5-hour and 7-day usage of every account in one table. |
 | **Other coding agents** | Accounts can also be **Codex** or **GitHub Copilot CLI** (each with its own login). Switching between tools hands over a short notes file (recent requests, last reply, changed files), so the next tool picks up the work. |
+| **Fan-out** | `/fanout <task>` inside Claude: the lead splits the task into independent parts, gives each worker a short shared brief plus its own task card, and runs them in parallel, each in its own git worktree, on the account or tool with the most room. Background (auto-edit) or visible terminals, switchable per worker; a live dashboard (`baton fan`); results merged into one branch. |
 | **Easy login** | Shows which email each account uses, and how to log a new account in through a private window so the others stay logged in. |
 | **Safe by design** | Never reads or prints credentials. Deleting an account unlinks shared folders first, so shared data is never touched. A damaged account list is backed up and recovered. |
 
@@ -59,6 +60,8 @@ Then open a new terminal and run `baton` (on Windows `cc` works too).
 | **M** in the account menu | Add, rename, delete, folder rules, default model/effort, remove a shared MCP server |
 | `claude-<name>` (Windows) | Start one account directly, one command per account |
 | `/usage-all` (inside Claude) | Usage of all accounts |
+| `/fanout <task>` (inside Claude) | Split a task across accounts and tools; `--bg`, `--tabs`, `--plan`, `--max N`, `--accounts a,b` |
+| `baton fan` | Live dashboard of the newest fan-out run |
 
 <p align="center"><img src="docs/manage.svg" alt="Manage accounts menu" width="520"></p>
 
@@ -75,6 +78,34 @@ Claude to Claude switches still continue the exact same chat.
 link in a private/incognito window. Otherwise the browser reuses the account it is already signed in to.
 
 Set `BATON_WARN` (default `90`) to change the limit-warning threshold.
+
+## Fan-out
+
+`/fanout add login, signup and their tests` (inside Claude, in a git repo):
+
+1. **Plan.** The lead Claude looks only at what it needs, decides whether the task really splits into independent parts
+   (if not, it says so and does it directly), and assigns each part: hard parts to a Claude account with the most
+   5-hour room, mechanical ones (tests, docs, boilerplate) to Codex, Copilot or a cheaper model.
+2. **Context, compact.** Every worker gets the same short `brief.md` (goal, conventions, exact contracts between parts)
+   and its own `card-<id>.md` (owned files, check to run). No chat history, so each worker starts lean.
+3. **Run.** You choose per run, and can switch per worker:
+   - **Background (auto-edit):** headless; workers edit and run commands only inside their own worktree.
+   - **Visible terminals:** a Windows Terminal tab (tmux on macOS/Linux) with the dashboard on top and one pane per worker.
+4. **Watch.** `baton fan`: state, files changed and last action per worker. `t` moves a background worker into a
+   terminal with the same chat; exiting a terminal worker offers to send it back to the background. `k` stops one.
+5. **Merge.** Each worker writes a short `result.md`. `collect` merges finished branches into `fan/<run>/all` in a separate
+   worktree (your folder is untouched), reports conflicts, and the lead runs the checks there. Nothing is pushed
+   without asking.
+
+```
+ baton fan · add login, signup and their tests              02:14 elapsed
+    #   Task          Agent·account       State          Files  Last action
+  › 1   Login API     claude·work         ● working      4      Edit src/auth/session.ts
+    2   Signup API    claude·personal     ● working      3      Bash npm test
+    3   Tests         codex·cx            ✔ done         2      finished
+ ──────────────────────────────────────────────────────────────────────────────
+ [↑↓] select  [Enter] details  [t] open in terminal  [k] stop  [m] merge finished  [q] quit
+```
 
 ## How it works
 
@@ -145,6 +176,7 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 | `mcp-sync.js` | Shares user-level MCP servers across accounts |
 | `statusline.js` | Account tag, limit warning, usage snapshots, current chat ID |
 | `agents.js` | Codex / Copilot launch details and handoff notes |
+| `fanout.js`, `commands/fanout.md` | Fan-out: worktrees, workers, dashboard, merge; the `/fanout` instructions for the lead |
 | `usage.js`, `commands/usage-all.md` | `/usage-all` |
 | `install.ps1`, `install.sh`, `setup-statusline.js` | Installers |
 
@@ -169,4 +201,6 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 - Usage numbers update only while an account is in use (Claude Code sends usage to the running account only).
 - MCP servers are shared union-style: removing one with `claude mcp remove` in a single account brings it back at
   the next launch; use **M → Remove a shared MCP server** instead.
+- Fan-out workers in the background run with edits and shell commands allowed inside their worktree (Claude:
+  `acceptEdits` + Bash; Codex: `workspace-write` sandbox; Copilot: `--allow-all-tools`). Use visible terminals to approve each step.
 - Not on winget/scoop yet: both need a public repository.

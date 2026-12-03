@@ -42,6 +42,9 @@ func samePath(a, b string) bool {
 		if abs, err := filepath.Abs(x); err == nil {
 			x = abs
 		}
+		if real, err := filepath.EvalSymlinks(x); err == nil { // tools log the resolved folder (macOS: /private/var)
+			x = real
+		}
 		return strings.TrimRight(x, `\/`)
 	}
 	if runtime.GOOS == "windows" {

@@ -151,3 +151,14 @@ func TestLaunchArgs(t *testing.T) {
 	}
 	_ = runtime.GOOS
 }
+
+func TestSamePathThroughSymlink(t *testing.T) {
+	real := t.TempDir()
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Skip("symlinks not available: ", err)
+	}
+	if !samePath(link, real) {
+		t.Fatal("a folder and a symlink to it should match (macOS: /var -> /private/var)")
+	}
+}

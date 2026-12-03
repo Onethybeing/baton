@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Onethybeing/baton/internal/accounts"
+	"github.com/Onethybeing/baton/internal/claude"
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
@@ -51,12 +52,20 @@ func TestUsedChat(t *testing.T) {
 	if id, g := r.UsedChat("r2", 0, "chosen"); id != "chosen" || g {
 		t.Fatalf("fallback: %s %v", id, g)
 	}
-	d := filepath.Join(p.ClaudeMain, "projects", strings.NewReplacer(`\`, "-", "/", "-", ":", "-").Replace(cwd))
+	d := claude.ProjectDir(p, cwd)
 	os.MkdirAll(d, 0o755)
 	os.WriteFile(filepath.Join(d, "changed.jsonl"), []byte(`{"type":"user"}`), 0o644)
 	if id, g := r.UsedChat("r3", time.Now().UnixMilli(), ""); id != "changed" || !g {
 		t.Fatalf("guess: %s %v", id, g)
 	}
+}
+
+// realPath resolves symlinks (macOS temp folders live under /var -> /private/var).
+func realPath(p string) string {
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		return r
+	}
+	return p
 }
 
 // A stand-in claude records its arguments and environment.
@@ -97,7 +106,7 @@ func TestRealClaudeStartsAsAccount(t *testing.T) {
 		t.Fatalf("claude did not run: %v\n%s", err, out.String())
 	}
 	json.Unmarshal(b, &got)
-	if strings.Join(got.Args, "|") != `--model|opus|fix the 100% "bug"|--session-id|S` || got.Cfg != work.Dir || got.Run != "run7" || !accounts.Under(got.Cwd, cwd) {
+	if strings.Join(got.Args, "|") != `--model|opus|fix the 100% "bug"|--session-id|S` || got.Cfg != work.Dir || got.Run != "run7" || !accounts.Under(realPath(got.Cwd), realPath(cwd)) {
 		t.Fatalf("got %+v", got)
 	}
 	if accounts.ReadLast(p) != "work" || !strings.Contains(out.String(), "Starting Claude as 'work'") || !strings.Contains(out.String(), "is not logged in yet") {

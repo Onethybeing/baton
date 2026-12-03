@@ -247,3 +247,30 @@ func TestMoveToTerminalClearsPid(t *testing.T) {
 	b, _ := json.Marshal(s)
 	_ = b
 }
+
+// A Claude worker can only be resumed when a chat id was recorded; otherwise it starts its chat.
+func TestShouldResume(t *testing.T) {
+	cases := []struct {
+		agent, saved string
+		resume, want bool
+	}{
+		{"claude", "", true, false}, // pressed t before the worker recorded a chat
+		{"claude", "abc", true, true},
+		{"codex", "", true, true}, // codex/copilot ids are looked up from their logs
+		{"claude", "abc", false, false},
+	}
+	for _, c := range cases {
+		if got := shouldResume(c.agent, c.saved, c.resume); got != c.want {
+			t.Errorf("shouldResume(%q, %q, %v) = %v, want %v", c.agent, c.saved, c.resume, got, c.want)
+		}
+	}
+}
+
+func TestOpenTerminalsEscapesSemicolons(t *testing.T) {
+	e := setup(t, `{"tasks":[{"id":1,"title":"Auth; tests","owns":["a/**"],"account":"main"},{"id":2,"title":"B","owns":["b/**"],"account":"main"}]}`, map[string]string{"1": "a", "2": "b"})
+	t.Setenv("BATON_FANOUT_DRY", "1")
+	msg := OpenTerminals(e.run, []ID{"1", "2"}, true, false)
+	if runtime.GOOS == "windows" && (!strings.Contains(msg, `Auth\; tests`) || strings.Count(msg, ` ";" `) != 2) {
+		t.Fatalf("got %s", msg)
+	}
+}

@@ -112,3 +112,18 @@ func TestShellInitCommand(t *testing.T) {
 		t.Fatalf("unknown shell: code %d", code)
 	}
 }
+
+func TestFanRunIDOpensThatRun(t *testing.T) {
+	uh := sandbox(t)
+	d := uh + "/.baton/fanout/261203-1200-demo"
+	os.MkdirAll(d, 0o755)
+	os.WriteFile(d+"/run.json", []byte(`{"goal":"demo goal","repo":".","base":"x"}`), 0o644)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"fan", "261203-1200-demo"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "run 261203-1200-demo · demo goal") {
+		t.Fatalf("code %d out %q err %q", code, out.String(), errOut.String())
+	}
+	out.Reset()
+	if code := run([]string{"fan", "help"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "baton fan new <goal>") {
+		t.Fatalf("help: code %d out %q", code, out.String())
+	}
+}

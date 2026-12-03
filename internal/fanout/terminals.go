@@ -57,6 +57,13 @@ func OpenTerminals(r *Run, ids []ID, dashboard, resume bool) string {
 					a = append(append(a, "new-tab", "--title", title(id), "-d", r.Worktree(id)), workerCmd(id)...)
 				}
 			}
+			// wt treats ';' as a command separator even inside quotes: escape it in every argument
+			// except the separators themselves (titles come from the lead's plan.json)
+			for i, x := range a {
+				if x != ";" {
+					a[i] = strings.ReplaceAll(x, ";", `\;`)
+				}
+			}
 			if os.Getenv("BATON_FANOUT_DRY") != "" {
 				q := make([]string, len(a))
 				for i, x := range a {

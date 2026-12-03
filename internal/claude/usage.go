@@ -17,7 +17,7 @@ import (
 // Window is one usage window from Claude Code's status line data.
 type Window struct {
 	UsedPercentage *float64 `json:"used_percentage"`
-	ResetsAt       int64    `json:"resets_at"`
+	ResetsAt       float64  `json:"resets_at"` // seconds; may be fractional
 }
 
 // Snapshot is what the status line saves in ~/.baton/usage/<name>.json.
@@ -62,8 +62,8 @@ func ago(ms int64) string {
 }
 
 // Until formats the time left until a reset (unix seconds).
-func Until(sec int64, now time.Time) string {
-	m := jsRound(float64(sec*1000-now.UnixMilli()) / 60000)
+func Until(sec float64, now time.Time) string {
+	m := jsRound((sec*1000 - float64(now.UnixMilli())) / 60000)
 	if m < 60 {
 		return fmt.Sprintf("%dm", m)
 	}
@@ -78,7 +78,7 @@ func cell(w *Window, now time.Time) (string, string) {
 	if w == nil || w.UsedPercentage == nil {
 		return "-", "-"
 	}
-	if w.ResetsAt != 0 && w.ResetsAt*1000 <= now.UnixMilli() {
+	if w.ResetsAt != 0 && w.ResetsAt*1000 <= float64(now.UnixMilli()) {
 		return "0% (reset)", "-"
 	}
 	left := "-"

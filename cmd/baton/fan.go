@@ -156,7 +156,13 @@ func cmdFan(args []string, out, errOut io.Writer) int {
 			resume = resume || a == "--resume"
 		}
 		return fail(fanout.RunWorker(p, arg(0), arg(1), interactive, resume, out))
-	default:
+	case "help", "-h", "--help":
+		fmt.Fprintln(out, fanUsage)
+		return 0
+	default: // baton fan <run id>: that run's dashboard (as the old launchers did)
+		if _, err := fanout.FindRun(p, sub); err == nil {
+			return cmdFan(append([]string{"watch"}, args...), out, errOut)
+		}
 		fmt.Fprintln(errOut, fanUsage)
 		return 2
 	}

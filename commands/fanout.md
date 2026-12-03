@@ -7,7 +7,7 @@ You are the **lead** of a baton fan-out. Task and options: $ARGUMENTS
 
 Options: `--bg` run workers headless with auto-edit, `--tabs` run them in visible terminals (default: ask),
 `--plan` stop after showing the plan, `--max N` at most N workers (default 4), `--accounts a,b` use only these.
-Helper: `~/.baton/bin/baton fan` (run it with no arguments for its commands). Keep your own token use low:
+Helper: `~/.baton/bin/baton fan` (`~/.baton/bin/baton fan help` lists its commands). Keep your own token use low:
 read only what you need to split the work.
 
 ## 1. Decide whether to fan out

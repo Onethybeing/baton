@@ -72,7 +72,7 @@ func usageRoom(p paths.Paths, a accounts.Account) (room, bool) {
 			return nil
 		}
 		v := int(math.Floor(*w.UsedPercentage + 0.5))
-		if w.ResetsAt != 0 && w.ResetsAt*1000 <= now.UnixMilli() {
+		if w.ResetsAt != 0 && w.ResetsAt*1000 <= float64(now.UnixMilli()) {
 			v = 0
 		}
 		return &v

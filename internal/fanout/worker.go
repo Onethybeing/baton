@@ -183,7 +183,7 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 	if acc.Agent == "claude" && sid == "" {
 		sid = launch.UUID()
 	}
-	cmd, acc, err := WorkerCommand(p, r, t, interactive, resume && (sid != "" || acc.Agent != "claude"), sid)
+	cmd, acc, err := WorkerCommand(p, r, t, interactive, shouldResume(acc.Agent, st.SessionID, resume), sid)
 	if err != nil {
 		r.SetState(t.ID, func(s *State) { s.Status, s.Note, s.EndedAt = "failed", err.Error(), time.Now().UnixMilli() })
 		return err
@@ -272,6 +272,12 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 	}
 	time.Sleep(1200 * time.Millisecond)
 	return nil
+}
+
+// shouldResume: a Claude worker can only be resumed when a chat id was recorded (a fresh id would
+// make `claude --resume` fail); Codex/Copilot resume by the chat found in their logs.
+func shouldResume(agent, savedSid string, resume bool) bool {
+	return resume && (savedSid != "" || agent != "claude")
 }
 
 func exitCode(err error) int {

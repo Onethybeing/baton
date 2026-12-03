@@ -154,3 +154,12 @@ func TestMCPUnreadableFileNeverWritten(t *testing.T) {
 		t.Fatal("unreadable file was overwritten")
 	}
 }
+
+func TestSnapshotFractionalResetsAt(t *testing.T) {
+	p := tp(t)
+	put(t, SnapshotFile(p, "main"), `{"updatedAt":1,"five_hour":{"used_percentage":12.5,"resets_at":1733241600.5}}`, time.Time{})
+	s, ok := ReadSnapshot(p, "main")
+	if !ok || s.FiveHour == nil || s.FiveHour.ResetsAt != 1733241600.5 {
+		t.Fatalf("snapshot with a fractional resets_at not read: %+v %v", s, ok)
+	}
+}

@@ -162,3 +162,17 @@ func TestAddGeminiAccounts(t *testing.T) {
 		t.Fatalf("gemini's own folder must be kept, got %q", kept)
 	}
 }
+
+func TestAddGeminiAfterRenameGetsItsOwnFolder(t *testing.T) {
+	p := testPaths(t)
+	Add(p, "gm", "gemini")
+	w, _ := Add(p, "work", "gemini")
+	Rename(p, "work", "job")
+	w2, _ := Add(p, "work", "gemini")
+	if w2.Dir == w.Dir {
+		t.Fatalf("two accounts share %s", w.Dir)
+	}
+	if w2.Dir != filepath.Join(p.UserHome, ".gemini-work-2", ".gemini") {
+		t.Fatalf("got %s", w2.Dir)
+	}
+}

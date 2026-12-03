@@ -3,6 +3,7 @@ package agents
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -203,5 +204,48 @@ func TestGeminiReader(t *testing.T) {
 	}
 	if _, ok := GeminiChat(home, filepath.Join(folder, "other")); ok {
 		t.Fatal("matched another folder")
+	}
+}
+
+func TestGeminiRewindPatchAndSet(t *testing.T) {
+	dir := t.TempDir()
+	f := filepath.Join(dir, "session-x.jsonl")
+	write(t, f, []byte(strings.Join([]string{
+		`{"sessionId":"g2","projectHash":"x"}`,
+		`{"id":"m1","type":"user","content":"first"}`,
+		`{"id":"m2","type":"gemini","content":"reply one"}`,
+		`{"id":"m3","type":"user","content":"rewound away"}`,
+		`{"$rewindTo":"m3"}`,
+		`{"id":"m4","type":"user","content":"third"}`,
+		`{"$patch":{"id":"m4","content":"third edited"}}`,
+		`{"$patch":{"removeIds":["m2"]}}`,
+	}, "\n")), time.Now())
+	c, ok := parseGemini(f)
+	if !ok || strings.Join(c.Asks, "|") != "first|third edited" || c.Reply != "" {
+		t.Fatalf("got %+v", c)
+	}
+	write(t, f, []byte(`{"sessionId":"g3","projectHash":"x"}`+"\n"+`{"id":"a","type":"user","content":"old"}`+"\n"+`{"$set":{"messages":[{"id":"b","type":"user","content":"only this"}]}}`), time.Now())
+	if c, _ := parseGemini(f); strings.Join(c.Asks, "|") != "only this" {
+		t.Fatalf("$set messages: %+v", c)
+	}
+}
+
+func TestGeminiProjectRegistry(t *testing.T) {
+	home := t.TempDir()
+	folder := filepath.Join(t.TempDir(), "proj")
+	key, _ := filepath.Abs(folder)
+	if runtime.GOOS == "windows" {
+		key = strings.ToLower(key)
+	}
+	reg, _ := json.Marshal(map[string]any{"projects": map[string]string{key: "proj-1"}})
+	write(t, filepath.Join(home, "projects.json"), reg, time.Time{})
+	write(t, filepath.Join(home, "tmp", "proj-1", "chats", "session-1.jsonl"), []byte(`{"sessionId":"g9","projectHash":"x"}`+"\n"+`{"id":"1","type":"user","content":"from the registry"}`), time.Now())
+	c, ok := GeminiChat(home, folder)
+	if !ok || c.ID != "g9" {
+		t.Fatalf("registry lookup: %+v %v", c, ok)
+	}
+	all := GeminiChats(home, 5)
+	if len(all) != 1 || !samePath(all[0].Folder, folder) {
+		t.Fatalf("folder from the registry: %+v", all)
 	}
 }

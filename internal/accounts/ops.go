@@ -101,20 +101,22 @@ func Add(p paths.Paths, name, agent string) (Account, error) {
 		}
 		dir = base
 		for n := 2; ; n++ {
+			final := dir
+			if agent == "gemini" {
+				final = filepath.Join(dir, ".gemini") // GEMINI_CLI_HOME is the folder that holds .gemini
+			}
 			used := fsx.Exists(dir)
 			for _, a := range list {
-				if a.Dir != "" && Norm(a.Dir) == Norm(dir) {
+				if a.Dir != "" && (Norm(a.Dir) == Norm(final) || Norm(a.Dir) == Norm(dir)) {
 					used = true
 				}
 			}
 			if !used {
+				dir = final
 				break
 			}
 			dir = fmt.Sprintf("%s-%d", base, n)
 		}
-	}
-	if agent == "gemini" && !first {
-		dir = filepath.Join(dir, ".gemini") // GEMINI_CLI_HOME is the folder that holds .gemini
 	}
 	acc := Account{Name: name, Dir: dir, Folders: []string{}, Agent: agent}
 	return acc, Save(p, append(list, acc))

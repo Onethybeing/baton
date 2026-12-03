@@ -19,6 +19,9 @@ func undash(s string) string {
 
 // baton handoff <folder> <from agent> <from account> [claude chat id] [from account folder]
 func cmdHandoff(args []string, out, errOut io.Writer) int {
+	if len(args) > 0 && (args[0] == "--export" || args[0] == "--import") {
+		return cmdBundle(args, out, errOut)
+	}
 	a := make([]string, 5)
 	for i := range a {
 		if i < len(args) {

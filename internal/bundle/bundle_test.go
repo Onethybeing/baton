@@ -1,0 +1,137 @@
+package bundle
+
+import (
+	"archive/zip"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Onethybeing/baton/internal/claude"
+	"github.com/Onethybeing/baton/internal/paths"
+)
+
+func git(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	c := exec.Command("git", args...)
+	c.Dir = dir
+	out, err := c.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %s", args, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func setup(t *testing.T) (paths.Paths, string) {
+	uh := t.TempDir()
+	p := paths.Paths{BatonHome: filepath.Join(uh, ".baton"), UserHome: uh, ClaudeMain: filepath.Join(uh, ".claude")}
+	repo := filepath.Join(uh, "repo")
+	os.MkdirAll(repo, 0o755)
+	git(t, repo, "init", "-q")
+	git(t, repo, "config", "user.email", "t@t")
+	git(t, repo, "config", "user.name", "t")
+	git(t, repo, "config", "core.autocrlf", "false")
+	os.WriteFile(filepath.Join(repo, "a.txt"), []byte("one\n"), 0o644)
+	git(t, repo, "add", ".")
+	git(t, repo, "commit", "-qm", "base")
+	return p, repo
+}
+
+func TestExportThenImport(t *testing.T) {
+	p, repo := setup(t)
+	os.WriteFile(filepath.Join(repo, "a.txt"), []byte("one\ntwo\n"), 0o644)
+	os.MkdirAll(filepath.Join(repo, "src"), 0o755)
+	os.WriteFile(filepath.Join(repo, "src", "new.go"), []byte("package src\n"), 0o644)
+	d := claude.ProjectDir(p, repo)
+	os.MkdirAll(d, 0o755)
+	os.WriteFile(filepath.Join(d, "c1.jsonl"), []byte(`{"type":"user","message":{"content":"add the second line"}}`+"\n"+`{"type":"ai-title","aiTitle":"Second line"}`), 0o644)
+
+	out := filepath.Join(t.TempDir(), "work.baton.zip")
+	if err := Export(p, repo, out, "main"); err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.OpenReader(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := []string{}
+	for _, f := range z.File {
+		names = append(names, f.Name)
+	}
+	z.Close()
+	got := strings.Join(names, ",")
+	for _, want := range []string{"NOTES.md", "changes.patch", "files/src/new.go", "bundle.json"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("bundle has %s, missing %s", got, want)
+		}
+	}
+
+	// a second copy of the repo at the base commit
+	other := filepath.Join(t.TempDir(), "clone")
+	git(t, filepath.Dir(other), "clone", "-q", repo, other)
+	git(t, other, "config", "core.autocrlf", "false")
+	git(t, other, "checkout", "-q", "--", ".")
+	prompt, err := Import(p, other, out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(other, "a.txt")); string(b) != "one\ntwo\n" {
+		t.Fatalf("patch not applied: %q", b)
+	}
+	if b, _ := os.ReadFile(filepath.Join(other, "src", "new.go")); string(b) != "package src\n" {
+		t.Fatal("new file not restored")
+	}
+	if !strings.Contains(prompt, "handoff notes") {
+		t.Fatalf("prompt %q", prompt)
+	}
+	notes := prompt[strings.LastIndex(prompt, ": ")+2:]
+	if b, _ := os.ReadFile(notes); !strings.Contains(string(b), "add the second line") {
+		t.Fatalf("notes %q", b)
+	}
+	// importing again must not overwrite the new file or double-apply the patch
+	if _, err := Import(p, other, out); err == nil {
+		t.Fatal("second import should be refused")
+	}
+}
+
+func TestImportRefusesUnknownBase(t *testing.T) {
+	p, repo := setup(t)
+	os.WriteFile(filepath.Join(repo, "a.txt"), []byte("changed\n"), 0o644)
+	out := filepath.Join(t.TempDir(), "b.zip")
+	if err := Export(p, repo, out, "main"); err != nil {
+		t.Fatal(err)
+	}
+	// an unrelated repo with different content (identical content + second could give the same commit hash)
+	other := filepath.Join(t.TempDir(), "other")
+	os.MkdirAll(other, 0o755)
+	git(t, other, "init", "-q")
+	git(t, other, "config", "user.email", "t@t")
+	git(t, other, "config", "user.name", "t")
+	os.WriteFile(filepath.Join(other, "unrelated.txt"), []byte("other project\n"), 0o644)
+	git(t, other, "add", ".")
+	git(t, other, "commit", "-qm", "unrelated")
+	if _, err := Import(p, other, out); err == nil || !strings.Contains(err.Error(), "base commit") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestImportRefusesPathsOutsideTheRepo(t *testing.T) {
+	p, repo := setup(t)
+	base := git(t, repo, "rev-parse", "HEAD")
+	bad := filepath.Join(t.TempDir(), "evil.zip")
+	f, _ := os.Create(bad)
+	z := zip.NewWriter(f)
+	w, _ := z.Create("bundle.json")
+	w.Write([]byte(`{"base":"` + base + `"}`))
+	w, _ = z.Create("files/../evil.txt")
+	w.Write([]byte("x"))
+	z.Close()
+	f.Close()
+	if _, err := Import(p, repo, bad); err == nil || !strings.Contains(err.Error(), "unsafe path") {
+		t.Fatalf("got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(repo), "evil.txt")); err == nil {
+		t.Fatal("wrote outside the repository")
+	}
+}

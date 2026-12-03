@@ -258,3 +258,18 @@ func TestMemoryCommand(t *testing.T) {
 		t.Fatalf("CLAUDE.md = %q", b)
 	}
 }
+
+func TestHandoffExportImportFlags(t *testing.T) {
+	sandbox(t)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"handoff", "--import"}, &out, &errOut); code != 2 {
+		t.Fatalf("--import without a file: code %d", code)
+	}
+	d := t.TempDir()
+	old, _ := os.Getwd()
+	os.Chdir(d)
+	defer os.Chdir(old)
+	if code := run([]string{"handoff", "--export"}, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "git repository") {
+		t.Fatalf("export outside a repo: code %d %q", code, errOut.String())
+	}
+}

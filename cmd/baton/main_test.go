@@ -172,3 +172,16 @@ func TestAccountsSubcommands(t *testing.T) {
 		t.Fatal("main account removed")
 	}
 }
+
+func TestDoctorCommand(t *testing.T) {
+	uh := sandbox(t)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"doctor"}, &out, &errOut); code != 1 || !strings.Contains(out.String(), "Status line") || !strings.Contains(out.String(), "baton install") {
+		t.Fatalf("doctor: code %d %q", code, out.String())
+	}
+	out.Reset()
+	run([]string{"doctor", "--fix"}, &out, &errOut)
+	if b, _ := os.ReadFile(uh + "/.claude/settings.json"); !strings.Contains(string(b), "baton statusline") {
+		t.Fatalf("--fix did not install: %q", out.String())
+	}
+}

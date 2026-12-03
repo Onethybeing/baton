@@ -33,6 +33,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `internal/launch` | Flag handling, starting tools as an account (Ctrl+C goes to the tool), the pass-the-baton loop (`Loop` with UI + Runner interfaces) |
 | `internal/tui` | Bubble Tea menu / prompt / key primitives (`Term`), account / chat / manage menus (`App`, implements `launch.UI`) |
 | `internal/fanout` | Fan-out: runs, plan check, worktrees, worker wrapper (`fan run`), terminals, dashboard, collect, cleanup |
+| `internal/doctor` | `baton doctor [--fix]`: profile line, status line, slash commands, skill, PATH, tools, accounts (login file exists, links) |
 | `internal/shell` | `baton install` (profile line, status line, slash commands) and `baton shell-init` (PATH, `cc`, `claude-<name>`) |
 | `assets.go`, `commands/*.md` | `/usage-all` and `/fanout`, embedded in the binary |
 | `skills/baton-setup/SKILL.md` | Agent skill (Claude Code skill format, readable by any agent): check, install, verify, accounts, troubleshooting, uninstall; embedded and written to `~/.claude/skills/baton-setup/` by `baton install` |

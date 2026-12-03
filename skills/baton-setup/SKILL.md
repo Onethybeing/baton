@@ -48,7 +48,7 @@ An existing `~/.baton` (accounts, folder rules, usage) keeps working; nothing ne
 ## 3. Verify
 
 - The user opens a **new** terminal and runs `baton`: an account menu appears (old terminals don't have the command).
-- `~/.baton/bin/baton version` prints a version.
+- `~/.baton/bin/baton version` prints a version, and `baton doctor` shows no ✖.
 - `~/.claude/settings.json` has `"statusLine"` with the command `~/.baton/bin/baton statusline`.
 
 ## 4. Accounts
@@ -84,6 +84,7 @@ a **Private/Incognito** window and sign in to the new account there. The other a
 
 | Problem | Fix |
 |---|---|
+| anything | first run `baton doctor` (or `~/.baton/bin/baton doctor`): it lists problems and fixes; `--fix` repairs install issues |
 | `baton` not recognized | open a new terminal; else run `~/.baton/bin/baton install` again |
 | Windows: "running scripts is disabled" | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (ask the user first) |
 | no account tag in the status bar | `~/.baton/bin/baton install`, then restart Claude |

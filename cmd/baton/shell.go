@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/Onethybeing/baton/internal/doctor"
 	"github.com/Onethybeing/baton/internal/paths"
 	"github.com/Onethybeing/baton/internal/shell"
 )
@@ -32,5 +33,28 @@ func cmdInstall(out, errOut io.Writer) int {
 		return 1
 	}
 	fmt.Fprintln(out, "\nDone. Open a new terminal and run: baton")
+	return 0
+}
+
+// baton doctor [--fix]: check the install; --fix runs `baton install` when something failed.
+func cmdDoctor(args []string, out io.Writer) int {
+	p := paths.FromEnv()
+	o := shell.DefaultOptions(p)
+	checks := doctor.Run(p, o)
+	if len(args) > 0 && args[0] == "--fix" && doctor.Failed(checks) {
+		notes, err := shell.Install(p, o)
+		for _, n := range notes {
+			fmt.Fprintln(out, n)
+		}
+		if err != nil {
+			fmt.Fprintln(out, err)
+		}
+		fmt.Fprintln(out)
+		checks = doctor.Run(p, o)
+	}
+	doctor.Print(out, checks)
+	if doctor.Failed(checks) {
+		return 1
+	}
 	return 0
 }

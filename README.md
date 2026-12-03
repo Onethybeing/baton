@@ -1,8 +1,20 @@
 <p align="center"><img src="docs/banner.svg" alt="baton - pass the baton between Claude accounts" width="900"></p>
 
-**Baton** lets you use several Claude accounts (for example work and personal) on one computer. Pick an
-account and a chat in two key presses, and when one account hits its limit, **pass the baton** to another
-account and keep the same chat.
+<p align="center">
+  <a href="https://github.com/Onethybeing/baton/actions/workflows/go.yml"><img src="https://github.com/Onethybeing/baton/actions/workflows/go.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Onethybeing/baton/releases/latest"><img src="https://img.shields.io/github/v/release/Onethybeing/baton" alt="Latest release"></a>
+</p>
+
+**Switch Claude Code accounts mid-task and keep the same chat. Hand work to Codex or Copilot. One small binary.**
+
+Keep your work and personal Claude accounts on one computer, pick an account and a chat in two key presses, and
+**pass the baton** to another account, or to Codex / GitHub Copilot CLI, without losing the thread.
+
+**Quick start**
+
+1. Install (one line, see [Install](#install)), then open a new terminal.
+2. Run `baton`, pick an account and a chat. Add more accounts with **M**.
+3. In Claude, `/exit`, press **S**, pick another account: the same chat continues. `baton doctor` checks the setup.
 
 <p align="center"><img src="docs/menu.svg" alt="Account menu and chat menu" width="820"></p>
 

@@ -45,6 +45,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `.goreleaser.yaml`, `.github/workflows/go.yml` | Release binaries; CI (`go vet` + `go test` on Windows, Linux, macOS) |
 | `tests/perf` | Performance budget (binary size, start-up, status line time, peak memory on Unix); CI fails when exceeded |
 | `tests/e2e` | `pty_test.py` (pywinpty, Windows) + stand-in agents in `fake/`: menus, switch, handoff, delete, fan-out terminal worker |
+| `CONTRIBUTING.md`, `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/` | How to build/test, rules (tests first, no credentials or personal data, keep CONTEXT/skill in step); PR and issue templates |
 | `docs/*.svg` | README screenshots (drawn, example data only) |
 
 ## Account record (`accounts.json`)

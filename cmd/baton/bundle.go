@@ -10,6 +10,7 @@ import (
 	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/bundle"
 	"github.com/Onethybeing/baton/internal/paths"
+	"github.com/Onethybeing/baton/internal/spin"
 )
 
 // baton handoff --export [file] | --import <file>: carry work (notes + uncommitted changes) to
@@ -26,7 +27,9 @@ func cmdBundle(args []string, out, errOut io.Writer) int {
 			fmt.Fprintln(errOut, "usage: baton handoff --import <bundle.zip>")
 			return 2
 		}
+		stop := spin.Start("Applying the bundle")
 		prompt, err := bundle.Import(p, cwd, file)
+		stop()
 		if err != nil {
 			fmt.Fprintln(errOut, err)
 			return 1
@@ -44,7 +47,10 @@ func cmdBundle(args []string, out, errOut io.Writer) int {
 		// next to the repository, not inside it (a zip inside would be picked up by the next export)
 		file = filepath.Join(filepath.Dir(root), fmt.Sprintf("%s-handoff-%s.zip", filepath.Base(root), time.Now().Format("20060102-1504")))
 	}
-	if err := bundle.Export(p, cwd, file, accounts.ReadLast(p)); err != nil {
+	stop := spin.Start("Writing the handoff bundle")
+	err = bundle.Export(p, cwd, file, accounts.ReadLast(p))
+	stop()
+	if err != nil {
 		fmt.Fprintln(errOut, err)
 		return 1
 	}

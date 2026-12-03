@@ -14,6 +14,7 @@ import (
 	"github.com/Onethybeing/baton/internal/fsx"
 	"github.com/Onethybeing/baton/internal/paths"
 	"github.com/Onethybeing/baton/internal/share"
+	"github.com/Onethybeing/baton/internal/spin"
 )
 
 const (
@@ -89,14 +90,17 @@ func (r Real) run(name string, args, env []string) {
 // Claude links the shared folders, shares MCP servers, adds the account's defaults and starts
 // Claude as acc; runID lets the status line report which chat this run used.
 func (r Real) Claude(acc accounts.Account, args []string, runID string) {
+	stop := spin.Start("Preparing " + acc.Name)
 	notes, err := share.Sync(r.P, acc.Dir)
+	updated, mcpErrs := claude.SyncMCP(r.P)
+	stop()
 	for _, n := range notes {
 		fmt.Fprintf(r.Out, "%s  %s%s\n", yellow, n, reset)
 	}
 	if err != nil {
 		fmt.Fprintf(r.Out, "%s  Could not link shared folders: %v%s\n", red, err, reset)
 	}
-	for _, n := range mcpNotes(claude.SyncMCP(r.P)) {
+	for _, n := range mcpNotes(updated, mcpErrs) {
 		fmt.Fprintln(r.Out, n)
 	}
 	args = WithDefaults(acc, args)

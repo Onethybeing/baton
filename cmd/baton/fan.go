@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/Onethybeing/baton/internal/fanout"
 	"github.com/Onethybeing/baton/internal/paths"
+	"github.com/Onethybeing/baton/internal/spin"
 )
 
 const fanUsage = `usage: baton fan [watch] [run]          live dashboard of the newest (or given) run
@@ -137,7 +139,12 @@ func cmdFan(args []string, out, errOut io.Writer) int {
 		return 0
 	case "collect":
 		if r := load(arg(0)); r != nil {
-			return fail(fanout.Collect(p, r, out))
+			var buf bytes.Buffer
+			stop := spin.Start("Merging finished workers")
+			err := fanout.Collect(p, r, &buf)
+			stop()
+			out.Write(buf.Bytes())
+			return fail(err)
 		}
 		return 1
 	case "cleanup":

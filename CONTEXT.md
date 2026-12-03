@@ -36,6 +36,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `internal/bundle` | `baton handoff --export/--import`: zip with bundle.json (base commit), NOTES.md, changes.patch (git diff --binary HEAD), files/ (untracked); import checks base + `git apply --check` + no overwrites + no paths outside the repo before writing |
 | `internal/memory` | `baton memory`: status of CLAUDE.md / AGENTS.md / GEMINI.md / .github/copilot-instructions.md at the repo root; `sync` copies the newest (or `--from`) to the others, dry run unless `--write` |
 | `internal/search` | `baton find`: matches titles and requests across `agents.ClaudeChats` / `CodexChats` / `CopilotChats` (up to 400 newest chats per source), newest first |
+| `internal/spin` | Loading animation on stderr for slow steps (find, handoff export/import, fan collect, preparing an account): only on a terminal, only after 300 ms, line cleared after; `BATON_NO_SPINNER` turns it off |
 | `internal/notify` | Desktop notifications (off by default, `~/.baton/notify.on`): Windows toast via PowerShell 5.1 WinRT, macOS osascript, Linux notify-send; text only via env/args; `BATON_NOTIFY_LOG` for tests |
 | `internal/doctor` | `baton doctor [--fix]`: profile line, status line, slash commands, skill, PATH, tools, accounts (login file exists, links) |
 | `internal/shell` | `baton install` (profile line, status line, slash commands) and `baton shell-init` (PATH, `cc`, `claude-<name>`) |

@@ -15,6 +15,7 @@ import (
 	"github.com/Onethybeing/baton/internal/launch"
 	"github.com/Onethybeing/baton/internal/paths"
 	"github.com/Onethybeing/baton/internal/search"
+	"github.com/Onethybeing/baton/internal/spin"
 	"github.com/Onethybeing/baton/internal/tui"
 )
 
@@ -33,11 +34,13 @@ func ago(ms int64) string {
 func cmdFind(args []string, out, errOut io.Writer) int {
 	q := strings.TrimSpace(strings.Join(args, " "))
 	if q == "" {
-		fmt.Fprintln(errOut, "usage: baton find <text>   (searches chat titles and your requests in Claude, Codex and Copilot)")
+		fmt.Fprintln(errOut, "usage: baton find <text>   (searches chat titles and your requests in Claude, Codex, Copilot and Gemini)")
 		return 2
 	}
 	p := paths.FromEnv()
+	stop := spin.Start("Searching chats")
 	hits := search.Search(p, q, 20)
+	stop()
 	if len(hits) == 0 {
 		fmt.Fprintf(out, "No chats match %q.\n", q)
 		return 1

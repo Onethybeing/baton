@@ -52,6 +52,11 @@ Your existing status line is kept and shown after the account tag (backup: `sett
 update. Then open a new terminal and run `baton` (`cc` works too). While the repository is private, the installer
 downloads through the GitHub CLI (`gh auth login` first).
 
+**Let your coding agent do it:** ask Claude Code, Codex or Copilot to *"set up baton using `skills/baton-setup/SKILL.md`
+from github.com/Onethybeing/baton"*. The skill covers checks, install, verification, accounts and troubleshooting, and
+never touches your logins (you sign in yourself). `baton install` also copies it to `~/.claude/skills/baton-setup/`, so
+later you can just ask Claude to add an account or fix baton.
+
 ## Use
 
 | Command | What it does |
@@ -182,6 +187,7 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 | `internal/fanout` | Fan-out: worktrees, workers, terminals, dashboard, merge |
 | `internal/shell` | `baton install` and `baton shell-init` (profile line, status line, slash commands) |
 | `commands/*.md` | `/usage-all` and `/fanout` (embedded in the binary) |
+| `skills/baton-setup/SKILL.md` | Agent skill: lets a coding agent install, check, extend or repair baton (embedded, installed to `~/.claude/skills`) |
 | `install.ps1`, `install.sh` | Download the release binary, check it, run `baton install` |
 | `tests/e2e` | Terminal end-to-end tests with stand-in agents (`pty_test.py`) |
 

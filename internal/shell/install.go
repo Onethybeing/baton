@@ -86,7 +86,14 @@ func Install(p paths.Paths, o Options) ([]string, error) {
 			return notes, err
 		}
 	}
-	notes = append(notes, "Installed /usage-all and /fanout")
+	skill := filepath.Join(p.ClaudeMain, "skills", "baton-setup")
+	if err := os.MkdirAll(skill, 0o755); err != nil {
+		return notes, err
+	}
+	if err := os.WriteFile(filepath.Join(skill, "SKILL.md"), baton.SetupSkill, 0o644); err != nil {
+		return notes, err
+	}
+	notes = append(notes, "Installed /usage-all, /fanout and the baton-setup skill")
 	n, err := setStatusLine(p)
 	return append(notes, n...), err
 }

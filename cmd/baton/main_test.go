@@ -127,3 +127,48 @@ func TestFanRunIDOpensThatRun(t *testing.T) {
 		t.Fatalf("help: code %d out %q", code, out.String())
 	}
 }
+
+func TestAccountsSubcommands(t *testing.T) {
+	uh := sandbox(t)
+	os.MkdirAll(uh+"/.codex", 0o755)
+	var out, errOut bytes.Buffer
+	do := func(args ...string) int {
+		out.Reset()
+		errOut.Reset()
+		return run(append([]string{"accounts"}, args...), &out, &errOut)
+	}
+	if do("add", "work") != 0 || !strings.Contains(out.String(), ".claude-work") {
+		t.Fatalf("add: %q %q", out.String(), errOut.String())
+	}
+	if _, err := os.Lstat(uh + "/.claude-work/projects"); err != nil {
+		t.Fatal("new Claude account not linked to the shared folders")
+	}
+	if do("add", "cx", "codex") != 0 || !strings.Contains(out.String(), ".codex") {
+		t.Fatalf("add codex: %q", out.String())
+	}
+	if do("rename", "work", "job") != 0 || do("bind", "job", uh+"/proj") != 0 || do("defaults", "job", "opus", "high") != 0 {
+		t.Fatalf("rename/bind/defaults: %q", errOut.String())
+	}
+	do("list")
+	if !strings.Contains(out.String(), "job\x1f") || !strings.Contains(out.String(), "\x1fopus\x1fhigh\x1f") {
+		t.Fatalf("list after changes: %q", out.String())
+	}
+	if do("remove", "job") != 2 || !strings.Contains(errOut.String(), "--yes") {
+		t.Fatalf("remove without --yes must refuse: %q", errOut.String())
+	}
+	if do("remove", "job", "--yes") != 0 {
+		t.Fatalf("remove: %q", errOut.String())
+	}
+	if _, err := os.Stat(uh + "/.claude-work"); !os.IsNotExist(err) {
+		t.Fatal("account folder not deleted")
+	}
+	if do("remove", "cx", "--yes") != 0 || !strings.Contains(out.String(), "Kept") {
+		t.Fatalf("remove codex: %q", out.String())
+	}
+	if _, err := os.Stat(uh + "/.codex"); err != nil {
+		t.Fatal("codex's own folder deleted")
+	}
+	if do("remove", "main", "--yes") != 1 {
+		t.Fatal("main account removed")
+	}
+}

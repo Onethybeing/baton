@@ -3,27 +3,108 @@ package main
 import (
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/Onethybeing/baton/internal/accounts"
+	"github.com/Onethybeing/baton/internal/claude"
 	"github.com/Onethybeing/baton/internal/paths"
+	"github.com/Onethybeing/baton/internal/share"
 )
 
-// baton accounts list: one line per account, fields split by \x1f (empty fields keep their place):
-// name dir model effort email folders('|'-joined) agent. Same output as the old `node accounts.js list`.
+const accountsUsage = `usage: baton accounts list
+       baton accounts add <name> [claude|codex|copilot]
+       baton accounts rename <old> <new>
+       baton accounts remove <name> --yes        (logs it out on this PC; a tool's own folder is kept)
+       baton accounts bind <name> <folder> | unbind <folder>
+       baton accounts defaults <name> <model|=|-> <effort|=|->     (= keeps, - clears)`
+
+// baton accounts ...: the account list for scripts and agents (the menus do the same things).
+// list: one line per account, fields split by \x1f: name dir model effort email folders('|') agent.
 func cmdAccounts(args []string, out, errOut io.Writer) int {
 	p := paths.FromEnv()
-	if len(args) == 0 || args[0] != "list" {
-		fmt.Fprintln(errOut, "usage: baton accounts list")
-		return 2
+	arg := func(i int) string {
+		if i < len(args) {
+			return args[i]
+		}
+		return ""
 	}
-	list, err := accounts.Load(p)
-	if err != nil {
+	fail := func(err error) int {
 		fmt.Fprintln(errOut, err)
 		return 1
 	}
-	for _, a := range list {
-		fmt.Fprintln(out, strings.Join([]string{a.Name, a.Dir, a.Model, a.Effort, accounts.Email(p, a), strings.Join(a.Folders, "|"), a.Agent}, "\x1f"))
+	switch arg(0) {
+	case "list":
+		list, err := accounts.Load(p)
+		if err != nil {
+			return fail(err)
+		}
+		for _, a := range list {
+			fmt.Fprintln(out, strings.Join([]string{a.Name, a.Dir, a.Model, a.Effort, accounts.Email(p, a), strings.Join(a.Folders, "|"), a.Agent}, "\x1f"))
+		}
+		return 0
+	case "add":
+		acc, err := accounts.Add(p, arg(1), arg(2))
+		if err != nil {
+			return fail(err)
+		}
+		if acc.Agent == "claude" {
+			if _, err := share.Sync(p, acc.Dir); err != nil {
+				return fail(err)
+			}
+		}
+		fmt.Fprintln(out, acc.Dir)
+		return 0
+	case "rename":
+		if err := accounts.Rename(p, arg(1), arg(2)); err != nil {
+			return fail(err)
+		}
+		name := accounts.SafeName(arg(2))
+		if old := claude.SnapshotFile(p, arg(1)); fileExists(old) {
+			os.Rename(old, claude.SnapshotFile(p, name))
+		}
+		if accounts.ReadLast(p) == arg(1) {
+			accounts.WriteLast(p, name)
+		}
+		return 0
+	case "remove":
+		if arg(2) != "--yes" {
+			fmt.Fprintf(errOut, "This logs '%s' out on this PC and deletes its folder (shared history is kept). Add --yes to confirm.\n", arg(1))
+			return 2
+		}
+		kept, toDelete, err := accounts.Remove(p, arg(1))
+		if err != nil {
+			return fail(err)
+		}
+		if kept != "" {
+			fmt.Fprintf(out, "Kept %s: it is the tool's own folder.\n", kept)
+		} else if err := share.RemoveAccountDir(p, toDelete); err != nil {
+			return fail(err)
+		}
+		os.Remove(claude.SnapshotFile(p, arg(1)))
+		return 0
+	case "bind":
+		if err := accounts.Bind(p, arg(1), arg(2)); err != nil {
+			return fail(err)
+		}
+		return 0
+	case "unbind":
+		removed, err := accounts.Unbind(p, arg(1))
+		if err != nil {
+			return fail(err)
+		}
+		for _, r := range removed {
+			fmt.Fprintln(out, r)
+		}
+		return 0
+	case "defaults":
+		if err := accounts.SetDefaults(p, arg(1), arg(2), arg(3)); err != nil {
+			return fail(err)
+		}
+		return 0
 	}
-	return 0
+	fmt.Fprintln(errOut, accountsUsage)
+	return 2
 }
+
+func fileExists(f string) bool { _, err := os.Stat(f); return err == nil }

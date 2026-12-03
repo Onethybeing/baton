@@ -35,6 +35,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `internal/fanout` | Fan-out: runs, plan check, worktrees, worker wrapper (`fan run`), terminals, dashboard, collect, cleanup |
 | `internal/shell` | `baton install` (profile line, status line, slash commands) and `baton shell-init` (PATH, `cc`, `claude-<name>`) |
 | `assets.go`, `commands/*.md` | `/usage-all` and `/fanout`, embedded in the binary |
+| `skills/baton-setup/SKILL.md` | Agent skill (Claude Code skill format, readable by any agent): check, install, verify, accounts, troubleshooting, uninstall; embedded and written to `~/.claude/skills/baton-setup/` by `baton install` |
 | `install.ps1`, `install.sh` | Download the release binary, check SHA-256, run `baton install` (`BATON_RELEASE_URL` overrides the URL for tests) |
 | `.goreleaser.yaml`, `.github/workflows/go.yml` | Release binaries; CI (`go vet` + `go test` on Windows, Linux, macOS) |
 | `tests/e2e` | `pty_test.py` (pywinpty, Windows) + stand-in agents in `fake/`: menus, switch, handoff, delete, fan-out terminal worker |
@@ -115,6 +116,13 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
   from their logs by worktree folder (`agents.LastChat`).
 - `collect` commits leftovers first, then merges with `--no-ff`; a conflict is aborted and reported. `cleanup` removes only
   clean worktrees and only branches merged into `fan/<run>/all` (or without commits).
+
+## Agent skill
+- `skills/baton-setup/SKILL.md` must match the installers and commands: update it in the same change when install steps,
+  file names, menus or commands change. It uses `baton accounts add|rename|remove --yes|bind|unbind|defaults` (scriptable
+  versions of the menu actions).
+- Its hard rules: never read or print credential files, never delete `~/.claude` / `~/.codex` / `~/.copilot` or account
+  folders by hand, logins are done by the user in a private browser window.
 
 ## Ideas / next
 - Go rewrite: built, tested and cut over on the dev PC (old Node/PowerShell files removed); first release still to do.

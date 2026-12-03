@@ -86,6 +86,9 @@ func TestInstallIdempotentAndReplacesOldLine(t *testing.T) {
 			t.Fatal("other profile lines lost")
 		}
 	}
+	if b, err := os.ReadFile(filepath.Join(p.ClaudeMain, "skills", "baton-setup", "SKILL.md")); err != nil || !strings.Contains(string(b), "name: baton-setup") {
+		t.Fatalf("setup skill not installed: %v", err)
+	}
 	for _, c := range []string{"usage-all.md", "fanout.md"} {
 		b, err := os.ReadFile(filepath.Join(p.ClaudeMain, "commands", c))
 		if err != nil || strings.Contains(string(b), "node ") {

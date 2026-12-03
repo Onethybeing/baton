@@ -1,0 +1,99 @@
+---
+name: baton-setup
+description: Install, configure, check or repair baton (switch between several Claude Code accounts and keep the same chat; hand work to Codex or Copilot CLI; fan out tasks). Use when the user asks to set up or update baton, add or log in another Claude/Codex/Copilot account, fix "baton not recognized", a missing status bar tag, /usage-all or /fanout, or to uninstall baton.
+---
+
+# Set up baton for the user
+
+baton is one binary in `~/.baton/bin` (data lives in `~/.baton`). It adds the command `baton` (PowerShell also `cc`,
+every shell `claude-<account>`), a status bar tag with the active account, and the slash commands `/usage-all` and `/fanout`.
+
+## Rules (always)
+
+- Never open, print, copy or commit credential files (`.credentials.json`, `auth.json`, tokens, keys). Logging in is done
+  by the user in their browser; you only tell them how.
+- Never delete `~/.claude`, `~/.codex` or `~/.copilot`, and never delete an account folder by hand (it holds links into the
+  main account). Use `baton accounts remove`, which unlinks first and keeps a tool's own folder.
+- Say what you will change before changing it: `baton install` edits shell profiles and Claude's `settings.json`.
+- Keep answers short. Show the exact command when the user must type something themselves.
+
+## 1. Check what is there
+
+| Check | Command | Need |
+|---|---|---|
+| OS and shell | Windows: PowerShell 5.1 or 7; macOS/Linux: bash or zsh | |
+| Claude Code | `claude --version` | installed and logged in once |
+| Already installed? | `~/.baton/bin/baton version` | then skip to step 3 (or rerun step 2 to update) |
+| GitHub CLI (private repo only) | `gh auth status` | logged in, with access to the baton repository |
+| Other agents (optional) | `codex --version`, `copilot --version` | only if the user wants them |
+
+## 2. Install or update
+
+Download the installer from the latest release and run it; it is safe to run again (that is also how to update).
+
+- Windows (PowerShell): `gh release download --repo Onethybeing/baton --pattern install.ps1 --dir $env:TEMP --clobber; & "$env:TEMP\install.ps1"`
+- macOS / Linux: `gh release download --repo Onethybeing/baton --pattern install.sh --dir /tmp --clobber && bash /tmp/install.sh`
+- Once the repository is public: `irm https://github.com/Onethybeing/baton/releases/latest/download/install.ps1 | iex`
+  or `curl -fsSL https://github.com/Onethybeing/baton/releases/latest/download/install.sh | bash`
+
+The installer checks the binary's SHA-256 against `checksums.txt`, puts it in `~/.baton/bin` and runs `baton install`, which:
+1. adds one line to the shell profile(s) (Windows: both PowerShell `profile.ps1` files; macOS/Linux: `~/.bashrc`, `~/.zshrc`,
+   and on macOS `~/.bash_profile`) and removes lines of the old PowerShell/Node version,
+2. copies `/usage-all`, `/fanout` and this skill into `~/.claude/`,
+3. points Claude Code's status line to `~/.baton/bin/baton statusline` and keeps the old status line after the account tag
+   (backup: `settings.json.bak`).
+
+An existing `~/.baton` (accounts, folder rules, usage) keeps working; nothing needs migrating.
+
+## 3. Verify
+
+- The user opens a **new** terminal and runs `baton`: an account menu appears (old terminals don't have the command).
+- `~/.baton/bin/baton version` prints a version.
+- `~/.claude/settings.json` has `"statusLine"` with the command `~/.baton/bin/baton statusline`.
+
+## 4. Accounts
+
+The default account is `~/.claude` (named `main` until renamed). Extra Claude accounts each get their own login folder and
+share chat history, memory, skills, plugins, commands and agents with the main one.
+
+| Task | Command |
+|---|---|
+| list | `baton accounts list` (fields separated by the `\x1f` character: name, dir, model, effort, email, folders, agent) |
+| add | `baton accounts add <name> [claude\|codex\|copilot]` (names: lowercase letters, digits, `-`, `_`) |
+| rename | `baton accounts rename <old> <new>` |
+| delete | `baton accounts remove <name> --yes` (only when the user asked; it logs that account out on this PC) |
+| default model / effort | `baton accounts defaults <name> <model\|=\|-> <effort\|=\|->` (`=` keeps, `-` clears) |
+| folder rule | `baton accounts bind <name> <folder>` / `baton accounts unbind <folder>` |
+
+The first Codex / Copilot account uses that tool's existing login (`~/.codex`, `~/.copilot`); later ones get a new folder.
+
+**Log in** (the user does this, you can't): run `baton`, pick the new account, start a new chat, type `/login`. Tell them:
+don't use the browser tab that opens automatically (it is signed in to the other account); copy the link Claude prints into
+a **Private/Incognito** window and sign in to the new account there. The other accounts stay logged in.
+
+## 5. Show the user how to use it (one short table)
+
+| Command | What it does |
+|---|---|
+| `baton` | pick an account, then a chat |
+| `/exit`, then **S** | pass the baton: switch account (same chat) or tool (handoff notes) |
+| `/usage-all` (in Claude) | 5-hour and 7-day usage of every account |
+| `/fanout <task>` (in Claude) | split a task across accounts/tools in parallel worktrees; `baton fan` shows the dashboard |
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `baton` not recognized | open a new terminal; else run `~/.baton/bin/baton install` again |
+| Windows: "running scripts is disabled" | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (ask the user first) |
+| no account tag in the status bar | `~/.baton/bin/baton install`, then restart Claude |
+| account shows "(not logged in)" | the user logs in as in step 4 |
+| `accounts.json` damaged | run `baton` once: it keeps a copy (`accounts.broken-*.json`) and recovers the accounts |
+| Codex worker fails in `/fanout` with a model error | set a model Codex accepts: `baton accounts defaults <codex account> <model> =` |
+
+## Uninstall (only when asked)
+
+1. Remove the line containing `baton shell-init` from the shell profile(s) listed in step 2.
+2. In `~/.claude/settings.json`, set `statusLine` back to the command in `~/.baton/statusline-inner.txt`, or remove it.
+3. Delete `~/.claude/commands/usage-all.md`, `~/.claude/commands/fanout.md` and `~/.claude/skills/baton-setup/`.
+4. Remove extra accounts with `baton accounts remove <name> --yes` first (unlinks shared folders safely), then delete `~/.baton`.

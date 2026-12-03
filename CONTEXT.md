@@ -105,6 +105,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
   clean worktrees and only branches merged into `fan/<run>/all` (or without commits).
 
 ## Ideas / next
+- Go rewrite (one binary, same files and behavior): plan in `docs/superpowers/plans/2026-12-03-go-rewrite.md`, not started.
 - More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `AGENTS` in `agents.js` once their flags are verified.
 
 ## Maintenance contract

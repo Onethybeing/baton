@@ -24,6 +24,8 @@ func run(args []string, out, errOut io.Writer) int {
 	case "version":
 		fmt.Fprintf(out, "baton %s\n", version)
 		return 0
+	case "accounts":
+		return cmdAccounts(args[1:], out, errOut)
 	default:
 		fmt.Fprintln(errOut, usage)
 		return 2

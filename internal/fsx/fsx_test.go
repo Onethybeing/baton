@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestReadJSONLooseBOMAndSingleObject(t *testing.T) {
@@ -51,13 +52,16 @@ func TestWriteAtomicNoPartialFile(t *testing.T) {
 				return
 			default:
 			}
-			if b, err := os.ReadFile(f); err == nil {
+			if b, err := ReadFile(f); err == nil { // shares delete on Windows, so renames can replace it meanwhile
 				var m map[string]string
 				if json.Unmarshal(b, &m) != nil {
 					t.Error("read a partial file")
 					return
 				}
 			}
+			// a reader that never pauses keeps the file open almost all the time and starves Windows
+			// renames; real readers (status line, menus) read far less often than this
+			time.Sleep(time.Millisecond)
 		}
 	}()
 	wg.Wait()

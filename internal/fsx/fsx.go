@@ -55,7 +55,7 @@ func WriteAtomic(path string, data []byte) error {
 // ReadJSONLoose decodes JSON written by any baton version: it strips a UTF-8 BOM and, when v points
 // to a slice, also accepts a single object (Windows PowerShell 5.1 writes one-item arrays that way).
 func ReadJSONLoose(path string, v any) error {
-	data, err := os.ReadFile(path)
+	data, err := ReadFile(path)
 	if err != nil {
 		return err
 	}

@@ -94,10 +94,15 @@ func cmdFan(args []string, out, errOut io.Writer) int {
 			return fail(fanout.Start(p, r, mode, force, out))
 		}
 		return 1
-	case "status", "watch": // watch: the live dashboard (Task 10); status meanwhile
+	case "status":
 		if r := load(arg(0)); r != nil {
 			fanout.Status(p, r, out)
 			return 0
+		}
+		return 1
+	case "watch":
+		if r := load(arg(0)); r != nil {
+			return fail(fanout.Watch(p, r, out))
 		}
 		return 1
 	case "wait":

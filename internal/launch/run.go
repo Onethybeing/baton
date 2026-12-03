@@ -71,7 +71,7 @@ func (r Real) run(name string, args, env []string) {
 	}
 	cmd.Env, cmd.Dir = env, r.Cwd
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-	runForeground(cmd)
+	RunForeground(cmd)
 }
 
 // Claude links the shared folders, shares MCP servers, adds the account's defaults and starts

@@ -1,15 +1,19 @@
-# Per-user data: never commit
-accounts.json
-accounts.*.json
-last.txt
-usage/
+# Per-user data in ~/.baton: never commit (anchored to the root so source folders such as
+# internal/fanout are not caught)
+/accounts.json
+/accounts.*.json
+/last.txt
+/usage/
 *.tmp
-mcp-state.json
-statusline-inner.txt
-runs/
-handoffs/
-Microsoft/
-fanout/
+/mcp-state.json
+/statusline-inner.txt
+/runs/
+/handoffs/
+/fanout/
+/agents-cache.json
+/Microsoft/
+/bin/
+# build output and local tooling
 /dist/
 /baton
 /baton.exe

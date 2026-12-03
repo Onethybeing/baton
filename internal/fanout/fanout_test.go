@@ -1,0 +1,249 @@
+package fanout
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Onethybeing/baton/internal/accounts"
+	"github.com/Onethybeing/baton/internal/paths"
+)
+
+// TestMain builds the baton binary once: workers run as `baton fan run ...` processes.
+func TestMain(m *testing.M) {
+	dir, _ := os.MkdirTemp("", "batonbin")
+	exe := filepath.Join(dir, "baton")
+	if runtime.GOOS == "windows" {
+		exe += ".exe"
+	}
+	if out, err := exec.Command("go", "build", "-o", exe, "../../cmd/baton").CombinedOutput(); err != nil {
+		fmt.Println("build failed:", string(out))
+		os.Exit(1)
+	}
+	SelfExe = exe
+	code := m.Run()
+	os.RemoveAll(dir)
+	os.Exit(code)
+}
+
+const fakeJS = `const fs = require('fs'), [agent, ...args] = process.argv.slice(2);
+const task = (process.env.BATON_FANOUT || '/?').split('/')[1];
+const home = process.env.CLAUDE_CONFIG_DIR || process.env.CODEX_HOME || process.env.COPILOT_HOME || '(default)';
+fs.writeFileSync('.fanout/fake-args.txt', agent + ' home=' + home.split(/[\\/]/).pop() + ' cfg=' + (process.env.CLAUDE_CONFIG_DIR ? 'set' : 'unset') + ' args=' + args.join(' | ') + '\n');
+console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Write', input: { file_path: agent + '-' + task + '.txt' } }] } }));
+const card = fs.readFileSync('.fanout/card.md', 'utf8');
+if (/FAIL/.test(card)) { console.log(JSON.stringify({ type: 'error', message: 'model not supported for this account' })); process.exit(1); }
+setTimeout(() => {
+  fs.writeFileSync(agent + '-' + task + '.txt', 'work\n');
+  if (/CONFLICT/.test(card)) fs.writeFileSync('shared.txt', 'from ' + task + '\n');
+  fs.writeFileSync('.fanout/result.md', 'Worker ' + task + ' (' + agent + ') wrote ' + agent + '-' + task + '.txt.');
+  console.log(JSON.stringify({ type: 'result', subtype: 'success' }));
+}, /SLOW/.test(card) ? 6000 : 1500);
+`
+
+type env struct {
+	p    paths.Paths
+	repo string
+	run  *Run
+}
+
+func setup(t *testing.T, plan string, cards map[string]string) env {
+	t.Helper()
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node not installed")
+	}
+	uh := t.TempDir()
+	p := paths.Paths{BatonHome: filepath.Join(uh, ".baton"), UserHome: uh, ClaudeMain: filepath.Join(uh, ".claude")}
+	t.Setenv("BATON_HOME", p.BatonHome)
+	t.Setenv("BATON_USER_HOME", uh)
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	bin := filepath.Join(uh, "fakebin")
+	os.MkdirAll(bin, 0o755)
+	os.WriteFile(filepath.Join(bin, "fake.js"), []byte(fakeJS), 0o644)
+	for _, a := range []string{"claude", "codex", "copilot"} {
+		if runtime.GOOS == "windows" {
+			os.WriteFile(filepath.Join(bin, a+".cmd"), []byte(fmt.Sprintf("@ECHO off\r\nSET dp0=%%~dp0\r\n\"%%_prog%%\"  \"%%dp0%%\\fake.js\" %s %%*\r\n", a)), 0o644)
+			// the shim passes the agent name as the first argument: rewrite to a per-agent script
+			os.WriteFile(filepath.Join(bin, a+".js"), []byte("process.argv.splice(2, 0, '"+a+"'); require('./fake.js');"), 0o644)
+			os.WriteFile(filepath.Join(bin, a+".cmd"), []byte("@ECHO off\r\nSET dp0=%~dp0\r\n\"%_prog%\"  \"%dp0%\\"+a+".js\" %*\r\n"), 0o644)
+		} else {
+			os.WriteFile(filepath.Join(bin, a), []byte("#!/bin/sh\nexec \""+node+"\" \""+filepath.Join(bin, "fake.js")+"\" "+a+" \"$@\"\n"), 0o755)
+		}
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	os.MkdirAll(filepath.Join(uh, ".codex"), 0o755)
+	accounts.Save(p, []accounts.Account{
+		{Name: "main", Agent: "claude"},
+		{Name: "cx", Dir: filepath.Join(uh, ".codex"), Agent: "codex"},
+		{Name: "cp", Dir: filepath.Join(uh, ".copilot"), Agent: "copilot"},
+	})
+	repo := filepath.Join(uh, "proj")
+	os.MkdirAll(repo, 0o755)
+	g := func(a ...string) {
+		c := exec.Command("git", a...)
+		c.Dir = repo
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %s", a, out)
+		}
+	}
+	g("init", "-q")
+	g("config", "user.name", "t")
+	g("config", "user.email", "t@t")
+	g("config", "core.autocrlf", "false")
+	os.WriteFile(filepath.Join(repo, "shared.txt"), []byte("base\n"), 0o644)
+	g("add", ".")
+	g("commit", "-qm", "init")
+	r, _, err := New(p, "add three parts", repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(r.Dir, "plan.json"), []byte(plan), 0o644)
+	os.WriteFile(filepath.Join(r.Dir, "brief.md"), []byte("Shared brief."), 0o644)
+	for id, c := range cards {
+		os.WriteFile(filepath.Join(r.Dir, "card-"+id+".md"), []byte(c), 0o644)
+	}
+	r, _ = LoadRun(r.Dir)
+	return env{p, repo, r}
+}
+
+const plan3 = `{"tasks":[{"id":1,"title":"Part one","owns":["one/**"],"account":"main","model":"opus","why":"hard"},
+ {"id":2,"title":"Part two","owns":["two/**"],"account":"cx","why":"mechanical"},
+ {"id":3,"title":"Slow part","owns":["three/**"],"account":"cp","why":"simple"}]}`
+
+func TestPlanChecks(t *testing.T) {
+	e := setup(t, `{"tasks":[{"id":1,"title":"A","owns":["src/**"],"account":"nobody"},{"id":1,"title":"","owns":["src/a.go"],"account":"main"}]}`,
+		map[string]string{"1": "card"})
+	errs, warns := CheckPlan(e.p, e.run)
+	all := strings.Join(errs, "\n")
+	for _, want := range []string{"account 'nobody' does not exist", "Task id 1 is used twice", "Task 1 has no title"} {
+		if !strings.Contains(all, want) {
+			t.Fatalf("missing %q in %v", want, errs)
+		}
+	}
+	if len(warns) != 1 || !strings.Contains(warns[0], "may touch the same files") {
+		t.Fatalf("warns %v", warns)
+	}
+	var out bytes.Buffer
+	if PrintPlan(e.p, e.run, &out) {
+		t.Fatal("PrintPlan should report errors")
+	}
+}
+
+func status(t *testing.T, e env) string {
+	var out bytes.Buffer
+	Status(e.p, e.run, &out)
+	return out.String()
+}
+
+func TestBackgroundRunEndToEnd(t *testing.T) {
+	e := setup(t, plan3, map[string]string{"1": "Task 1 CONFLICT", "2": "Task 2 CONFLICT", "3": "Task 3 SLOW"})
+	var out bytes.Buffer
+	if err := Start(e.p, e.run, "bg", false, &out); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+	// the starting call has returned; the detached workers keep running
+	deadline := time.Now().Add(4 * time.Second)
+	for time.Now().Before(deadline) && !strings.Contains(status(t, e), "#3 ● working") {
+		time.Sleep(200 * time.Millisecond)
+	}
+	if s := status(t, e); !strings.Contains(s, "#3 ● working") {
+		t.Fatalf("slow worker not running:\n%s", s)
+	}
+	Wait(e.p, e.run, 2*time.Minute, &bytes.Buffer{})
+	s := status(t, e)
+	if strings.Count(s, "✔ done") != 3 || !strings.Contains(s, "files:2") {
+		t.Fatalf("after wait:\n%s", s)
+	}
+	args := func(id string) string {
+		b, _ := os.ReadFile(filepath.Join(e.run.Worktree(ID(id)), ".fanout", "fake-args.txt"))
+		return string(b)
+	}
+	if a := args("1"); !strings.Contains(a, "claude home=(default) cfg=unset args=-p | Read .fanout/WORKER.md and follow it. | --session-id |") ||
+		!strings.Contains(a, "--permission-mode | acceptEdits | --allowedTools | Bash | --model | opus") {
+		t.Fatalf("claude args: %s", a)
+	}
+	if a := args("2"); !strings.HasPrefix(a, "codex home=.codex cfg=unset args=exec | --json | -s | workspace-write | Read .fanout/WORKER.md") {
+		t.Fatalf("codex args: %s", a)
+	}
+	if a := args("3"); !strings.HasPrefix(a, "copilot home=.copilot cfg=unset args=-p | Read .fanout/WORKER.md and follow it. | --allow-all-tools | --no-ask-user | --output-format | json") {
+		t.Fatalf("copilot args: %s", a)
+	}
+	if acts := LastActions(e.run, "1", 5); len(acts) == 0 || !strings.Contains(strings.Join(acts, "|"), "Write claude-1.txt") {
+		t.Fatalf("log parsing: %q", acts)
+	}
+	out.Reset()
+	if err := Collect(e.p, e.run, &out); err != nil {
+		t.Fatal(err)
+	}
+	c := reANSI.ReplaceAllString(out.String(), "")
+	if !strings.Contains(c, "## #1 Part one — done, merged") || !strings.Contains(c, "## #2 Part two — done, CONFLICT in shared.txt") ||
+		!strings.Contains(c, "## #3 Slow part — done, merged") || !strings.Contains(c, "Worker 3 (copilot) wrote copilot-3.txt.") {
+		t.Fatalf("collect:\n%s", c)
+	}
+	merged, _ := git(e.run.MergeWorktree(), "log", "--oneline")
+	if strings.Count(merged, "Merge fan-out worker") != 2 {
+		t.Fatalf("merge log:\n%s", merged)
+	}
+	out.Reset()
+	Cleanup(e.p, e.run, &out)
+	branches, _ := git(e.repo, "branch", "--list", "fan/*")
+	if !strings.Contains(branches, e.run.MergeBranch()) || !strings.Contains(branches, e.run.Branch("2")) || strings.Contains(branches, e.run.Branch("1")) {
+		t.Fatalf("branches after cleanup:\n%s\n%s", branches, out.String())
+	}
+}
+
+func TestFailedWorkerShowsLastLogLine(t *testing.T) {
+	e := setup(t, `{"tasks":[{"id":1,"title":"Fails","owns":["x/**"],"account":"cx"}]}`, map[string]string{"1": "FAIL"})
+	if err := Start(e.p, e.run, "bg", false, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	Wait(e.p, e.run, time.Minute, &bytes.Buffer{})
+	if s := status(t, e); !strings.Contains(s, "✖ failed") || !strings.Contains(s, "last log: model not supported for this account") {
+		t.Fatalf("status:\n%s", s)
+	}
+}
+
+func TestStartTwiceRefused(t *testing.T) {
+	e := setup(t, `{"tasks":[{"id":1,"title":"A","owns":["x/**"],"account":"main"}]}`, map[string]string{"1": "card"})
+	Start(e.p, e.run, "bg", false, &bytes.Buffer{})
+	if err := Start(e.p, e.run, "bg", false, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "already started") {
+		t.Fatalf("got %v", err)
+	}
+	Wait(e.p, e.run, time.Minute, &bytes.Buffer{})
+}
+
+func TestOpenTerminalsDry(t *testing.T) {
+	e := setup(t, plan3, map[string]string{"1": "a", "2": "b", "3": "c"})
+	t.Setenv("BATON_FANOUT_DRY", "1")
+	msg := OpenTerminals(e.run, []ID{"1", "2", "3"}, true, false)
+	if runtime.GOOS == "windows" {
+		if !strings.Contains(msg, "DRY wt -w 0 new-tab --title") || strings.Count(msg, "split-pane") != 3 || !strings.Contains(msg, "fan run "+e.run.ID+" 3 -i") {
+			t.Fatalf("got %s", msg)
+		}
+	}
+}
+
+func TestMoveToTerminalClearsPid(t *testing.T) {
+	e := setup(t, `{"tasks":[{"id":1,"title":"Slow","owns":["x/**"],"account":"main"}]}`, map[string]string{"1": "SLOW"})
+	t.Setenv("BATON_FANOUT_DRY", "1")
+	Start(e.p, e.run, "bg", false, &bytes.Buffer{})
+	time.Sleep(2 * time.Second)
+	MoveToTerminal(e.run, "1")
+	s := e.run.State("1")
+	if s.Status != "in terminal" || s.Pid != 0 {
+		t.Fatalf("state %+v", s)
+	}
+	if st := LiveState(e.run, "1"); st.Status != "in terminal" {
+		t.Fatalf("live state %+v (killed background pid read as a crash)", st)
+	}
+	b, _ := json.Marshal(s)
+	_ = b
+}

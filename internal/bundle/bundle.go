@@ -61,14 +61,19 @@ func Export(p paths.Paths, folder, out, account string) error {
 		return errors.New("the repository has no commits yet")
 	}
 	branch, _ := gitOut(root, "rev-parse", "--abbrev-ref", "HEAD")
-	id := ""
-	if chats := claude.RecentChats(p, root, 1, 0); len(chats) > 0 {
-		id = chats[0].ID
+	// the chat is filed under the folder Claude was started in: look where export runs first (a
+	// subfolder, or another spelling of the path such as a Windows short name), then at the root
+	id, chatFolder := "", root
+	for _, f := range []string{folder, root} {
+		if chats := claude.RecentChats(p, f, 1, 0); len(chats) > 0 {
+			id, chatFolder = chats[0].ID, f
+			break
+		}
 	}
-	if _, err := agents.Handoff(p, root, "claude", account, id, ""); err != nil {
+	if _, err := agents.Handoff(p, chatFolder, "claude", account, id, ""); err != nil {
 		return err
 	}
-	notes, err := os.ReadFile(agents.HandoffFile(p, root))
+	notes, err := os.ReadFile(agents.HandoffFile(p, chatFolder))
 	if err != nil {
 		return err
 	}

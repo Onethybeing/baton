@@ -34,6 +34,10 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 		return cmdSessions(args[1:], out)
 	case "statusline":
 		return cmdStatusline(in, out, errOut)
+	case "handoff":
+		return cmdHandoff(args[1:], out, errOut)
+	case "agents":
+		return cmdAgents(args[1:], out, errOut)
 	case "mcp":
 		return cmdMCP(args[1:], out, errOut)
 	default:

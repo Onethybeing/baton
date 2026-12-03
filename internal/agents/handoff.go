@@ -1,0 +1,113 @@
+package agents
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/Onethybeing/baton/internal/fsx"
+	"github.com/Onethybeing/baton/internal/paths"
+)
+
+// git runs git in dir; trimmed stdout, or empty on failure (as agents.js).
+func git(dir string, args ...string) string {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+var (
+	reSpaces   = regexp.MustCompile(`\s+`)
+	reLeadDash = regexp.MustCompile(`^-+`)
+)
+
+func firstRunes(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}
+
+// HandoffFile is where the note for folder is written.
+func HandoffFile(p paths.Paths, folder string) string {
+	name := reLeadDash.ReplaceAllString(reNonAlnum.ReplaceAllString(folder, "-"), "")
+	return filepath.Join(p.BatonHome, "handoffs", name+".md")
+}
+
+// Handoff writes ~/.baton/handoffs/<folder>.md for the next agent and returns its prompt.
+// Claude: the given chat. Codex / Copilot: their newest chat in folder, read from their own logs
+// in fromDir (empty = the tool's default home). The text matches the old agents.js exactly.
+func Handoff(p paths.Paths, folder, fromAgent, fromAccount, chatID, fromDir string) (string, error) {
+	if abs, err := filepath.Abs(folder); err == nil {
+		folder = abs
+	}
+	home := fromDir
+	if home == "" {
+		if a, ok := Table[fromAgent]; ok {
+			home = filepath.Join(p.UserHome, a.Home)
+		}
+	}
+	var chat ChatSummary
+	var ok bool
+	switch fromAgent {
+	case "claude":
+		chat, ok = ClaudeChat(p, folder, chatID)
+	case "codex", "copilot":
+		chat, ok = LastChat(fromAgent, home, folder)
+	}
+	out := []string{fmt.Sprintf("# Handoff from %s (account: %s)", fromAgent, fromAccount), "",
+		"Folder: " + folder, "Written: " + time.Now().UTC().Format("2006-01-02T15:04:05.000Z"), ""}
+	if ok {
+		title := chat.Title
+		if title == "" {
+			title = "(untitled)"
+		}
+		out = append(out, fmt.Sprintf("## Last %s chat: %s", fromAgent, title), "", "### Recent requests")
+		for _, a := range chat.Asks {
+			out = append(out, "- "+firstRunes(reSpaces.ReplaceAllString(a, " "), 400))
+		}
+		out = append(out, "")
+		if chat.Reply != "" {
+			out = append(out, "### Last reply (start)", "", chat.Reply, "")
+		}
+	} else {
+		out = append(out, fmt.Sprintf("No %s chat was found for this folder, so only the repository state is below.", fromAgent), "")
+	}
+	status := git(folder, "status", "--short")
+	if git(folder, "rev-parse", "--is-inside-work-tree") == "true" {
+		lines := strings.Split(status, "\n")
+		if len(lines) > 40 {
+			lines = lines[:40]
+		}
+		changed := strings.Join(lines, "\n")
+		if changed == "" {
+			changed = "(clean)"
+		}
+		out = append(out, "## Repository state", "", "### Changed files (git status)", "```", changed, "```", "")
+		out = append(out, "### Diff size", "```", or(git(folder, "diff", "--stat"), "(none)"), "```", "")
+		out = append(out, "### Recent commits", "```", or(git(folder, "log", "--oneline", "-5"), "(none)"), "```", "")
+	}
+	f := HandoffFile(p, folder)
+	if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
+		return "", err
+	}
+	if err := fsx.WriteAtomic(f, []byte(strings.Join(out, "\n"))); err != nil {
+		return "", err
+	}
+	return "Continue the work in this folder. Read the handoff notes from the previous coding agent first: " + f, nil
+}
+
+func or(s, d string) string {
+	if s == "" {
+		return d
+	}
+	return s
+}

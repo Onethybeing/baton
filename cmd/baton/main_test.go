@@ -88,3 +88,16 @@ func TestStatuslineCommand(t *testing.T) {
 		t.Fatalf("code %d out %q err %q", code, out.String(), errOut.String())
 	}
 }
+
+func TestHandoffAndAgentsCommands(t *testing.T) {
+	uh := sandbox(t)
+	os.MkdirAll(uh+"/proj", 0o755)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"handoff", uh + "/proj", "codex", "cx", "-", "-"}, &out, &errOut); code != 0 || !strings.HasPrefix(out.String(), "Continue the work in this folder.") {
+		t.Fatalf("handoff: %d %q %q", code, out.String(), errOut.String())
+	}
+	out.Reset()
+	if code := run([]string{"agents", "installed"}, &out, &errOut); code != 0 {
+		t.Fatalf("agents installed: %d %q", code, errOut.String())
+	}
+}

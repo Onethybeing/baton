@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Onethybeing/baton/internal/accounts"
+	"github.com/Onethybeing/baton/internal/notify"
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
@@ -202,12 +203,18 @@ func TestBackgroundRunEndToEnd(t *testing.T) {
 
 func TestFailedWorkerShowsLastLogLine(t *testing.T) {
 	e := setup(t, `{"tasks":[{"id":1,"title":"Fails","owns":["x/**"],"account":"cx"}]}`, map[string]string{"1": "FAIL"})
+	notes := filepath.Join(t.TempDir(), "notes.log")
+	t.Setenv("BATON_NOTIFY_LOG", notes) // inherited by the detached worker
+	notify.SetEnabled(e.p, true)
 	if err := Start(e.p, e.run, "bg", false, &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
 	}
 	Wait(e.p, e.run, time.Minute, &bytes.Buffer{})
 	if s := status(t, e); !strings.Contains(s, "✖ failed") || !strings.Contains(s, "last log: model not supported for this account") {
 		t.Fatalf("status:\n%s", s)
+	}
+	if b, _ := os.ReadFile(notes); !strings.Contains(string(b), "Fails") || !strings.Contains(string(b), "failed") {
+		t.Fatalf("no failure notification: %q", b)
 	}
 }
 

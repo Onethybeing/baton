@@ -193,3 +193,28 @@ func TestUsageHistoryCommand(t *testing.T) {
 		t.Fatalf("code %d %q", code, out.String())
 	}
 }
+
+func TestNotifyCommand(t *testing.T) {
+	uh := sandbox(t)
+	log := uh + "/notes.log"
+	t.Setenv("BATON_NOTIFY_LOG", log)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"notify", "on"}, &out, &errOut); code != 0 {
+		t.Fatalf("on: %d %q", code, errOut.String())
+	}
+	run([]string{"notify", "test"}, &out, &errOut)
+	if b, _ := os.ReadFile(log); !strings.Contains(string(b), "baton: notifications work") {
+		t.Fatalf("test notification missing: %q", b)
+	}
+	out.Reset()
+	run([]string{"notify"}, &out, &errOut)
+	if !strings.Contains(out.String(), "on") {
+		t.Fatalf("status: %q", out.String())
+	}
+	run([]string{"notify", "off"}, &out, &errOut)
+	out.Reset()
+	run([]string{"notify"}, &out, &errOut)
+	if !strings.Contains(out.String(), "off") {
+		t.Fatalf("status after off: %q", out.String())
+	}
+}

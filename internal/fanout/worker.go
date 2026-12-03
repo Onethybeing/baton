@@ -16,6 +16,7 @@ import (
 	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/agents"
 	"github.com/Onethybeing/baton/internal/launch"
+	"github.com/Onethybeing/baton/internal/notify"
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
@@ -235,6 +236,8 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 				s.SessionID = found
 			}
 		})
+		final := r.State(t.ID)
+		notify.Send(p, "baton fan", fmt.Sprintf("Worker %s · %s: %s (%s)", t.ID, t.Title, final.Status, r.ID))
 		return nil
 	}
 

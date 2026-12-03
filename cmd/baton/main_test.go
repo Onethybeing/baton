@@ -236,3 +236,25 @@ func TestFindCommand(t *testing.T) {
 		t.Fatalf("no query: code %d", code)
 	}
 }
+
+func TestMemoryCommand(t *testing.T) {
+	sandbox(t)
+	d := t.TempDir()
+	os.WriteFile(d+"/AGENTS.md", []byte("rules\n"), 0o644)
+	old, _ := os.Getwd()
+	os.Chdir(d)
+	defer os.Chdir(old)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"memory"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "AGENTS.md") || !strings.Contains(out.String(), "newest") {
+		t.Fatalf("status: %d %q", code, out.String())
+	}
+	out.Reset()
+	run([]string{"memory", "sync"}, &out, &errOut)
+	if _, err := os.Stat(d + "/CLAUDE.md"); err == nil || !strings.Contains(out.String(), "dry run") {
+		t.Fatalf("dry run wrote or no notice: %q", out.String())
+	}
+	run([]string{"memory", "sync", "--write"}, &out, &errOut)
+	if b, _ := os.ReadFile(d + "/CLAUDE.md"); string(b) != "rules\n" {
+		t.Fatalf("CLAUDE.md = %q", b)
+	}
+}

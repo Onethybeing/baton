@@ -36,3 +36,46 @@ func TestUnknownCommandUsage(t *testing.T) {
 		t.Fatalf("code %d, err %q", code, errOut.String())
 	}
 }
+
+func sandbox(t *testing.T) string {
+	uh := t.TempDir()
+	t.Setenv("BATON_USER_HOME", uh)
+	t.Setenv("BATON_HOME", uh+"/.baton")
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	return uh
+}
+
+func TestUsageCommand(t *testing.T) {
+	sandbox(t)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"usage"}, &out, &errOut); code != 0 || !strings.HasPrefix(out.String(), "Account  5h used") || !strings.Contains(out.String(), "* main") {
+		t.Fatalf("code %d out %q err %q", code, out.String(), errOut.String())
+	}
+}
+
+func TestSessionsCommand(t *testing.T) {
+	uh := sandbox(t)
+	d := uh + "/.claude/projects/C--x"
+	os.MkdirAll(d, 0o755)
+	os.WriteFile(d+"/abc.jsonl", []byte(`{"type":"user"}`+"\n"+`{"type":"ai-title","aiTitle":"Hi"}`), 0o644)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"sessions", `C:\x`, "6", "0", "--tsv"}, &out, &errOut); code != 0 || !strings.HasPrefix(out.String(), "abc\t") || !strings.HasSuffix(out.String(), "\tHi") {
+		t.Fatalf("tsv: code %d %q %q", code, out.String(), errOut.String())
+	}
+	out.Reset()
+	run([]string{"sessions", `C:\x`}, &out, &errOut)
+	if !strings.HasPrefix(out.String(), `[{"id":"abc","mtime":`) {
+		t.Fatalf("json: %q", out.String())
+	}
+}
+
+func TestMCPCommand(t *testing.T) {
+	sandbox(t)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"mcp", "--list"}, &out, &errOut); code != 0 || out.String() != "No user-level MCP servers.\n" {
+		t.Fatalf("list: %d %q", code, out.String())
+	}
+	if code := run([]string{"mcp", "--remove"}, &out, &errOut); code != 1 {
+		t.Fatalf("remove without a name: code %d", code)
+	}
+}

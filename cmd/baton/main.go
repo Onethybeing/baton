@@ -26,6 +26,12 @@ func run(args []string, out, errOut io.Writer) int {
 		return 0
 	case "accounts":
 		return cmdAccounts(args[1:], out, errOut)
+	case "usage":
+		return cmdUsage(out)
+	case "sessions":
+		return cmdSessions(args[1:], out)
+	case "mcp":
+		return cmdMCP(args[1:], out, errOut)
 	default:
 		fmt.Fprintln(errOut, usage)
 		return 2

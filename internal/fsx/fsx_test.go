@@ -31,16 +31,24 @@ func TestReadJSONLooseArray(t *testing.T) {
 	}
 }
 
+// Extreme contention (20 writers x 1 MB on one file plus a reader): a write may give up after its
+// retry window on Windows, but a reader must never see a half-written file.
 func TestWriteAtomicNoPartialFile(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "state.json")
 	var wg sync.WaitGroup
+	var mu sync.Mutex
+	ok := 0
 	for i := 0; i < 20; i++ {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
 			data, _ := json.Marshal(map[string]string{"blob": string(bytes.Repeat([]byte{byte('a' + i)}, 1<<20))})
 			if err := WriteAtomic(f, data); err != nil {
-				t.Error(err)
+				t.Logf("gave up under contention: %v", err)
+			} else {
+				mu.Lock()
+				ok++
+				mu.Unlock()
 			}
 		}(i)
 	}
@@ -74,4 +82,32 @@ func TestWriteAtomicNoPartialFile(t *testing.T) {
 	if left, _ := filepath.Glob(f + ".*.tmp"); len(left) > 0 {
 		t.Fatalf("temp files left: %v", left)
 	}
+	if ok == 0 {
+		t.Fatal("no write succeeded")
+	}
+}
+
+// Realistic contention (status line refreshes, two baton windows saving): every write succeeds.
+func TestWriteAtomicRealisticNoErrors(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "accounts.json")
+	var wg sync.WaitGroup
+	for w := 0; w < 4; w++ {
+		wg.Add(1)
+		go func(w int) {
+			defer wg.Done()
+			for i := 0; i < 25; i++ {
+				data, _ := json.Marshal(map[string]any{"writer": w, "i": i, "pad": string(bytes.Repeat([]byte("x"), 2048))})
+				if err := WriteAtomic(f, data); err != nil {
+					t.Error(err)
+				}
+				if b, err := ReadFile(f); err == nil {
+					var m map[string]any
+					if json.Unmarshal(b, &m) != nil {
+						t.Error("read a partial file")
+					}
+				}
+			}
+		}(w)
+	}
+	wg.Wait()
 }

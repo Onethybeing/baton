@@ -37,7 +37,7 @@ func WriteAtomic(path string, data []byte) error {
 	var err error
 	deadline, wait := time.Now().Add(2*time.Second), 5*time.Millisecond
 	for {
-		if err = os.Rename(tmp, path); err == nil {
+		if err = renameReplace(tmp, path); err == nil {
 			return nil
 		}
 		if runtime.GOOS != "windows" || time.Now().After(deadline) {

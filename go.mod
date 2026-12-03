@@ -1,5 +1,7 @@
 module github.com/Onethybeing/baton
 
-go 1.25
+go 1.26.0
 
 require github.com/klauspost/compress v1.20.5
+
+require golang.org/x/sys v0.50.0

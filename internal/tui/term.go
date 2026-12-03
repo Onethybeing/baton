@@ -86,6 +86,10 @@ func (m menuModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.extra = up
 			return m, tea.Quit
 		}
+		if r == 'q' || r == 'Q' { // as the old bash menus
+			m.cancelled = true
+			return m, tea.Quit
+		}
 		if r >= '1' && r <= '9' && int(r-'0') <= n {
 			m.result, m.sel = int(r-'1'), int(r-'1')
 			return m, tea.Quit
@@ -97,7 +101,7 @@ func (m menuModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m menuModel) View() string {
 	var b strings.Builder
 	b.WriteString("\n " + styleTitle.Render(m.title) + "\n")
-	b.WriteString(" " + styleHint.Render("Up/Down or number, Enter = pick, Esc = cancel"+m.hint) + "\n")
+	b.WriteString(" " + styleHint.Render("Up/Down or number, Enter = pick, Esc/q = cancel"+m.hint) + "\n")
 	for i, it := range m.items {
 		if i == m.sel {
 			line := fmt.Sprintf("  > %d. %s", i+1, it)

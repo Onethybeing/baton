@@ -274,3 +274,12 @@ func TestOpenTerminalsEscapesSemicolons(t *testing.T) {
 		t.Fatalf("got %s", msg)
 	}
 }
+
+func TestStartErrorIsNotAnExit(t *testing.T) {
+	if !isStartError(exec.Command("definitely-not-a-baton-tool-xyz").Run()) {
+		t.Fatal("a tool that cannot start must be reported as failed")
+	}
+	if isStartError(exec.Command("git", "--no-such-flag").Run()) || isStartError(nil) {
+		t.Fatal("an exit with a code is not a start error")
+	}
+}

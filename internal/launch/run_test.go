@@ -3,6 +3,7 @@ package launch
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -122,5 +123,12 @@ func TestRealClaudeStartsAsAccount(t *testing.T) {
 	json.Unmarshal(b, &got)
 	if got.Cfg != "" {
 		t.Fatalf("CLAUDE_CONFIG_DIR leaked to the main account: %q", got.Cfg)
+	}
+}
+
+func TestMCPNotesShowErrors(t *testing.T) {
+	got := strings.Join(mcpNotes([]string{"work"}, []error{errors.New("MCP sync: could not update cx: locked")}), "|")
+	if !strings.Contains(got, "MCP servers shared to: work") || !strings.Contains(got, "could not update cx: locked") {
+		t.Fatalf("got %q", got)
 	}
 }

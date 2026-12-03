@@ -247,6 +247,14 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 	fmt.Fprintf(out, "%s%s Same chat as in the background. Exit the agent when you are done (or to send it back to the background).%s\n%s%s%s\n", cC, cDim, cR, cC, line, cR)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	werr := launch.RunForeground(cmd)
+	if isStartError(werr) {
+		r.SetState(t.ID, func(s *State) {
+			s.Status, s.Note, s.EndedAt = "failed", "could not start: "+werr.Error(), time.Now().UnixMilli()
+		})
+		fmt.Fprintf(out, "%sCould not start %s: %v%s\n", cRed, acc.Agent, werr, cR)
+		time.Sleep(3 * time.Second)
+		return werr
+	}
 	code := exitCode(werr)
 	found := findSid(p, r, t, acc)
 	if found == "" {
@@ -278,6 +286,12 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 // make `claude --resume` fail); Codex/Copilot resume by the chat found in their logs.
 func shouldResume(agent, savedSid string, resume bool) bool {
 	return resume && (savedSid != "" || agent != "claude")
+}
+
+// isStartError: the tool never ran (not found, no permission), as opposed to exiting with a code.
+func isStartError(err error) bool {
+	var ee *exec.ExitError
+	return err != nil && !errors.As(err, &ee)
 }
 
 func exitCode(err error) int {

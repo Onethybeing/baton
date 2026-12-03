@@ -54,7 +54,7 @@ func TestMenuKeys(t *testing.T) {
 func TestMenuView(t *testing.T) {
 	m := newMenu("Claude account", []string{"main", "work"}, 1, "", "")
 	v := stripANSI(m.View())
-	for _, want := range []string{" Claude account", " Up/Down or number, Enter = pick, Esc = cancel", "    1. main", "  > 2. work"} {
+	for _, want := range []string{" Claude account", " Up/Down or number, Enter = pick, Esc/q = cancel", "    1. main", "  > 2. work"} {
 		if !strings.Contains(v, want) {
 			t.Fatalf("view missing %q:\n%s", want, v)
 		}
@@ -73,5 +73,11 @@ func TestPromptModel(t *testing.T) {
 	tm.Send(key("esc"))
 	if p := tm.FinalModel(t, teatest.WithFinalTimeout(3*time.Second)).(promptModel); !p.cancelled {
 		t.Fatal("esc did not cancel")
+	}
+}
+
+func TestMenuQCancels(t *testing.T) {
+	if m := runMenu(t, key("q")); !m.cancelled {
+		t.Fatal("q should cancel a menu (the old bash menus did)")
 	}
 }

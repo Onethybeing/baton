@@ -61,6 +61,18 @@ func childEnv(base []string, set map[string]string) []string {
 	return out
 }
 
+// mcpNotes: what MCP sharing did at launch (errors in red, so a locked account is noticed).
+func mcpNotes(updated []string, errs []error) []string {
+	var out []string
+	if len(updated) > 0 {
+		out = append(out, fmt.Sprintf("%s  MCP servers shared to: %s%s", dim, strings.Join(updated, ", "), reset))
+	}
+	for _, e := range errs {
+		out = append(out, fmt.Sprintf("%s  %v%s", red, e, reset))
+	}
+	return out
+}
+
 func (r Real) title(t string) { fmt.Fprintf(r.Out, "\x1b]0;%s\x07", t) }
 
 func (r Real) run(name string, args, env []string) {
@@ -84,8 +96,8 @@ func (r Real) Claude(acc accounts.Account, args []string, runID string) {
 	if err != nil {
 		fmt.Fprintf(r.Out, "%s  Could not link shared folders: %v%s\n", red, err, reset)
 	}
-	if updated, _ := claude.SyncMCP(r.P); len(updated) > 0 {
-		fmt.Fprintf(r.Out, "%s  MCP servers shared to: %s%s\n", dim, strings.Join(updated, ", "), reset)
+	for _, n := range mcpNotes(claude.SyncMCP(r.P)) {
+		fmt.Fprintln(r.Out, n)
 	}
 	args = WithDefaults(acc, args)
 	accounts.WriteLast(r.P, acc.Name)

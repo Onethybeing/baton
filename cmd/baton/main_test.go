@@ -185,3 +185,11 @@ func TestDoctorCommand(t *testing.T) {
 		t.Fatalf("--fix did not install: %q", out.String())
 	}
 }
+
+func TestUsageHistoryCommand(t *testing.T) {
+	sandbox(t)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"usage", "--history"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "Last 7 days") {
+		t.Fatalf("code %d %q", code, out.String())
+	}
+}

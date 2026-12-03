@@ -29,7 +29,7 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 	case "accounts":
 		return cmdAccounts(args[1:], out, errOut)
 	case "usage":
-		return cmdUsage(out)
+		return cmdUsage(args[1:], out)
 	case "sessions":
 		return cmdSessions(args[1:], out)
 	case "statusline":

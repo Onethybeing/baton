@@ -69,6 +69,7 @@ later you can just ask Claude to add an account or fix baton.
 | `/usage-all` (inside Claude) | Usage of all accounts |
 | `/fanout <task>` (inside Claude) | Split a task across accounts and tools; `--bg`, `--tabs`, `--plan`, `--max N`, `--accounts a,b` |
 | `baton fan` | Live dashboard of the newest fan-out run |
+| `baton usage --history` | Daily usage peaks of the last 7 days per account (`/usage-all` also names the account with the most room) |
 | `baton doctor` | Checks the install, logins and links; `--fix` repairs what `baton install` can |
 
 <p align="center"><img src="docs/manage.svg" alt="Manage accounts menu" width="520"></p>

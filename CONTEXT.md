@@ -27,7 +27,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `internal/jsonobj` | Ordered JSON objects: edits `.claude.json` / `settings.json` keeping key order and other values byte-for-byte |
 | `internal/accounts` | `accounts.json` load/repair/save (accepts PowerShell 5.1 files), add/rename/remove/bind/unbind/defaults, labels, last used |
 | `internal/share` | Junctions (Windows API, no cmd.exe) / symlinks to `~/.claude`, newest-wins `settings.json`/`CLAUDE.md`, safe account delete |
-| `internal/claude` | Recent chats of a folder, usage snapshots + `/usage-all` table, MCP union sync / list / remove |
+| `internal/claude` | Recent chats of a folder, usage snapshots + `/usage-all` table (with the most-room line), usage history (`usage/<name>.history.jsonl`, every 10 min, 14 days), MCP union sync / list / remove |
 | `internal/statusline` | `● <account>` tag + the user's own status line (5 s timeout), runs/<id>.txt, usage snapshots, limit warning |
 | `internal/agents` | Codex / Copilot table and launch args, installed agents (24 h cache), npm shim resolution, chat readers (Claude, Codex .zst, Copilot), handoff notes |
 | `internal/launch` | Flag handling, starting tools as an account (Ctrl+C goes to the tool), the pass-the-baton loop (`Loop` with UI + Runner interfaces) |

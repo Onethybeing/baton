@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/Onethybeing/baton/internal/accounts"
+	"github.com/Onethybeing/baton/internal/claude"
 	"github.com/Onethybeing/baton/internal/fsx"
 	"github.com/Onethybeing/baton/internal/paths"
 )
@@ -107,6 +108,15 @@ func Run(p paths.Paths, in []byte, getenv func(string) string, out io.Writer) er
 		if b, err := json.Marshal(snap); err == nil {
 			fsx.WriteAtomic(filepath.Join(p.BatonHome, "usage", reWord.ReplaceAllString(name, "_")+".json"), b)
 		}
+		// usage history for `baton usage --history` (appends at most every 10 minutes)
+		var f5, f7 *float64
+		if five != nil {
+			f5 = five.UsedPercentage
+		}
+		if seven != nil {
+			f7 = seven.UsedPercentage
+		}
+		claude.AppendHistory(p, name, f5, f7, time.Now())
 	}
 
 	noColor := getenv("NO_COLOR") != "" || getenv("FORCE_COLOR") == "0"

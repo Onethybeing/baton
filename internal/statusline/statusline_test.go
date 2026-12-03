@@ -129,3 +129,12 @@ func TestParallelRuns(t *testing.T) {
 		t.Fatal("accounts.json changed")
 	}
 }
+
+func TestStatuslineRecordsHistory(t *testing.T) {
+	p, work := setup(t)
+	runSL(t, p, `{"rate_limits":{"five_hour":{"used_percentage":33},"seven_day":{"used_percentage":12}}}`, map[string]string{"CLAUDE_CONFIG_DIR": work, "NO_COLOR": "1"})
+	b, err := os.ReadFile(filepath.Join(p.BatonHome, "usage", "work.history.jsonl"))
+	if err != nil || !strings.Contains(string(b), `"f":33`) || !strings.Contains(string(b), `"s":12`) {
+		t.Fatalf("history not recorded: %q %v", b, err)
+	}
+}

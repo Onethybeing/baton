@@ -142,6 +142,51 @@ func UsageTable(p paths.Paths, currentDir string, now time.Time) string {
 	for _, r := range rows[1:] {
 		b.WriteString(format(r) + "\n")
 	}
+	if line := mostRoom(p, list, now); line != "" {
+		b.WriteString("\n" + line + "\n")
+	}
 	b.WriteString("\n* = account of this session. Numbers update while an account is in use.\n")
 	return b.String()
+}
+
+// used: a window's used % now (0 once it has reset; -1 when unknown).
+func used(w *Window, now time.Time) float64 {
+	if w == nil || w.UsedPercentage == nil {
+		return -1
+	}
+	if w.ResetsAt != 0 && w.ResetsAt*1000 <= float64(now.UnixMilli()) {
+		return 0
+	}
+	return *w.UsedPercentage
+}
+
+// mostRoom: the reset clock line: the Claude account with the most room left in both windows.
+func mostRoom(p paths.Paths, list []accounts.Account, now time.Time) string {
+	best, bestRoom := "", -1.0
+	var bestSnap Snapshot
+	for _, a := range list {
+		if a.Agent != "claude" {
+			continue
+		}
+		s, ok := ReadSnapshot(p, a.Name)
+		if !ok {
+			continue
+		}
+		room := 100 - math.Max(math.Max(used(s.FiveHour, now), used(s.SevenDay, now)), 0)
+		if room > bestRoom {
+			best, bestRoom, bestSnap = a.Name, room, s
+		}
+	}
+	if best == "" {
+		return ""
+	}
+	u := used(bestSnap.FiveHour, now)
+	if u < 0 {
+		return fmt.Sprintf("Most room now: %s", best)
+	}
+	resets := ""
+	if w := bestSnap.FiveHour; w.ResetsAt != 0 && w.ResetsAt*1000 > float64(now.UnixMilli()) {
+		resets = ", resets in " + Until(w.ResetsAt, now)
+	}
+	return fmt.Sprintf("Most room now: %s (5h %d%% used%s)", best, jsRound(u), resets)
 }

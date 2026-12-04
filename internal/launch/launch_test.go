@@ -51,6 +51,7 @@ type fakeUI struct {
 	chats     []ChatChoice       // returned by PickChat in order
 	agentMode []string           // returned by PickAgentChat in order
 	pass      []bool             // answers to PassBaton
+	passes    []string           // Passing calls
 	log       []string
 }
 
@@ -81,6 +82,10 @@ func (u *fakeUI) PassBaton() bool {
 	return p
 }
 func (u *fakeUI) Note(s string) { u.log = append(u.log, "note:"+s) }
+
+func (u *fakeUI) Passing(from, to accounts.Account) {
+	u.passes = append(u.passes, from.Name+">"+to.Name)
+}
 
 type fakeRunner struct {
 	used []string
@@ -121,6 +126,9 @@ func TestLoopClaudeToClaudeKeepsID(t *testing.T) {
 	want := []string{"claude:main:--model|opus|fix bug|--session-id|N1", "claude:work:--model|opus|--resume|S1"}
 	if j(r.log) != j(want) {
 		t.Fatalf("runs %q", r.log)
+	}
+	if j(ui.passes) != "main>work" {
+		t.Fatalf("handoff animation: %q", ui.passes)
 	}
 	if ui.log[3] != "chat:S1:" { // [account, chat, account:next, chat]
 		t.Fatalf("switch menu not offered the used chat: %q", ui.log)

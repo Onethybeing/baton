@@ -54,40 +54,49 @@ def reader():
 threading.Thread(target=reader, daemon=True).start()
 
 
-def drain(t):
-    end = time.time() + t
-    while time.time() < end:
-        try:
-            stream.feed(q.get(timeout=0.05))
-        except queue.Empty:
-            pass
+def grab():
+    rows = []
+    for y in range(ROWS):
+        line = screen.buffer[y]
+        rows.append([(line[x].data, line[x].fg, line[x].bold, line[x].reverse, line[x].bg) for x in range(COLS)])
+    return rows
 
 
 frames = []
 
 
-def snap(hold):
-    rows = []
-    for y in range(ROWS):
-        line = screen.buffer[y]
-        rows.append([(line[x].data, line[x].fg, line[x].bold, line[x].reverse, line[x].bg) for x in range(COLS)])
-    frames.append((rows, hold))
+def capture(t, hold):
+    """Record every screen state for t seconds (animations included); the last one is shown for hold."""
+    end, last, seen = time.time() + t, None, []
+    while time.time() < end:
+        try:
+            stream.feed(q.get(timeout=0.02))
+            continue  # more output may follow: only snapshot once the terminal is quiet
+        except queue.Empty:
+            pass
+        disp = '\n'.join(screen.display)
+        if disp != last:
+            seen.append((grab(), time.time()))
+            last = disp
+    for i, (rows, t0) in enumerate(seen):
+        frames.append((rows, max(0.03, seen[i + 1][1] - t0) if i + 1 < len(seen) else hold))
     if DUMP:
         print('-' * COLS)
         print('\n'.join(screen.display).rstrip())
 
 
-drain(2.5); snap(2.2)                       # account menu
+capture(3.0, 2.2)                           # start screen (mascot) and account menu
 for key, hold in [('\r', 2.2),              # personal -> chat menu
                   ('\r', 2.4),              # new chat -> stand-in claude runs, then "pass the baton?"
                   ('s', 2.4),               # pass the baton -> account menu (work preselected)
-                  ('\r', 2.6),              # work -> "Continue this chat"
+                  ('\r', 2.6),              # work: relay handoff animation, then "Continue this chat"
                   ('\r', 2.4),              # same chat continues on work
                   ('s', 1.6),
                   ('\x1b[B', 0.8), ('\x1b[B', 1.2),  # move to codex
-                  ('\r', 2.6),              # codex -> handoff menu
+                  ('\r', 2.6),              # codex: handoff animation, then the handoff menu
                   ('\r', 3.0)]:             # handoff
-    p.write(key); drain(1.6); snap(hold)
+    p.write(key)
+    capture(2.4, hold)
 if p.isalive():
     p.terminate(force=True)
 shutil.rmtree(home, ignore_errors=True); shutil.rmtree(fake, ignore_errors=True); shutil.rmtree(demo_root, ignore_errors=True)

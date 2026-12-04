@@ -11,6 +11,7 @@ import (
 	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/agents"
 	"github.com/Onethybeing/baton/internal/launch"
+	"github.com/Onethybeing/baton/internal/mascot"
 	"github.com/Onethybeing/baton/internal/paths"
 	"github.com/Onethybeing/baton/internal/tui"
 )
@@ -22,6 +23,7 @@ func cmdLaunch(args []string, out, errOut io.Writer) int {
 		return 2
 	}
 	enableVT()
+	mascot.Splash(version)
 	p := paths.FromEnv()
 	os.MkdirAll(p.BatonHome, 0o755)
 	cwd, _ := os.Getwd()

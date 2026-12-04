@@ -11,6 +11,7 @@ import (
 	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/claude"
 	"github.com/Onethybeing/baton/internal/launch"
+	"github.com/Onethybeing/baton/internal/mascot"
 	"github.com/Onethybeing/baton/internal/paths"
 	"github.com/Onethybeing/baton/internal/share"
 )
@@ -196,6 +197,9 @@ func (a *App) PickAgentChat(acc accounts.Account, handoffFrom string) (string, b
 }
 
 // PassBaton: [S] switch account or agent, anything else quits.
+// Passing plays the relay handoff from one account to the next.
+func (a *App) Passing(from, to accounts.Account) { mascot.Pass(from.Name, to.Name) }
+
 func (a *App) PassBaton() bool {
 	a.T.Print("", "")
 	a.T.Print(cyan, " [S] pass the baton (switch account or agent)   [Enter] quit")

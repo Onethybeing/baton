@@ -14,7 +14,8 @@ type UI interface {
 	PickNext(current accounts.Account) (accounts.Account, bool) // "Pass the baton to"
 	PickChat(continueID string, guess bool, handoffFrom string) (ChatChoice, bool)
 	PickAgentChat(acc accounts.Account, handoffFrom string) (mode string, ok bool)
-	PassBaton() bool // [S] pass the baton / [Enter] quit
+	PassBaton() bool                   // [S] pass the baton / [Enter] quit
+	Passing(from, to accounts.Account) // the handoff animation
 	Note(msg string)
 }
 
@@ -87,6 +88,7 @@ func Loop(ui UI, r Runner, userArgs []string, last string) {
 		if acc, ok = ui.PickNext(prev); !ok {
 			return
 		}
+		ui.Passing(prev, acc)
 		shared := prev.Name == acc.Name || !prev.Separate && !acc.Separate // a separate account keeps its chats to itself
 		if prev.Agent == "claude" && acc.Agent == "claude" && shared {
 			if chat, ok = ui.PickChat(usedID, guess, ""); !ok { // same chat continues by its id

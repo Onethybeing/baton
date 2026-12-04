@@ -90,6 +90,7 @@ later you can just ask Claude to add an account or fix baton.
 | `--json` on `baton accounts list`, `baton usage`, `baton fan list` | Machine-readable output for scripts |
 | `baton completion powershell\|bash\|zsh` | Tab completion (already loaded by the profile line from `baton install`) |
 | `NO_COLOR=1` | Turns off colors everywhere (bold and the selected row stay) |
+| `BATON_NO_ANIMATION=1` | Turns off the start screen and the relay handoff animation |
 | `baton notify on` / `off` / `test` | Desktop notification when a fan-out worker finishes or fails (off by default) |
 | `baton doctor` | Checks the install, logins and links; `--fix` repairs what `baton install` can |
 

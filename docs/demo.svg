@@ -1,0 +1,247 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="896" height="506" viewBox="0 0 896 506" font-family="Consolas, Menlo, monospace" font-size="15">
+<style>g.f{opacity:0;animation:show 23.4s infinite steps(1)} text{white-space:pre}
+@keyframes s0{0%{opacity:1}9.402%{opacity:0}}
+g.f0{animation-name:s0}
+@keyframes s1{0%{opacity:0}9.402%{opacity:1}18.803%{opacity:0}}
+g.f1{animation-name:s1}
+@keyframes s2{0%{opacity:0}18.803%{opacity:1}29.060%{opacity:0}}
+g.f2{animation-name:s2}
+@keyframes s3{0%{opacity:0}29.060%{opacity:1}39.316%{opacity:0}}
+g.f3{animation-name:s3}
+@keyframes s4{0%{opacity:0}39.316%{opacity:1}50.427%{opacity:0}}
+g.f4{animation-name:s4}
+@keyframes s5{0%{opacity:0}50.427%{opacity:1}60.684%{opacity:0}}
+g.f5{animation-name:s5}
+@keyframes s6{0%{opacity:0}60.684%{opacity:1}67.521%{opacity:0}}
+g.f6{animation-name:s6}
+@keyframes s7{0%{opacity:0}67.521%{opacity:1}70.940%{opacity:0}}
+g.f7{animation-name:s7}
+@keyframes s8{0%{opacity:0}70.940%{opacity:1}76.068%{opacity:0}}
+g.f8{animation-name:s8}
+@keyframes s9{0%{opacity:0}76.068%{opacity:1}87.179%{opacity:0}}
+g.f9{animation-name:s9}
+@keyframes s10{0%{opacity:0}87.179%{opacity:1}100.000%{opacity:0}}
+g.f10{animation-name:s10}
+</style>
+<rect width="896" height="506" rx="10" fill="#1e2127"/>
+<circle cx="20" cy="17" r="6" fill="#ff5f56"/>
+<circle cx="40" cy="17" r="6" fill="#ffbd2e"/>
+<circle cx="60" cy="17" r="6" fill="#27c93f"/>
+<text x="448.0" y="22" fill="#7f848e" text-anchor="middle" font-size="13">baton demo (stand-in accounts and agents)</text>
+<g class="f f0">
+<text y="53.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Claude account</tspan></text>
+<text y="72.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel, M = manage accounts</tspan></text>
+<rect x="16.0" y="77.0" width="351.0" height="19.0" fill="#56c8d8"/>
+<text y="91.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. personal     me@personal.example</tspan></text>
+<text y="110.0"><tspan x="16.0" fill="#d0d4dc">    2. work         me@work.example</tspan></text>
+<text y="129.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="148.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+</g>
+<g class="f f1">
+<text y="53.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Claude account</tspan></text>
+<text y="72.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel, M = manage accounts</tspan></text>
+<rect x="16.0" y="77.0" width="351.0" height="19.0" fill="#56c8d8"/>
+<text y="91.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. personal     me@personal.example</tspan></text>
+<text y="110.0"><tspan x="16.0" fill="#d0d4dc">    2. work         me@work.example</tspan></text>
+<text y="129.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="148.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+<text y="186.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Chat  (C:\Users\Public\baton-demo\shop)</tspan></text>
+<text y="205.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel</tspan></text>
+<rect x="16.0" y="210.0" width="135.0" height="19.0" fill="#56c8d8"/>
+<text y="224.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. New chat</tspan></text>
+<text y="243.0"><tspan x="16.0" fill="#d0d4dc">    2. Older chats... (Claude&#x27;s full list)</tspan></text>
+</g>
+<g class="f f2">
+<text y="53.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Claude account</tspan></text>
+<text y="72.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel, M = manage accounts</tspan></text>
+<rect x="16.0" y="77.0" width="351.0" height="19.0" fill="#56c8d8"/>
+<text y="91.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. personal     me@personal.example</tspan></text>
+<text y="110.0"><tspan x="16.0" fill="#d0d4dc">    2. work         me@work.example</tspan></text>
+<text y="129.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="148.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+<text y="186.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Chat  (C:\Users\Public\baton-demo\shop)</tspan></text>
+<text y="205.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel</tspan></text>
+<rect x="16.0" y="210.0" width="135.0" height="19.0" fill="#56c8d8"/>
+<text y="224.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. New chat</tspan></text>
+<text y="243.0"><tspan x="16.0" fill="#d0d4dc">    2. Older chats... (Claude&#x27;s full list)</tspan></text>
+<text y="262.0"><tspan x="16.0" fill="#8fd18a"> Starting Claude as &#x27;personal&#x27;...</tspan></text>
+<text y="300.0"><tspan x="16.0" fill="#d0d4dc">  [stand-in claude] account folder .claude  new chat</tspan></text>
+<text y="319.0"><tspan x="16.0" fill="#d0d4dc">  &gt; build the login page</tspan></text>
+<text y="338.0"><tspan x="16.0" fill="#d0d4dc">  ... working ... done. /exit</tspan></text>
+<text y="395.0"><tspan x="16.0" fill="#56c8d8"> [S] pass the baton (switch account or agent)   [Enter] quit</tspan></text>
+</g>
+<g class="f f3">
+<text y="34.0"><tspan x="16.0" fill="#d0d4dc">    2. work         me@work.example</tspan></text>
+<text y="53.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="72.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+<text y="110.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Chat  (C:\Users\Public\baton-demo\shop)</tspan></text>
+<text y="129.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel</tspan></text>
+<rect x="16.0" y="134.0" width="135.0" height="19.0" fill="#56c8d8"/>
+<text y="148.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. New chat</tspan></text>
+<text y="167.0"><tspan x="16.0" fill="#d0d4dc">    2. Older chats... (Claude&#x27;s full list)</tspan></text>
+<text y="186.0"><tspan x="16.0" fill="#8fd18a"> Starting Claude as &#x27;personal&#x27;...</tspan></text>
+<text y="224.0"><tspan x="16.0" fill="#d0d4dc">  [stand-in claude] account folder .claude  new chat</tspan></text>
+<text y="243.0"><tspan x="16.0" fill="#d0d4dc">  &gt; build the login page</tspan></text>
+<text y="262.0"><tspan x="16.0" fill="#d0d4dc">  ... working ... done. /exit</tspan></text>
+<text y="319.0"><tspan x="16.0" fill="#56c8d8"> [S] pass the baton (switch account or agent)   [Enter] quit</tspan></text>
+<text y="357.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Pass the baton to</tspan></text>
+<text y="376.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel, M = manage accounts</tspan></text>
+<text y="395.0"><tspan x="16.0" fill="#d0d4dc">    1. personal     me@personal.example</tspan></text>
+<rect x="16.0" y="400.0" width="315.0" height="19.0" fill="#56c8d8"/>
+<text y="414.0"><tspan x="16.0" fill="#1e2127">  &gt; 2. work         me@work.example</tspan></text>
+<text y="433.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="452.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+</g>
+<g class="f f4">
+<rect x="16.0" y="20.0" width="135.0" height="19.0" fill="#56c8d8"/>
+<text y="34.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. New chat</tspan></text>
+<text y="53.0"><tspan x="16.0" fill="#d0d4dc">    2. Older chats... (Claude&#x27;s full list)</tspan></text>
+<text y="72.0"><tspan x="16.0" fill="#8fd18a"> Starting Claude as &#x27;personal&#x27;...</tspan></text>
+<text y="110.0"><tspan x="16.0" fill="#d0d4dc">  [stand-in claude] account folder .claude  new chat</tspan></text>
+<text y="129.0"><tspan x="16.0" fill="#d0d4dc">  &gt; build the login page</tspan></text>
+<text y="148.0"><tspan x="16.0" fill="#d0d4dc">  ... working ... done. /exit</tspan></text>
+<text y="205.0"><tspan x="16.0" fill="#56c8d8"> [S] pass the baton (switch account or agent)   [Enter] quit</tspan></text>
+<text y="243.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Pass the baton to</tspan></text>
+<text y="262.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel, M = manage accounts</tspan></text>
+<text y="281.0"><tspan x="16.0" fill="#d0d4dc">    1. personal     me@personal.example</tspan></text>
+<rect x="16.0" y="286.0" width="315.0" height="19.0" fill="#56c8d8"/>
+<text y="300.0"><tspan x="16.0" fill="#1e2127">  &gt; 2. work         me@work.example</tspan></text>
+<text y="319.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="338.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+<text y="376.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Chat  (C:\Users\Public\baton-demo\shop)</tspan></text>
+<text y="395.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel</tspan></text>
+<rect x="16.0" y="400.0" width="342.0" height="19.0" fill="#56c8d8"/>
+<text y="414.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. Continue this chat:  Login page</tspan></text>
+<text y="433.0"><tspan x="16.0" fill="#d0d4dc">    2. New chat</tspan></text>
+<text y="452.0"><tspan x="16.0" fill="#d0d4dc">    3. Older chats... (Claude&#x27;s full list)</tspan></text>
+</g>
+<g class="f f5">
+<text y="53.0"><tspan x="16.0" fill="#56c8d8"> [S] pass the baton (switch account or agent)   [Enter] quit</tspan></text>
+<text y="91.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Pass the baton to</tspan></text>
+<text y="110.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel, M = manage accounts</tspan></text>
+<text y="129.0"><tspan x="16.0" fill="#d0d4dc">    1. personal     me@personal.example</tspan></text>
+<rect x="16.0" y="134.0" width="315.0" height="19.0" fill="#56c8d8"/>
+<text y="148.0"><tspan x="16.0" fill="#1e2127">  &gt; 2. work         me@work.example</tspan></text>
+<text y="167.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="186.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+<text y="224.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Chat  (C:\Users\Public\baton-demo\shop)</tspan></text>
+<text y="243.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel</tspan></text>
+<rect x="16.0" y="248.0" width="342.0" height="19.0" fill="#56c8d8"/>
+<text y="262.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. Continue this chat:  Login page</tspan></text>
+<text y="281.0"><tspan x="16.0" fill="#d0d4dc">    2. New chat</tspan></text>
+<text y="300.0"><tspan x="16.0" fill="#d0d4dc">    3. Older chats... (Claude&#x27;s full list)</tspan></text>
+<text y="319.0"><tspan x="16.0" fill="#8fd18a"> Starting Claude as &#x27;work&#x27;...</tspan></text>
+<text y="357.0"><tspan x="16.0" fill="#d0d4dc">  [stand-in claude] account folder .claude-work  resumed chat 7fc58873</tspan></text>
+<text y="376.0"><tspan x="16.0" fill="#d0d4dc">  &gt; build the login page</tspan></text>
+<text y="395.0"><tspan x="16.0" fill="#d0d4dc">  ... working ... done. /exit</tspan></text>
+<text y="452.0"><tspan x="16.0" fill="#56c8d8"> [S] pass the baton (switch account or agent)   [Enter] quit</tspan></text>
+</g>
+<g class="f f6">
+<text y="34.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="53.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+<text y="91.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Chat  (C:\Users\Public\baton-demo\shop)</tspan></text>
+<text y="110.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel</tspan></text>
+<rect x="16.0" y="115.0" width="342.0" height="19.0" fill="#56c8d8"/>
+<text y="129.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. Continue this chat:  Login page</tspan></text>
+<text y="148.0"><tspan x="16.0" fill="#d0d4dc">    2. New chat</tspan></text>
+<text y="167.0"><tspan x="16.0" fill="#d0d4dc">    3. Older chats... (Claude&#x27;s full list)</tspan></text>
+<text y="186.0"><tspan x="16.0" fill="#8fd18a"> Starting Claude as &#x27;work&#x27;...</tspan></text>
+<text y="224.0"><tspan x="16.0" fill="#d0d4dc">  [stand-in claude] account folder .claude-work  resumed chat 7fc58873</tspan></text>
+<text y="243.0"><tspan x="16.0" fill="#d0d4dc">  &gt; build the login page</tspan></text>
+<text y="262.0"><tspan x="16.0" fill="#d0d4dc">  ... working ... done. /exit</tspan></text>
+<text y="319.0"><tspan x="16.0" fill="#56c8d8"> [S] pass the baton (switch account or agent)   [Enter] quit</tspan></text>
+<text y="357.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Pass the baton to</tspan></text>
+<text y="376.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel, M = manage accounts</tspan></text>
+<rect x="16.0" y="381.0" width="351.0" height="19.0" fill="#56c8d8"/>
+<text y="395.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. personal     me@personal.example</tspan></text>
+<text y="414.0"><tspan x="16.0" fill="#d0d4dc">    2. work         me@work.example</tspan></text>
+<text y="433.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="452.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+</g>
+<g class="f f7">
+<text y="34.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="53.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+<text y="91.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Chat  (C:\Users\Public\baton-demo\shop)</tspan></text>
+<text y="110.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel</tspan></text>
+<rect x="16.0" y="115.0" width="342.0" height="19.0" fill="#56c8d8"/>
+<text y="129.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. Continue this chat:  Login page</tspan></text>
+<text y="148.0"><tspan x="16.0" fill="#d0d4dc">    2. New chat</tspan></text>
+<text y="167.0"><tspan x="16.0" fill="#d0d4dc">    3. Older chats... (Claude&#x27;s full list)</tspan></text>
+<text y="186.0"><tspan x="16.0" fill="#8fd18a"> Starting Claude as &#x27;work&#x27;...</tspan></text>
+<text y="224.0"><tspan x="16.0" fill="#d0d4dc">  [stand-in claude] account folder .claude-work  resumed chat 7fc58873</tspan></text>
+<text y="243.0"><tspan x="16.0" fill="#d0d4dc">  &gt; build the login page</tspan></text>
+<text y="262.0"><tspan x="16.0" fill="#d0d4dc">  ... working ... done. /exit</tspan></text>
+<text y="319.0"><tspan x="16.0" fill="#56c8d8"> [S] pass the baton (switch account or agent)   [Enter] quit</tspan></text>
+<text y="357.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Pass the baton to</tspan></text>
+<text y="376.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel, M = manage accounts</tspan></text>
+<text y="395.0"><tspan x="16.0" fill="#d0d4dc">    1. personal     me@personal.example</tspan></text>
+<rect x="16.0" y="400.0" width="315.0" height="19.0" fill="#56c8d8"/>
+<text y="414.0"><tspan x="16.0" fill="#1e2127">  &gt; 2. work         me@work.example</tspan></text>
+<text y="433.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="452.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+</g>
+<g class="f f8">
+<text y="34.0"><tspan x="16.0" fill="#d0d4dc">    3. codex        [codex]</tspan></text>
+<text y="53.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+<text y="91.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Chat  (C:\Users\Public\baton-demo\shop)</tspan></text>
+<text y="110.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel</tspan></text>
+<rect x="16.0" y="115.0" width="342.0" height="19.0" fill="#56c8d8"/>
+<text y="129.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. Continue this chat:  Login page</tspan></text>
+<text y="148.0"><tspan x="16.0" fill="#d0d4dc">    2. New chat</tspan></text>
+<text y="167.0"><tspan x="16.0" fill="#d0d4dc">    3. Older chats... (Claude&#x27;s full list)</tspan></text>
+<text y="186.0"><tspan x="16.0" fill="#8fd18a"> Starting Claude as &#x27;work&#x27;...</tspan></text>
+<text y="224.0"><tspan x="16.0" fill="#d0d4dc">  [stand-in claude] account folder .claude-work  resumed chat 7fc58873</tspan></text>
+<text y="243.0"><tspan x="16.0" fill="#d0d4dc">  &gt; build the login page</tspan></text>
+<text y="262.0"><tspan x="16.0" fill="#d0d4dc">  ... working ... done. /exit</tspan></text>
+<text y="319.0"><tspan x="16.0" fill="#56c8d8"> [S] pass the baton (switch account or agent)   [Enter] quit</tspan></text>
+<text y="357.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Pass the baton to</tspan></text>
+<text y="376.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel, M = manage accounts</tspan></text>
+<text y="395.0"><tspan x="16.0" fill="#d0d4dc">    1. personal     me@personal.example</tspan></text>
+<text y="414.0"><tspan x="16.0" fill="#d0d4dc">    2. work         me@work.example</tspan></text>
+<rect x="16.0" y="419.0" width="243.0" height="19.0" fill="#56c8d8"/>
+<text y="433.0"><tspan x="16.0" fill="#1e2127">  &gt; 3. codex        [codex]</tspan></text>
+<text y="452.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+</g>
+<g class="f f9">
+<text y="34.0"><tspan x="16.0" fill="#d0d4dc">    3. Older chats... (Claude&#x27;s full list)</tspan></text>
+<text y="53.0"><tspan x="16.0" fill="#8fd18a"> Starting Claude as &#x27;work&#x27;...</tspan></text>
+<text y="91.0"><tspan x="16.0" fill="#d0d4dc">  [stand-in claude] account folder .claude-work  resumed chat 7fc58873</tspan></text>
+<text y="110.0"><tspan x="16.0" fill="#d0d4dc">  &gt; build the login page</tspan></text>
+<text y="129.0"><tspan x="16.0" fill="#d0d4dc">  ... working ... done. /exit</tspan></text>
+<text y="186.0"><tspan x="16.0" fill="#56c8d8"> [S] pass the baton (switch account or agent)   [Enter] quit</tspan></text>
+<text y="224.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Pass the baton to</tspan></text>
+<text y="243.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel, M = manage accounts</tspan></text>
+<text y="262.0"><tspan x="16.0" fill="#d0d4dc">    1. personal     me@personal.example</tspan></text>
+<text y="281.0"><tspan x="16.0" fill="#d0d4dc">    2. work         me@work.example</tspan></text>
+<rect x="16.0" y="286.0" width="243.0" height="19.0" fill="#56c8d8"/>
+<text y="300.0"><tspan x="16.0" fill="#1e2127">  &gt; 3. codex        [codex]</tspan></text>
+<text y="319.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+<text y="357.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">codex chat  (C:\Users\Public\baton-demo\shop)</tspan></text>
+<text y="376.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel</tspan></text>
+<rect x="16.0" y="381.0" width="423.0" height="19.0" fill="#56c8d8"/>
+<text y="395.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. Continue with handoff from claude (work)</tspan></text>
+<text y="414.0"><tspan x="16.0" fill="#d0d4dc">    2. New chat</tspan></text>
+<text y="433.0"><tspan x="16.0" fill="#d0d4dc">    3. Continue last codex chat</tspan></text>
+<text y="452.0"><tspan x="16.0" fill="#d0d4dc">    4. Pick from codex&#x27;s list</tspan></text>
+</g>
+<g class="f f10">
+<text y="72.0"><tspan x="16.0" fill="#56c8d8"> [S] pass the baton (switch account or agent)   [Enter] quit</tspan></text>
+<text y="110.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">Pass the baton to</tspan></text>
+<text y="129.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel, M = manage accounts</tspan></text>
+<text y="148.0"><tspan x="16.0" fill="#d0d4dc">    1. personal     me@personal.example</tspan></text>
+<text y="167.0"><tspan x="16.0" fill="#d0d4dc">    2. work         me@work.example</tspan></text>
+<rect x="16.0" y="172.0" width="243.0" height="19.0" fill="#56c8d8"/>
+<text y="186.0"><tspan x="16.0" fill="#1e2127">  &gt; 3. codex        [codex]</tspan></text>
+<text y="205.0"><tspan x="16.0" fill="#d0d4dc">    4. + add account</tspan></text>
+<text y="243.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#56c8d8">codex chat  (C:\Users\Public\baton-demo\shop)</tspan></text>
+<text y="262.0"><tspan x="16.0" fill="#d0d4dc"> </tspan><tspan x="25.0" fill="#7f848e">Up/Down or number, Enter = pick, Esc/q = cancel</tspan></text>
+<rect x="16.0" y="267.0" width="423.0" height="19.0" fill="#56c8d8"/>
+<text y="281.0"><tspan x="16.0" fill="#1e2127">  &gt; 1. Continue with handoff from claude (work)</tspan></text>
+<text y="300.0"><tspan x="16.0" fill="#d0d4dc">    2. New chat</tspan></text>
+<text y="319.0"><tspan x="16.0" fill="#d0d4dc">    3. Continue last codex chat</tspan></text>
+<text y="338.0"><tspan x="16.0" fill="#d0d4dc">    4. Pick from codex&#x27;s list</tspan></text>
+<text y="357.0"><tspan x="16.0" fill="#8fd18a"> Starting codex as &#x27;codex&#x27;...</tspan></text>
+<text y="395.0"><tspan x="16.0" fill="#d0d4dc">  [stand-in codex] reads .baton-handoff.md and carries on</tspan></text>
+<text y="452.0"><tspan x="16.0" fill="#56c8d8"> [S] pass the baton (switch account or agent)   [Enter] quit</tspan></text>
+</g>
+</svg>

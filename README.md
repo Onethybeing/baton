@@ -16,7 +16,7 @@ Keep your work and personal Claude accounts on one computer, pick an account and
 2. Run `baton`, pick an account and a chat. Add more accounts with **M**.
 3. In Claude, `/exit`, press **S**, pick another account: the same chat continues. `baton doctor` checks the setup.
 
-<p align="center"><img src="docs/menu.svg" alt="Account menu and chat menu" width="820"></p>
+<p align="center"><img src="docs/demo.svg" alt="Demo: start a chat on one account, continue the same chat on another, then hand it to Codex" width="820"></p>
 
 ## Features
 

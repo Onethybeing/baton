@@ -373,10 +373,26 @@ func TestJSONOutputs(t *testing.T) {
 
 func TestCompletionCommand(t *testing.T) {
 	var out, errOut bytes.Buffer
-	if code := run([]string{"completion", "bash"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "complete -F _baton baton") {
+	if code := run([]string{"completion", "bash"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "complete -o default -F _baton baton") {
 		t.Fatalf("code %d out %q", code, out.String())
 	}
 	if code := run([]string{"completion"}, &out, &errOut); code != 2 {
 		t.Fatalf("no shell: code %d", code)
+	}
+}
+
+type failWriter struct{}
+
+func (failWriter) Write([]byte) (int, error) { return 0, os.ErrClosed }
+
+func TestJSONErrors(t *testing.T) {
+	if printJSON(failWriter{}, []int{1}) == 0 {
+		t.Fatal("a failed write must fail the command")
+	}
+	uh := sandbox(t)
+	os.MkdirAll(uh+"/.baton/accounts.json", 0o755) // unreadable: a folder
+	var out, errOut bytes.Buffer
+	if code := run([]string{"usage", "--json"}, &out, &errOut); code == 0 {
+		t.Fatalf("broken accounts.json must fail, got %q", out.String())
 	}
 }

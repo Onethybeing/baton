@@ -71,8 +71,11 @@ type UsageRow struct {
 }
 
 // UsageList: the data behind UsageTable.
-func UsageList(p paths.Paths, currentDir string) []UsageRow {
-	list, _ := accounts.Load(p)
+func UsageList(p paths.Paths, currentDir string) ([]UsageRow, error) {
+	list, err := accounts.Load(p)
+	if err != nil {
+		return nil, err
+	}
 	rows := []UsageRow{}
 	for _, a := range list {
 		if a.Agent != "claude" {
@@ -81,7 +84,7 @@ func UsageList(p paths.Paths, currentDir string) []UsageRow {
 		s, _ := ReadSnapshot(p, a.Name)
 		rows = append(rows, UsageRow{a.Name, normDir(a.Dir) == normDir(currentDir), s.FiveHour, s.SevenDay, s.UpdatedAt})
 	}
-	return rows
+	return rows, nil
 }
 
 // Until formats the time left until a reset (unix seconds).

@@ -26,7 +26,9 @@ func printJSON(out io.Writer, v any) int {
 		fmt.Fprintln(out, err)
 		return 1
 	}
-	fmt.Fprintln(out, string(b))
+	if _, err := fmt.Fprintln(out, string(b)); err != nil {
+		return 1 // e.g. a full disk or a closed pipe: scripts must see the failure
+	}
 	return 0
 }
 
@@ -44,7 +46,7 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 	case "accounts":
 		return cmdAccounts(args[1:], out, errOut)
 	case "usage":
-		return cmdUsage(args[1:], out)
+		return cmdUsage(args[1:], out, errOut)
 	case "sessions":
 		return cmdSessions(args[1:], out)
 	case "statusline":

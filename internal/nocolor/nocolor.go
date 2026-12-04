@@ -61,7 +61,7 @@ func (s *stripper) Write(p []byte) (int, error) {
 			continue
 		}
 		j := i + 2
-		for j < len(buf) && (buf[j] >= '0' && buf[j] <= '9' || buf[j] == ';') {
+		for j < len(buf) && (buf[j] >= '0' && buf[j] <= '9' || buf[j] == ';' || buf[j] == ':') {
 			j++
 		}
 		if j >= len(buf) {
@@ -91,15 +91,19 @@ func keep(params string) string {
 	parts := strings.Split(params, ";")
 	var out []string
 	for i := 0; i < len(parts); i++ {
-		n, _ := strconv.Atoi(parts[i])
+		head, sub, _ := strings.Cut(parts[i], ":") // 38:5:208 carries its colour in sub-parameters
+		n, _ := strconv.Atoi(head)
 		switch {
-		case n == 38 || n == 48: // extended colour: 5;n or 2;r;g;b follow
+		case parts[i] == "": // an empty parameter means reset
+			out = append(out, "0")
+		case sub != "" && (n == 38 || n == 48 || n == 58):
+		case n == 38 || n == 48 || n == 58: // extended colour: 5;n or 2;r;g;b follow
 			if i+1 < len(parts) && parts[i+1] == "5" {
 				i += 2
 			} else if i+1 < len(parts) && parts[i+1] == "2" {
 				i += 4
 			}
-		case n >= 30 && n <= 49, n >= 90 && n <= 107:
+		case sub == "" && (n >= 30 && n <= 49 || n >= 90 && n <= 107):
 		default:
 			out = append(out, parts[i])
 		}

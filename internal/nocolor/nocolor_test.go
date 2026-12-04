@@ -14,6 +14,9 @@ func TestStripsOnlyColors(t *testing.T) {
 		"\x1b[38;5;208mx\x1b[38;2;1;2;3my": "xy",
 		"\r\x1b[K\x1b]0;title\x07":         "\r\x1b[K\x1b]0;title\x07",
 		"\x1b[90m\x1b[48;5;1mdim":          "dim",
+		"\x1b[38:5:208mx\x1b[4:3my":        "x\x1b[4:3my",
+		"\x1b[;31mreset":                   "\x1b[0mreset",
+		"\x1b[1;;31mb":                     "\x1b[1;0mb",
 	}
 	for in, want := range cases {
 		var b bytes.Buffer

@@ -1,6 +1,9 @@
 package shell
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -20,7 +23,7 @@ func TestCompletionScripts(t *testing.T) {
 	if _, ok := Completion("fish"); ok {
 		t.Fatal("fish is not supported")
 	}
-	if s, _ := Completion("bash"); !strings.Contains(s, "complete -F _baton baton") {
+	if s, _ := Completion("bash"); !strings.Contains(s, "complete -o default -F _baton baton") || !strings.Contains(s, `"accounts list") w="--json"`) {
 		t.Fatal("bash: completer not registered")
 	}
 }
@@ -41,4 +44,18 @@ func mustCompletion(t *testing.T, sh string) string {
 		t.Fatalf("no completion for %s", sh)
 	}
 	return c
+}
+
+func TestCompletionScriptsParse(t *testing.T) { // runs where the shell exists (zsh on macOS CI, bash on all)
+	for _, sh := range []string{"bash", "zsh"} {
+		bin, err := exec.LookPath(sh)
+		if err != nil {
+			continue
+		}
+		f := filepath.Join(t.TempDir(), "c."+sh)
+		os.WriteFile(f, []byte(mustCompletion(t, sh)), 0o644)
+		if out, err := exec.Command(bin, "-n", f).CombinedOutput(); err != nil {
+			t.Errorf("%s: %v %s", sh, err, out)
+		}
+	}
 }

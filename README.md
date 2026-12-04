@@ -3,6 +3,7 @@
 <p align="center">
   <a href="https://github.com/Onethybeing/baton/actions/workflows/go.yml"><img src="https://github.com/Onethybeing/baton/actions/workflows/go.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/Onethybeing/baton/releases/latest"><img src="https://img.shields.io/github/v/release/Onethybeing/baton" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
 **Switch Claude Code accounts mid-task and keep the same chat. Hand work to Codex, Copilot, Gemini or OpenCode. One small binary.**
@@ -248,3 +249,7 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 - Fan-out workers in the background run with edits and shell commands allowed inside their worktree (Claude:
   `acceptEdits` + Bash; Codex: `workspace-write` sandbox; Copilot: `--allow-all-tools`; Gemini: `--approval-mode=yolo`; OpenCode: `run --auto`). Use visible terminals to approve each step.
 - Not on winget/scoop yet: both need a public repository.
+
+## License
+
+[MIT](LICENSE)

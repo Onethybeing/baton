@@ -145,6 +145,8 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 
 - README demo: `docs/demo.svg`, an animated SVG recorded by `tests/e2e/demo_record.py` in a sandbox (stand-in accounts personal/work/codex, fake agents, project under C:/Users/Public so no real names or paths). Re-record after menu changes.
 
+- License: MIT (`LICENSE`, copyright line uses the GitHub handle). `.goreleaser.yaml` ships LICENSE and README.md inside every release archive.
+
 ## Ideas / next
 - Go rewrite: built, tested and cut over on the dev PC (old Node/PowerShell files removed); first release still to do.
 - More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `agents.Table` in `internal/agents/table.go` once their flags are verified (issue #9).

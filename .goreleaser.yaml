@@ -15,6 +15,7 @@ archives:
       - goos: windows
         formats: [zip]
     name_template: "baton_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, README.md]   # shipped inside every archive
 checksum:
   name_template: checksums.txt
 changelog:

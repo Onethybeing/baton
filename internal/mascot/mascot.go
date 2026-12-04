@@ -1,7 +1,7 @@
 // Package mascot draws baton's relay runner: a start screen (the "baton" logo with a runner
 // sprinting under it) and the handoff when you pass the baton to another account. Plain ASCII and
 // 256-colour codes only; it plays only on a terminal at least Width+2 columns wide, never in
-// scripts, and BATON_NO_ANIMATION=1 turns it off (NO_COLOR removes the colours, see nocolor).
+// scripts or windows too short for the scene, and BATON_NO_ANIMATION=1 turns it off (NO_COLOR removes the colours, see nocolor).
 package mascot
 
 import (
@@ -263,20 +263,29 @@ func playScene(w io.Writer, s *scene, enabled, clear bool) {
 	}
 }
 
-// on: stdout is a terminal wide enough, and the user has not turned the animation off.
-func on() bool {
-	if os.Getenv("BATON_NO_ANIMATION") != "" || !term.IsTerminal(int(os.Stdout.Fd())) {
+// fits: a scene of rows lines can be redrawn in place (a shorter window would scroll and smear it).
+func fits(w, h, rows int) bool { return w >= Width+2 && h > rows }
+
+// on: stdout is a terminal big enough for s, and the user has not turned the animation off.
+func on(s *scene) bool {
+	if os.Getenv("BATON_NO_ANIMATION") != "" || !term.IsTerminal(int(os.Stdout.Fd())) || len(s.frames) == 0 {
 		return false
 	}
-	w, _, err := term.GetSize(int(os.Stdout.Fd()))
-	return err == nil && w >= Width+2
+	w, h, err := term.GetSize(int(os.Stdout.Fd()))
+	return err == nil && fits(w, h, len(s.frames[0]))
 }
 
 // Splash shows the start screen; the logo and tagline stay above what follows.
-func Splash(version string) { playScene(nocolor.Writer(os.Stdout), splash(version), on(), false) }
+func Splash(version string) {
+	s := splash(version)
+	playScene(nocolor.Writer(os.Stdout), s, on(s), false)
+}
 
 // Pass shows the handoff from one account to the next, then clears it.
-func Pass(from, to string) { playScene(nocolor.Writer(os.Stdout), pass(from, to), on(), true) }
+func Pass(from, to string) {
+	s := pass(from, to)
+	playScene(nocolor.Writer(os.Stdout), s, on(s), true)
+}
 
 func stripANSI(s string) string {
 	var b strings.Builder

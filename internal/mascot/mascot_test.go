@@ -63,3 +63,9 @@ func TestPlayRedrawsInPlaceAndClears(t *testing.T) {
 		t.Fatalf("disabled animation printed %q", b.String())
 	}
 }
+
+func TestFits(t *testing.T) {
+	if !fits(80, 30, 12) || fits(61, 30, 12) || fits(80, 12, 12) {
+		t.Fatal("needs Width+2 columns and one row more than the scene")
+	}
+}

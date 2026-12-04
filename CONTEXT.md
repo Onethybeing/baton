@@ -153,6 +153,8 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 
 - Releases: push a tag `vX.Y.Z`; `.github/workflows/release.yml` runs the tests and `goreleaser release` (archives, checksums, installers; package managers stay `skip_upload` while private).
 
+- `docs/social-preview.png` (1280x640): the image GitHub shows when the repo link is shared; upload it in Settings → Social preview (GitHub has no API for it).
+
 ## Ideas / next
 - Go rewrite: built, tested and cut over on the dev PC (old Node/PowerShell files removed); first release still to do.
 - More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `agents.Table` in `internal/agents/table.go` once their flags are verified (issue #9).

@@ -142,7 +142,8 @@ func WorkerCommand(p paths.Paths, r *Run, t Task, interactive, resume bool, sid 
 				args = append(append(args, private...), pr)
 			}
 		} else if acc.Agent == "gemini" {
-			auto := []string{"--approval-mode=yolo", "--output-format", "stream-json"} // only inside the worker's worktree
+			// only inside the worker's worktree, which baton created: headless Gemini refuses untrusted folders
+			auto := []string{"--approval-mode=yolo", "--skip-trust", "--output-format", "stream-json"}
 			switch {
 			case interactive && resume && sid != "":
 				args = append(append([]string{}, m...), "-r", sid)

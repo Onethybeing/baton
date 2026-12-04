@@ -318,7 +318,7 @@ func TestGeminiWorker(t *testing.T) {
 	}
 	Wait(e.p, e.run, time.Minute, &bytes.Buffer{})
 	b, _ := os.ReadFile(filepath.Join(e.run.Worktree("1"), ".fanout", "fake-args.txt"))
-	if !strings.HasPrefix(string(b), "gemini home=.gemini-gm cfg=unset args=-m | flash | -p | Read .fanout/WORKER.md and follow it. | --approval-mode=yolo | --output-format | stream-json") {
+	if !strings.HasPrefix(string(b), "gemini home=.gemini-gm cfg=unset args=-m | flash | -p | Read .fanout/WORKER.md and follow it. | --approval-mode=yolo | --skip-trust | --output-format | stream-json") {
 		t.Fatalf("gemini worker args: %s", b)
 	}
 }

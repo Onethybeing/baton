@@ -27,7 +27,9 @@ for d, mail in [('.claude', 'me@personal.example'), ('.claude-work', 'me@work.ex
     j = home / ('.claude.json' if d == '.claude' else d + '/.claude.json')
     j.write_text(json.dumps({'oauthAccount': {'emailAddress': mail}}))
 demo_root = pathlib.Path('C:/Users/Public/baton-demo')  # neutral path: the chat menu shows the folder
-proj = demo_root / 'shop'; proj.mkdir(parents=True, exist_ok=True)
+if demo_root.exists():  # only ever delete a folder this run created
+    sys.exit(f'{demo_root} already exists; move it away first')
+proj = demo_root / 'shop'; proj.mkdir(parents=True)
 json.dump([{'name': 'personal', 'dir': '', 'agent': 'claude'},
            {'name': 'work', 'dir': str(home / '.claude-work'), 'agent': 'claude'},
            {'name': 'codex', 'dir': '', 'agent': 'codex'}], open(home / '.baton' / 'accounts.json', 'w'))

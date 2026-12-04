@@ -186,8 +186,8 @@ func TestLoopSeparateAccountGetsHandoff(t *testing.T) {
 		chats: []ChatChoice{{Args: []string{"--session-id", "N1"}, ID: "N1", Mode: "new"}, {Mode: "handoff"}},
 		pass:  []bool{true, false}}
 	r := &fakeRunner{used: []string{"S1"}}
-	Loop(ui, r, nil, "main")
-	if !strings.Contains(j(r.log), "handoff:main:S1") || ui.log[3] != "chat::claude (main)" {
+	Loop(ui, r, []string{"--model", "opus"}, "main")
+	if !strings.Contains(j(r.log), "handoff:main:S1") || ui.log[3] != "chat::claude (main)" || !strings.Contains(r.log[len(r.log)-1], "claude:work:--model|opus") {
 		t.Fatalf("runs %q ui %q", r.log, ui.log)
 	}
 }

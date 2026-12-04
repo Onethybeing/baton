@@ -177,15 +177,3 @@ func TestSeparateFlag(t *testing.T) {
 		t.Fatal("not turned off")
 	}
 }
-
-func TestChatPaths(t *testing.T) {
-	p := testPaths(t)
-	w := Account{Name: "w", Dir: "/x/.claude-w", Agent: "claude"}
-	if ChatPaths(p, w).ClaudeMain != p.ClaudeMain {
-		t.Fatal("a sharing account reads the shared chats")
-	}
-	w.Separate = true
-	if ChatPaths(p, w).ClaudeMain != w.Dir {
-		t.Fatal("a separate account reads its own chats")
-	}
-}

@@ -22,8 +22,11 @@ var (
 // Sync links dir's shared folders to the main account and syncs the shared files.
 // A folder that already has its own files is left alone; the returned notes say so.
 func Sync(p paths.Paths, dir string) ([]string, error) {
-	if dir == "" || accounts.Norm(dir) == accounts.Norm(p.ClaudeMain) || separate(p, dir) {
+	if dir == "" || accounts.Norm(dir) == accounts.Norm(p.ClaudeMain) {
 		return nil, nil
+	}
+	if sep, err := separate(p, dir); err != nil || sep {
+		return nil, err // unknown means do not share
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
@@ -73,14 +76,30 @@ func Sync(p paths.Paths, dir string) ([]string, error) {
 	return notes, nil
 }
 
-func separate(p paths.Paths, dir string) bool {
-	list, _ := accounts.Load(p)
+func separate(p paths.Paths, dir string) (bool, error) {
+	list, err := accounts.Load(p)
+	if err != nil {
+		return false, err
+	}
 	for _, a := range list {
 		if a.Separate && accounts.Norm(a.Dir) == accounts.Norm(dir) {
-			return true
+			return true, nil
 		}
 	}
-	return false
+	return false, nil
+}
+
+// ChatPaths: where acc's Claude chats live, the same folder Claude itself reads: its own when it is
+// separate or keeps a real (not linked) projects folder, else the shared one.
+func ChatPaths(p paths.Paths, acc accounts.Account) paths.Paths {
+	if acc.Dir == "" || accounts.Norm(acc.Dir) == accounts.Norm(p.ClaudeMain) {
+		return p
+	}
+	own := filepath.Join(acc.Dir, "projects")
+	if _, err := os.Lstat(own); acc.Separate || err == nil && !IsLink(own) {
+		p.ClaudeMain = acc.Dir
+	}
+	return p
 }
 
 // Unlink removes the account's links to the shared folders (only the links: the shared files stay

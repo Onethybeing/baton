@@ -157,3 +157,35 @@ func TestSeparateAccountSharesNothing(t *testing.T) {
 		t.Fatal("settings were copied into a separate account")
 	}
 }
+
+func TestChatPathsFollowsLocalProjects(t *testing.T) {
+	p, dir := setup(t, t.TempDir())
+	acc := accounts.Account{Name: "work", Dir: dir, Agent: "claude"}
+	Sync(p, dir)
+	if ChatPaths(p, acc).ClaudeMain != p.ClaudeMain {
+		t.Fatal("a linked account reads the shared chats")
+	}
+	os.Remove(filepath.Join(dir, "projects")) // was separate for a while: its own projects folder
+	os.MkdirAll(filepath.Join(dir, "projects", "x"), 0o755)
+	if ChatPaths(p, acc).ClaudeMain != dir {
+		t.Fatal("menu and Claude must read the same chats")
+	}
+	acc.Separate = true
+	os.RemoveAll(filepath.Join(dir, "projects"))
+	if ChatPaths(p, acc).ClaudeMain != dir {
+		t.Fatal("a separate account reads its own chats")
+	}
+}
+
+func TestSyncStopsWhenAccountsUnreadable(t *testing.T) {
+	p, dir := setup(t, t.TempDir())
+	os.MkdirAll(filepath.Join(p.BatonHome, "accounts.json"), 0o755) // unreadable
+	os.MkdirAll(p.ClaudeMain, 0o755)
+	os.WriteFile(filepath.Join(p.ClaudeMain, "settings.json"), []byte("{}"), 0o644)
+	if _, err := Sync(p, dir); err == nil {
+		t.Fatal("must not share when it cannot tell whether the account is separate")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "settings.json")); err == nil {
+		t.Fatal("settings copied anyway")
+	}
+}

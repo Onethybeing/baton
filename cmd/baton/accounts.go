@@ -107,20 +107,30 @@ func cmdAccounts(args []string, out, errOut io.Writer) int {
 			fmt.Fprintln(errOut, accountsUsage)
 			return 2
 		}
+		if on { // unlink first: if that fails, the account is not marked separate and the next start links again
+			list, err := accounts.Load(p)
+			if err != nil {
+				return fail(err)
+			}
+			found := false
+			for _, a := range list {
+				if a.Name == arg(1) && a.Agent == "claude" {
+					found = true
+					if err := share.Unlink(p, a.Dir); err != nil {
+						return fail(err)
+					}
+				}
+			}
+			if !found {
+				return fail(fmt.Errorf("no Claude account named %q", arg(1)))
+			}
+		}
 		if err := accounts.SetSeparate(p, arg(1), on); err != nil {
 			return fail(err)
 		}
 		if !on {
 			fmt.Fprintf(out, "%s shares again from its next start (folders that now have their own files stay as they are).\n", arg(1))
 			return 0
-		}
-		list, _ := accounts.Load(p)
-		for _, a := range list {
-			if a.Name == arg(1) {
-				if err := share.Unlink(p, a.Dir); err != nil {
-					return fail(err)
-				}
-			}
 		}
 		fmt.Fprintf(out, "%s is now separate: it keeps its own chats, skills, settings and MCP servers.\nChats made before stay in the shared history of the other accounts.\n", arg(1))
 		return 0

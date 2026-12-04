@@ -103,6 +103,9 @@ func Loop(ui UI, r Runner, userArgs []string, last string) {
 				return
 			}
 			launchArgs = append([]string{}, chat.Args...)
+			if prev.Agent == "claude" { // Claude to a separate Claude account: keep the Claude flags
+				launchArgs = append(append([]string{}, switchArgs...), chat.Args...)
+			}
 		} else {
 			mode, ok := ui.PickAgentChat(acc, from)
 			if !ok {

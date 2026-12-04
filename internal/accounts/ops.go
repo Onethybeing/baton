@@ -213,14 +213,6 @@ func Unbind(p paths.Paths, folder string) ([]string, error) {
 }
 
 // SetDefaults sets the account's default model/effort: "=" or "" keeps a value, "-" clears it.
-// ChatPaths: where acc's Claude chats live (its own folder when separate, else the shared one).
-func ChatPaths(p paths.Paths, acc Account) paths.Paths {
-	if acc.Separate && acc.Dir != "" {
-		p.ClaudeMain = acc.Dir
-	}
-	return p
-}
-
 // SetSeparate turns sharing off (on=true) or back on for a Claude account other than main.
 func SetSeparate(p paths.Paths, name string, on bool) error {
 	list, err := Load(p)

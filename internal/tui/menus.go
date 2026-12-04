@@ -136,7 +136,7 @@ func (a *App) PickNext(cur accounts.Account) (accounts.Account, bool) {
 // PickChat: the Claude chat menu. continueID (the chat just used) is offered first after a switch;
 // guess: that id was worked out from file times; handoffFrom: offer a handoff from another tool.
 func (a *App) PickChat(continueID string, guess bool, handoffFrom string) (launch.ChatChoice, bool) {
-	chats := claude.RecentChats(accounts.ChatPaths(a.P, a.cur), a.Cwd, 7, 0)
+	chats := claude.RecentChats(share.ChatPaths(a.P, a.cur), a.Cwd, 7, 0)
 	type act struct{ mode, id string }
 	var items []string
 	var acts []act

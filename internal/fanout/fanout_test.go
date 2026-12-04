@@ -38,6 +38,7 @@ const fakeJS = `const fs = require('fs'), [agent, ...args] = process.argv.slice(
 const task = (process.env.BATON_FANOUT || '/?').split('/')[1];
 const home = process.env.CLAUDE_CONFIG_DIR || process.env.CODEX_HOME || process.env.COPILOT_HOME || process.env.GEMINI_CLI_HOME || process.env.XDG_DATA_HOME || '(default)';
 fs.appendFileSync('.fanout/fake-args.txt', agent + ' home=' + home.split(/[\\/]/).pop() + ' cfg=' + (process.env.CLAUDE_CONFIG_DIR ? 'set' : 'unset') + ' args=' + args.join(' | ') + '\n');
+if (agent === 'gemini' && process.env.FAKE_UNTRUSTED) process.exit(55); // Gemini's untrusted-folder exit
 console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Write', input: { file_path: agent + '-' + task + '.txt' } }] } }));
 const card = fs.readFileSync('.fanout/card.md', 'utf8');
 if (/FAIL/.test(card)) { console.log(JSON.stringify({ type: 'error', message: 'model not supported for this account' })); process.exit(1); }
@@ -318,7 +319,7 @@ func TestGeminiWorker(t *testing.T) {
 	}
 	Wait(e.p, e.run, time.Minute, &bytes.Buffer{})
 	b, _ := os.ReadFile(filepath.Join(e.run.Worktree("1"), ".fanout", "fake-args.txt"))
-	if !strings.HasPrefix(string(b), "gemini home=.gemini-gm cfg=unset args=-m | flash | -p | Read .fanout/WORKER.md and follow it. | --approval-mode=yolo | --skip-trust | --output-format | stream-json") {
+	if !strings.HasPrefix(string(b), "gemini home=.gemini-gm cfg=unset args=-m | flash | -p | Read .fanout/WORKER.md and follow it. | --approval-mode=yolo | --output-format | stream-json") {
 		t.Fatalf("gemini worker args: %s", b)
 	}
 }
@@ -332,5 +333,18 @@ func TestOpenCodeWorker(t *testing.T) {
 	b, _ := os.ReadFile(filepath.Join(e.run.Worktree("1"), ".fanout", "fake-args.txt"))
 	if !strings.HasPrefix(string(b), "opencode home=.opencode-oc cfg=unset args=run | --auto | --format | json | -m | opencode/m1 | --standalone | Read .fanout/WORKER.md and follow it.") {
 		t.Fatalf("opencode worker args: %s", b)
+	}
+}
+
+func TestGeminiUntrustedFolderNote(t *testing.T) {
+	t.Setenv("FAKE_UNTRUSTED", "1")
+	e := setup(t, `{"tasks":[{"id":1,"title":"G","owns":["g/**"],"account":"gm"}]}`, map[string]string{"1": "task"})
+	if err := Start(e.p, e.run, "bg", false, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	Wait(e.p, e.run, time.Minute, &bytes.Buffer{})
+	st := e.run.State("1")
+	if st.Status != "failed" || !strings.Contains(st.Note, "trust") || !strings.Contains(st.Note, "fanout") {
+		t.Fatalf("want a trust hint, got %+v", st)
 	}
 }

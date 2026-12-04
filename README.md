@@ -247,7 +247,7 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 - MCP servers are shared union-style: removing one with `claude mcp remove` in a single account brings it back at
   the next launch; use **M → Remove a shared MCP server** instead.
 - Fan-out workers in the background run with edits and shell commands allowed inside their worktree (Claude:
-  `acceptEdits` + Bash; Codex: `workspace-write` sandbox; Copilot: `--allow-all-tools`; Gemini: `--approval-mode=yolo --skip-trust`; OpenCode: `run --auto`). Use visible terminals to approve each step.
+  `acceptEdits` + Bash; Codex: `workspace-write` sandbox; Copilot: `--allow-all-tools`; Gemini: `--approval-mode=yolo`, after you trust `~/.baton/fanout` in Gemini once; OpenCode: `run --auto`). Use visible terminals to approve each step.
 - Gemini CLI: Google no longer accepts personal Google logins for it (it points to Antigravity). Personal accounts need an API key (`GEMINI_API_KEY`) or Vertex AI.
 - Not on Homebrew, Scoop or winget yet: the release config is ready, publishing waits for a public repository.
 

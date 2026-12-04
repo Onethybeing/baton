@@ -142,8 +142,8 @@ func WorkerCommand(p paths.Paths, r *Run, t Task, interactive, resume bool, sid 
 				args = append(append(args, private...), pr)
 			}
 		} else if acc.Agent == "gemini" {
-			// only inside the worker's worktree, which baton created: headless Gemini refuses untrusted folders
-			auto := []string{"--approval-mode=yolo", "--skip-trust", "--output-format", "stream-json"}
+			// no --skip-trust: that would also trust the repo's own .gemini settings (MCP servers) unasked
+			auto := []string{"--approval-mode=yolo", "--output-format", "stream-json"} // only inside the worker's worktree
 			switch {
 			case interactive && resume && sid != "":
 				args = append(append([]string{}, m...), "-r", sid)
@@ -271,6 +271,10 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 			default:
 				s.Status = "failed"
 			}
+			if acc.Agent == "gemini" && code == geminiUntrusted {
+				s.Note = "Gemini does not trust this folder. Trust " + filepath.Join(p.BatonHome, "fanout") +
+					" once (run gemini there and choose to trust it), or run this worker in a visible terminal"
+			}
 			if found != "" {
 				s.SessionID = found
 			}
@@ -336,6 +340,9 @@ func shouldResume(agent, savedSid string, resume bool) bool {
 }
 
 // isStartError: the tool never ran (not found, no permission), as opposed to exiting with a code.
+// geminiUntrusted: Gemini CLI's exit code for "not running in a trusted directory" (headless, v0.72).
+const geminiUntrusted = 55
+
 func isStartError(err error) bool {
 	var ee *exec.ExitError
 	return err != nil && !errors.As(err, &ee)

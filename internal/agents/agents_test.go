@@ -125,11 +125,11 @@ func TestInstalledCache(t *testing.T) {
 		return "/bin/" + name, nil
 	}
 	defer func() { lookPath = old }()
-	if got := Installed(p, false); strings.Join(got, ",") != "claude,codex,gemini" {
+	if got := Installed(p, false); strings.Join(got, ",") != "claude,codex,gemini,opencode" {
 		t.Fatalf("got %v", got)
 	}
 	n := calls
-	if got := Installed(p, false); strings.Join(got, ",") != "claude,codex,gemini" || calls != n {
+	if got := Installed(p, false); strings.Join(got, ",") != "claude,codex,gemini,opencode" || calls != n {
 		t.Fatalf("cache not used: %d -> %d", n, calls)
 	}
 	Installed(p, true)
@@ -247,5 +247,51 @@ func TestGeminiProjectRegistry(t *testing.T) {
 	all := GeminiChats(home, 5)
 	if len(all) != 1 || !samePath(all[0].Folder, folder) {
 		t.Fatalf("folder from the registry: %+v", all)
+	}
+}
+
+func TestLaunchArgsOpenCode(t *testing.T) {
+	cmd, env, args := Launch("opencode", "", "some/model", "high", "new", "go on", "/u")
+	if cmd != "opencode" || env[0] != "XDG_DATA_HOME" || env[1] != filepath.Join("/u", ".local", "share") || strings.Join(args, "|") != "--prompt|go on" {
+		t.Fatalf("default: %s %v %q (model and effort have no TUI flag)", cmd, env, args)
+	}
+	extra := filepath.Join("/u", ".opencode-w", "opencode")
+	_, env, args = Launch("opencode", extra, "", "", "last", "", "/u")
+	if env[1] != filepath.Join("/u", ".opencode-w") || strings.Join(args, "|") != "-c|--standalone" {
+		t.Fatalf("extra account needs its own server: %v %q", env, args)
+	}
+}
+
+func TestOpenCodeReader(t *testing.T) {
+	folder := filepath.Join(t.TempDir(), "shop")
+	other := filepath.Join(t.TempDir(), "other")
+	var calls [][]string
+	openCodeRun = func(dataHome, dir string, args ...string) ([]byte, error) {
+		calls = append(calls, append([]string{dataHome, dir}, args...))
+		if args[1] == "list" {
+			b, _ := json.Marshal([]map[string]any{
+				{"id": "ses_new", "title": "Other folder", "updated": 300, "directory": other},
+				{"id": "ses_b", "title": "Login page", "updated": 200, "directory": folder},
+				{"id": "ses_a", "title": "Old", "updated": 100, "directory": folder},
+			})
+			return b, nil
+		}
+		return []byte(`{"info":{"id":"ses_b","title":"Login page"},"messages":[
+			{"id":"1","type":"user","text":"build the login page"},
+			{"id":"2","type":"assistant","content":[{"type":"text","text":"Added the form."}]},
+			{"id":"3","type":"idle"}]}`), nil
+	}
+	defer func() { openCodeRun = runOpenCode }()
+	home := filepath.Join("/u", ".opencode-w", "opencode")
+	c, ok := OpenCodeChat(home, folder)
+	if !ok || c.ID != "ses_b" || c.Title != "Login page" || len(c.Asks) != 1 || c.Asks[0] != "build the login page" || c.Reply != "Added the form." {
+		t.Fatalf("got %+v %v", c, ok)
+	}
+	if calls[0][0] != filepath.Join("/u", ".opencode-w") || calls[0][1] != folder || !strings.Contains(strings.Join(calls[0], " "), "--standalone") {
+		t.Fatalf("reads must use the account's data folder and a private server: %q", calls[0])
+	}
+	all := OpenCodeChats(home, 10)
+	if len(all) != 3 || all[0].ID != "ses_new" || all[1].Folder != folder || all[1].Title != "Login page" {
+		t.Fatalf("all %+v", all)
 	}
 }

@@ -13,7 +13,7 @@ import (
 )
 
 const accountsUsage = `usage: baton accounts list [--json]
-       baton accounts add <name> [claude|codex|copilot|gemini]
+       baton accounts add <name> [claude|codex|copilot|gemini|opencode]
        baton accounts rename <old> <new>
        baton accounts remove <name> --yes        (logs it out on this PC; a tool's own folder is kept)
        baton accounts bind <name> <folder> | unbind <folder>

@@ -5,10 +5,10 @@
   <a href="https://github.com/Onethybeing/baton/releases/latest"><img src="https://img.shields.io/github/v/release/Onethybeing/baton" alt="Latest release"></a>
 </p>
 
-**Switch Claude Code accounts mid-task and keep the same chat. Hand work to Codex, Copilot or Gemini. One small binary.**
+**Switch Claude Code accounts mid-task and keep the same chat. Hand work to Codex, Copilot, Gemini or OpenCode. One small binary.**
 
 Keep your work and personal Claude accounts on one computer, pick an account and a chat in two key presses, and
-**pass the baton** to another account, or to Codex / GitHub Copilot CLI / Gemini CLI, without losing the thread.
+**pass the baton** to another account, or to Codex / GitHub Copilot CLI / Gemini CLI / OpenCode, without losing the thread.
 
 **Quick start**
 
@@ -31,7 +31,7 @@ Keep your work and personal Claude accounts on one computer, pick an account and
 | **Per-account defaults** | Default `--model` and `--effort` per account. Flags you type still win. |
 | **Limit warning** | At 90% usage the status bar suggests the account with the most room left. |
 | **`/usage-all`** | 5-hour and 7-day usage of every account in one table. |
-| **Other coding agents** | Accounts can also be **Codex**, **GitHub Copilot CLI** or **Gemini CLI** (each with its own login). Switching between tools hands over a short notes file (recent requests, last reply, changed files), so the next tool picks up the work. |
+| **Other coding agents** | Accounts can also be **Codex**, **GitHub Copilot CLI**, **Gemini CLI** or **OpenCode** (each with its own login). Switching between tools hands over a short notes file (recent requests, last reply, changed files), so the next tool picks up the work. |
 | **Fan-out** | `/fanout <task>` inside Claude: the lead splits the task into independent parts, gives each worker a short shared brief plus its own task card, and runs them in parallel, each in its own git worktree, on the account or tool with the most room. Background (auto-edit) or visible terminals, switchable per worker; a live dashboard (`baton fan`); results merged into one branch. |
 | **Easy login** | Shows which email each account uses, and how to log a new account in through a private window so the others stay logged in. |
 | **Safe by design** | Never reads or prints credentials. Deleting an account unlinks shared folders first, so shared data is never touched. A damaged account list is backed up and recovered. |
@@ -94,12 +94,12 @@ later you can just ask Claude to add an account or fix baton.
 
 <p align="center"><img src="docs/manage.svg" alt="Manage accounts menu" width="520"></p>
 
-**Other tools (Codex, Copilot, Gemini):** when you add an account and more than one tool is installed, baton asks which tool it is
+**Other tools (Codex, Copilot, Gemini, OpenCode):** when you add an account and more than one tool is installed, baton asks which tool it is
 for. The first account of a tool uses that tool's existing login (`~/.codex`, `~/.copilot`); more accounts get their own
 folder. A chat can't move between different tools (each stores chats in its own format), so a switch to another tool
 offers **"Continue with handoff"**: baton writes `~/.baton/handoffs/<folder>.md` (title, recent requests and last reply of the
 previous chat, plus git status, diff size and recent commits) and starts the next tool with a prompt to read it.
-It works in both directions: from Claude it reads the exact chat you were in; from Codex, Copilot or Gemini it reads their
+It works in both directions: from Claude it reads the exact chat you were in; from Codex, Copilot, Gemini or OpenCode it reads their
 newest chat in the same folder from their own logs (including Codex's compressed `.jsonl.zst` files).
 Claude to Claude switches still continue the exact same chat.
 
@@ -216,7 +216,7 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 | `internal/tui` | Account, chat and manage menus |
 | `internal/claude` | Recent chats, usage snapshots and table, MCP sharing |
 | `internal/statusline` | Account tag, limit warning, usage snapshots, current chat ID |
-| `internal/agents` | Codex / Copilot / Gemini launch details, chat readers, handoff notes |
+| `internal/agents` | Codex / Copilot / Gemini / OpenCode launch details, chat readers, handoff notes |
 | `internal/fanout` | Fan-out: worktrees, workers, terminals, dashboard, merge |
 | `internal/shell` | `baton install` and `baton shell-init` (profile line, status line, slash commands) |
 | `commands/*.md` | `/usage-all` and `/fanout` (embedded in the binary) |
@@ -246,5 +246,5 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 - MCP servers are shared union-style: removing one with `claude mcp remove` in a single account brings it back at
   the next launch; use **M → Remove a shared MCP server** instead.
 - Fan-out workers in the background run with edits and shell commands allowed inside their worktree (Claude:
-  `acceptEdits` + Bash; Codex: `workspace-write` sandbox; Copilot: `--allow-all-tools`; Gemini: `--approval-mode=yolo`). Use visible terminals to approve each step.
+  `acceptEdits` + Bash; Codex: `workspace-write` sandbox; Copilot: `--allow-all-tools`; Gemini: `--approval-mode=yolo`; OpenCode: `run --auto`). Use visible terminals to approve each step.
 - Not on winget/scoop yet: both need a public repository.

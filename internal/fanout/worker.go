@@ -103,8 +103,12 @@ func WorkerCommand(p paths.Paths, r *Run, t Task, interactive, resume bool, sid 
 		}
 		name = ag.Cmd
 		var m []string
-		if model != "" {
+		if model != "" && ag.Model != nil {
 			m = ag.Model(model)
+		}
+		var private []string // a non-default account runs its own server (OpenCode)
+		if accounts.Norm(home) != accounts.Norm(filepath.Join(p.UserHome, ag.Home)) {
+			private = ag.Private
 		}
 		pr := prompt
 		if resume {
@@ -120,6 +124,22 @@ func WorkerCommand(p paths.Paths, r *Run, t Task, interactive, resume bool, sid 
 				args = append(append([]string{"exec", "resume", "--json", "-c", "sandbox_mode=workspace-write"}, m...), sid, resumePrompt)
 			default:
 				args = append(append([]string{"exec", "--json", "-s", "workspace-write"}, m...), pr)
+			}
+		} else if acc.Agent == "opencode" {
+			switch {
+			case interactive && resume && sid != "":
+				args = append([]string{"-s", sid}, private...)
+			case interactive:
+				args = append(append([]string{}, private...), "--prompt", pr)
+			default: // background: edits and commands allowed, only inside the worker's worktree
+				args = []string{"run", "--auto", "--format", "json"}
+				if model != "" {
+					args = append(args, "-m", model)
+				}
+				if resume && sid != "" {
+					args = append(args, "-s", sid)
+				}
+				args = append(append(args, private...), pr)
 			}
 		} else if acc.Agent == "gemini" {
 			auto := []string{"--approval-mode=yolo", "--output-format", "stream-json"} // only inside the worker's worktree

@@ -12,7 +12,7 @@ import (
 )
 
 // ToolHome: each other tool's own login folder under the home folder; its first account uses it.
-var ToolHome = map[string]string{"codex": ".codex", "copilot": ".copilot", "gemini": ".gemini"}
+var ToolHome = map[string]string{"codex": ".codex", "copilot": ".copilot", "gemini": ".gemini", "opencode": filepath.Join(".local", "share", "opencode")}
 
 var (
 	reUnsafe = regexp.MustCompile(`[^a-z0-9_-]`)
@@ -102,8 +102,11 @@ func Add(p paths.Paths, name, agent string) (Account, error) {
 		dir = base
 		for n := 2; ; n++ {
 			final := dir
-			if agent == "gemini" {
-				final = filepath.Join(dir, ".gemini") // GEMINI_CLI_HOME is the folder that holds .gemini
+			switch agent { // these tools' home variable names the folder that holds their data folder
+			case "gemini":
+				final = filepath.Join(dir, ".gemini")
+			case "opencode":
+				final = filepath.Join(dir, "opencode")
 			}
 			used := fsx.Exists(dir)
 			for _, a := range list {

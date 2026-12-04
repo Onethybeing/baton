@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/fsx"
 	"github.com/Onethybeing/baton/internal/paths"
 )
@@ -16,7 +17,8 @@ import (
 // Agent describes one tool's command line (flags read from each tool's --help).
 type Agent struct {
 	Cmd, HomeEnv, Home string
-	HomeIsParent       bool // HomeEnv names the folder that holds Home (Gemini), not Home itself
+	HomeIsParent       bool     // HomeEnv names the folder that holds Home (Gemini, OpenCode), not Home itself
+	Private            []string // added for accounts other than the tool's default one (OpenCode: own server)
 	New                func(prompt string) []string
 	Last, Pick         func() []string
 	Model, Effort      func(string) []string
@@ -49,6 +51,18 @@ var Table = map[string]Agent{
 		Pick:  func() []string { return nil }, // pick inside Gemini with /resume
 		Model: func(m string) []string { return []string{"-m", m} },
 	},
+	"opencode": { // flags from `opencode --help` (v2.4.4); XDG_DATA_HOME moves its data and logins
+		Cmd: "opencode", HomeEnv: "XDG_DATA_HOME", Home: filepath.Join(".local", "share", "opencode"), HomeIsParent: true,
+		Private: []string{"--standalone"}, // otherwise it joins the shared background server of the default data folder
+		New: func(p string) []string {
+			if p == "" {
+				return nil
+			}
+			return []string{"--prompt", p}
+		},
+		Last: func() []string { return []string{"-c"} },
+		Pick: func() []string { return nil }, // pick in OpenCode's own session list
+	},
 	"copilot": {
 		Cmd: "copilot", HomeEnv: "COPILOT_HOME", Home: ".copilot",
 		New: func(p string) []string {
@@ -65,7 +79,7 @@ var Table = map[string]Agent{
 }
 
 // Order is the order agents are offered in.
-var Order = []string{"claude", "codex", "copilot", "gemini"}
+var Order = []string{"claude", "codex", "copilot", "gemini", "opencode"}
 
 // DefaultHome is the agent's own config folder.
 func DefaultHome(agent, userHome string) string {
@@ -80,7 +94,7 @@ func DefaultHome(agent, userHome string) string {
 func Launch(agent, dir, model, effort, mode, prompt, userHome string) (string, [2]string, []string) {
 	a := Table[agent]
 	var args []string
-	if model != "" {
+	if model != "" && a.Model != nil {
 		args = append(args, a.Model(model)...)
 	}
 	if effort != "" && a.Effort != nil {
@@ -96,6 +110,9 @@ func Launch(agent, dir, model, effort, mode, prompt, userHome string) (string, [
 	}
 	if dir == "" {
 		dir = filepath.Join(userHome, a.Home)
+	}
+	if accounts.Norm(dir) != accounts.Norm(filepath.Join(userHome, a.Home)) {
+		args = append(args, a.Private...)
 	}
 	if a.HomeIsParent {
 		dir = filepath.Dir(dir)

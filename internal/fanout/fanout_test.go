@@ -36,8 +36,8 @@ func TestMain(m *testing.M) {
 
 const fakeJS = `const fs = require('fs'), [agent, ...args] = process.argv.slice(2);
 const task = (process.env.BATON_FANOUT || '/?').split('/')[1];
-const home = process.env.CLAUDE_CONFIG_DIR || process.env.CODEX_HOME || process.env.COPILOT_HOME || process.env.GEMINI_CLI_HOME || '(default)';
-fs.writeFileSync('.fanout/fake-args.txt', agent + ' home=' + home.split(/[\\/]/).pop() + ' cfg=' + (process.env.CLAUDE_CONFIG_DIR ? 'set' : 'unset') + ' args=' + args.join(' | ') + '\n');
+const home = process.env.CLAUDE_CONFIG_DIR || process.env.CODEX_HOME || process.env.COPILOT_HOME || process.env.GEMINI_CLI_HOME || process.env.XDG_DATA_HOME || '(default)';
+fs.appendFileSync('.fanout/fake-args.txt', agent + ' home=' + home.split(/[\\/]/).pop() + ' cfg=' + (process.env.CLAUDE_CONFIG_DIR ? 'set' : 'unset') + ' args=' + args.join(' | ') + '\n');
 console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Write', input: { file_path: agent + '-' + task + '.txt' } }] } }));
 const card = fs.readFileSync('.fanout/card.md', 'utf8');
 if (/FAIL/.test(card)) { console.log(JSON.stringify({ type: 'error', message: 'model not supported for this account' })); process.exit(1); }
@@ -69,10 +69,11 @@ func setup(t *testing.T, plan string, cards map[string]string) env {
 	t.Setenv("CODEX_HOME", "") // host values must not leak into the stand-in agents
 	t.Setenv("COPILOT_HOME", "")
 	t.Setenv("GEMINI_CLI_HOME", "")
+	t.Setenv("XDG_DATA_HOME", "")
 	bin := filepath.Join(uh, "fakebin")
 	os.MkdirAll(bin, 0o755)
 	os.WriteFile(filepath.Join(bin, "fake.js"), []byte(fakeJS), 0o644)
-	for _, a := range []string{"claude", "codex", "copilot", "gemini"} {
+	for _, a := range []string{"claude", "codex", "copilot", "gemini", "opencode"} {
 		if runtime.GOOS == "windows" {
 			os.WriteFile(filepath.Join(bin, a+".cmd"), []byte(fmt.Sprintf("@ECHO off\r\nSET dp0=%%~dp0\r\n\"%%_prog%%\"  \"%%dp0%%\\fake.js\" %s %%*\r\n", a)), 0o644)
 			// the shim passes the agent name as the first argument: rewrite to a per-agent script
@@ -89,6 +90,7 @@ func setup(t *testing.T, plan string, cards map[string]string) env {
 		{Name: "cx", Dir: filepath.Join(uh, ".codex"), Agent: "codex"},
 		{Name: "cp", Dir: filepath.Join(uh, ".copilot"), Agent: "copilot"},
 		{Name: "gm", Dir: filepath.Join(uh, ".gemini-gm", ".gemini"), Agent: "gemini"},
+		{Name: "oc", Dir: filepath.Join(uh, ".opencode-oc", "opencode"), Agent: "opencode"},
 	})
 	repo := filepath.Join(uh, "proj")
 	os.MkdirAll(repo, 0o755)
@@ -318,5 +320,17 @@ func TestGeminiWorker(t *testing.T) {
 	b, _ := os.ReadFile(filepath.Join(e.run.Worktree("1"), ".fanout", "fake-args.txt"))
 	if !strings.HasPrefix(string(b), "gemini home=.gemini-gm cfg=unset args=-m | flash | -p | Read .fanout/WORKER.md and follow it. | --approval-mode=yolo | --output-format | stream-json") {
 		t.Fatalf("gemini worker args: %s", b)
+	}
+}
+
+func TestOpenCodeWorker(t *testing.T) {
+	e := setup(t, `{"tasks":[{"id":1,"title":"O","owns":["o/**"],"account":"oc","model":"opencode/m1"}]}`, map[string]string{"1": "task"})
+	if err := Start(e.p, e.run, "bg", false, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	Wait(e.p, e.run, time.Minute, &bytes.Buffer{})
+	b, _ := os.ReadFile(filepath.Join(e.run.Worktree("1"), ".fanout", "fake-args.txt"))
+	if !strings.HasPrefix(string(b), "opencode home=.opencode-oc cfg=unset args=run | --auto | --format | json | -m | opencode/m1 | --standalone | Read .fanout/WORKER.md and follow it.") {
+		t.Fatalf("opencode worker args: %s", b)
 	}
 }

@@ -180,8 +180,11 @@ func (a *App) PickAgentChat(acc accounts.Account, handoffFrom string) (string, b
 		items, modes = append(items, "Continue with handoff from "+handoffFrom), append(modes, "handoff")
 	}
 	pick := "Pick from " + acc.Agent + "'s list"
-	if acc.Agent == "gemini" {
-		pick += " (then type /resume)" // Gemini has no command-line chat picker
+	switch acc.Agent { // no command-line chat picker: pick inside the tool
+	case "gemini":
+		pick += " (then type /resume)"
+	case "opencode":
+		pick += " (then pick in OpenCode's session list)"
 	}
 	items = append(items, "New chat", "Continue last "+acc.Agent+" chat", pick)
 	modes = append(modes, "new", "last", "pick")

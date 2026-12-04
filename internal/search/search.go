@@ -78,6 +78,8 @@ func Search(p paths.Paths, query string, limit int) []Hit {
 			add("copilot", a.Name, agents.CopilotChats(home, scanPerSource))
 		case "gemini":
 			add("gemini", a.Name, agents.GeminiChats(home, scanPerSource))
+		case "opencode": // OpenCode lists one folder at a time: the current one
+			add("opencode", a.Name, agents.OpenCodeChats(home, scanPerSource))
 		}
 	}
 	sort.SliceStable(hits, func(i, j int) bool { return hits[i].MTime > hits[j].MTime })
@@ -97,6 +99,8 @@ func (h Hit) Resume() string {
 		return fmt.Sprintf("cd %s; baton   (pick %s, then Pick from copilot's list: %s)", folder, h.Account, h.ID)
 	case "gemini":
 		return fmt.Sprintf("cd <project folder>; baton   (pick %s, then type /resume and choose %s)", h.Account, h.ID)
+	case "opencode":
+		return fmt.Sprintf("cd %s; baton   (pick %s, then pick %s in OpenCode's session list)", folder, h.Account, h.ID)
 	}
 	return fmt.Sprintf("cd %s; baton --resume %s", folder, h.ID)
 }

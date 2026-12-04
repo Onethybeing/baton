@@ -34,7 +34,7 @@ func ago(ms int64) string {
 func cmdFind(args []string, out, errOut io.Writer) int {
 	q := strings.TrimSpace(strings.Join(args, " "))
 	if q == "" {
-		fmt.Fprintln(errOut, "usage: baton find <text>   (searches chat titles and your requests in Claude, Codex, Copilot and Gemini)")
+		fmt.Fprintln(errOut, "usage: baton find <text>   (searches chat titles and your requests in Claude, Codex, Copilot, Gemini and OpenCode)")
 		return 2
 	}
 	p := paths.FromEnv()
@@ -128,6 +128,11 @@ func openHit(p paths.Paths, h search.Hit, out, errOut io.Writer) int {
 			resume = []string{"--resume=" + h.ID}
 		case "gemini":
 			resume = []string{"-r", h.ID}
+		case "opencode":
+			resume = []string{"-s", h.ID}
+		}
+		if accounts.Norm(home) != accounts.Norm(agents.DefaultHome(a.Agent, p.UserHome)) {
+			resume = append(resume, t.Private...) // e.g. OpenCode's own server for a second account
 		}
 		cmd, err := agents.Command(t.Cmd, resume)
 		if err != nil {

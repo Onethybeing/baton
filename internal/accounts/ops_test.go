@@ -176,3 +176,15 @@ func TestAddGeminiAfterRenameGetsItsOwnFolder(t *testing.T) {
 		t.Fatalf("got %s", w2.Dir)
 	}
 }
+
+func TestAddOpenCodeAccounts(t *testing.T) {
+	p := testPaths(t)
+	a, _ := Add(p, "oc", "opencode")
+	if a.Dir != filepath.Join(p.UserHome, ".local", "share", "opencode") {
+		t.Fatalf("first: %s", a.Dir)
+	}
+	b, _ := Add(p, "oc2", "opencode")
+	if b.Dir != filepath.Join(p.UserHome, ".opencode-oc2", "opencode") {
+		t.Fatalf("second: %s (XDG_DATA_HOME holds the opencode folder)", b.Dir)
+	}
+}

@@ -165,3 +165,16 @@ func TestSnapshotFractionalResetsAt(t *testing.T) {
 		t.Fatalf("snapshot with a fractional resets_at not read: %+v %v", s, ok)
 	}
 }
+
+func TestMCPSkipsSeparateAccounts(t *testing.T) {
+	p, mainF, workF := mcpSetup(t)
+	accounts.SetSeparate(p, "work", true)
+	put(t, mainF, `{"mcpServers": {"git": {"command": "git-mcp"}}}`, time.Now().Add(-time.Hour))
+	put(t, workF, `{"mcpServers": {"web": {"url": "https://x"}}}`, time.Now())
+	if updated, errs := SyncMCP(p); len(updated)+len(errs) != 0 {
+		t.Fatalf("a separate account must not share MCP servers: %v %v", updated, errs)
+	}
+	if m, _ := os.ReadFile(mainF); strings.Contains(string(m), "web") {
+		t.Fatal("work's server leaked into main")
+	}
+}

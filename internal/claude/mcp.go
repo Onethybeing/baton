@@ -46,7 +46,7 @@ func loadMCP(p paths.Paths) []mcpAccount {
 	list, _ := accounts.Load(p)
 	var out []mcpAccount
 	for _, a := range list {
-		if a.Agent != "claude" {
+		if a.Agent != "claude" || a.Separate {
 			continue
 		}
 		f := claudeJSON(p, a)

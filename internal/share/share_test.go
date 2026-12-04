@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
@@ -125,5 +126,34 @@ func TestPathsWithApostropheAndUnicode(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(p.ClaudeMain, "agents", "a.md")); err != nil {
 		t.Fatal("target touched")
+	}
+}
+
+func TestSeparateAccountSharesNothing(t *testing.T) {
+	p, dir := setup(t, t.TempDir())
+	accounts.Save(p, []accounts.Account{{Name: "main", Agent: "claude"}, {Name: "work", Dir: dir, Agent: "claude"}})
+	if _, err := Sync(p, dir); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(p.ClaudeMain, "projects", "keep.jsonl"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(p.ClaudeMain, "settings.json"), []byte(`{"a":1}`), 0o644)
+	accounts.SetSeparate(p, "work", true)
+	if err := Unlink(p, dir); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range Dirs {
+		if IsLink(filepath.Join(dir, d)) {
+			t.Fatalf("%s still linked", d)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(p.ClaudeMain, "projects", "keep.jsonl")); err != nil {
+		t.Fatal("unlinking deleted shared data")
+	}
+	Sync(p, dir) // a separate account is left alone
+	if IsLink(filepath.Join(dir, "projects")) {
+		t.Fatal("linked again")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "settings.json")); err == nil {
+		t.Fatal("settings were copied into a separate account")
 	}
 }

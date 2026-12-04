@@ -152,7 +152,7 @@ func (r Real) UsedChat(runID string, startedMs int64, chosenID string) (string, 
 
 // Handoff writes the notes for the next tool and returns its prompt.
 func (r Real) Handoff(prev accounts.Account, usedID string) string {
-	prompt, err := agents.Handoff(r.P, r.Cwd, prev.Agent, prev.Name, usedID, prev.Dir)
+	prompt, err := agents.Handoff(accounts.ChatPaths(r.P, prev), r.Cwd, prev.Agent, prev.Name, usedID, prev.Dir)
 	if err != nil {
 		fmt.Fprintf(r.Out, "%s  Could not write the handoff notes: %v%s\n", red, err, reset)
 	}

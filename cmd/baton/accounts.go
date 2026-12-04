@@ -12,12 +12,13 @@ import (
 	"github.com/Onethybeing/baton/internal/share"
 )
 
-const accountsUsage = `usage: baton accounts list
-       baton accounts add <name> [claude|codex|copilot]
+const accountsUsage = `usage: baton accounts list [--json]
+       baton accounts add <name> [claude|codex|copilot|gemini]
        baton accounts rename <old> <new>
        baton accounts remove <name> --yes        (logs it out on this PC; a tool's own folder is kept)
        baton accounts bind <name> <folder> | unbind <folder>
-       baton accounts defaults <name> <model|=|-> <effort|=|->     (= keeps, - clears)`
+       baton accounts defaults <name> <model|=|-> <effort|=|->     (= keeps, - clears)
+       baton accounts separate <name> on|off     (on: shares no chats, skills, settings or MCP servers)`
 
 // baton accounts ...: the account list for scripts and agents (the menus do the same things).
 // list: one line per account, fields split by \x1f: name dir model effort email folders('|') agent.
@@ -47,7 +48,7 @@ func cmdAccounts(args []string, out, errOut io.Writer) int {
 					folders = []string{}
 				}
 				rows = append(rows, map[string]any{"name": a.Name, "dir": a.Dir, "model": a.Model, "effort": a.Effort,
-					"email": accounts.Email(p, a), "folders": folders, "agent": a.Agent})
+					"email": accounts.Email(p, a), "folders": folders, "agent": a.Agent, "separate": a.Separate})
 			}
 			return printJSON(out, rows)
 		}
@@ -99,6 +100,29 @@ func cmdAccounts(args []string, out, errOut io.Writer) int {
 		if err := accounts.Bind(p, arg(1), arg(2)); err != nil {
 			return fail(err)
 		}
+		return 0
+	case "separate":
+		on := arg(2) == "on"
+		if !on && arg(2) != "off" {
+			fmt.Fprintln(errOut, accountsUsage)
+			return 2
+		}
+		if err := accounts.SetSeparate(p, arg(1), on); err != nil {
+			return fail(err)
+		}
+		if !on {
+			fmt.Fprintf(out, "%s shares again from its next start (folders that now have their own files stay as they are).\n", arg(1))
+			return 0
+		}
+		list, _ := accounts.Load(p)
+		for _, a := range list {
+			if a.Name == arg(1) {
+				if err := share.Unlink(p, a.Dir); err != nil {
+					return fail(err)
+				}
+			}
+		}
+		fmt.Fprintf(out, "%s is now separate: it keeps its own chats, skills, settings and MCP servers.\nChats made before stay in the shared history of the other accounts.\n", arg(1))
 		return 0
 	case "unbind":
 		removed, err := accounts.Unbind(p, arg(1))

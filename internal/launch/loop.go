@@ -87,7 +87,8 @@ func Loop(ui UI, r Runner, userArgs []string, last string) {
 		if acc, ok = ui.PickNext(prev); !ok {
 			return
 		}
-		if prev.Agent == "claude" && acc.Agent == "claude" {
+		shared := prev.Name == acc.Name || !prev.Separate && !acc.Separate // a separate account keeps its chats to itself
+		if prev.Agent == "claude" && acc.Agent == "claude" && shared {
 			if chat, ok = ui.PickChat(usedID, guess, ""); !ok { // same chat continues by its id
 				return
 			}

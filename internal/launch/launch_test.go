@@ -178,3 +178,16 @@ func TestNewChatChoice(t *testing.T) {
 		t.Fatalf("%+v", p)
 	}
 }
+
+func TestLoopSeparateAccountGetsHandoff(t *testing.T) {
+	sep := work
+	sep.Separate = true // its chats are not shared, so the same chat cannot continue there
+	ui := &fakeUI{accounts: []accounts.Account{main_, sep},
+		chats: []ChatChoice{{Args: []string{"--session-id", "N1"}, ID: "N1", Mode: "new"}, {Mode: "handoff"}},
+		pass:  []bool{true, false}}
+	r := &fakeRunner{used: []string{"S1"}}
+	Loop(ui, r, nil, "main")
+	if !strings.Contains(j(r.log), "handoff:main:S1") || ui.log[3] != "chat::claude (main)" {
+		t.Fatalf("runs %q ui %q", r.log, ui.log)
+	}
+}

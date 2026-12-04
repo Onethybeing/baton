@@ -26,6 +26,7 @@ Keep your work and personal Claude accounts on one computer, pick an account and
 | **Pass the baton, keep the chat** | `/exit`, press **S**, pick another account, then "Continue this chat". Resumed by exact session ID, so it never grabs another terminal's chat. Your flags (`--model` ...) are kept. |
 | **Shared context** | All accounts share chat history, memory, skills, plugins, commands and agents. Only the login differs. Settings and `CLAUDE.md` sync (newest copy wins). |
 | **Shared MCP servers** | User-level MCP servers are copied to every account at launch. Remove one everywhere from the manage menu. |
+| **Separate accounts** | `baton accounts separate <name> on` keeps an account apart (e.g. a work org): its own chats, skills, settings and MCP servers. Switching to or from it hands over with a notes file instead of resuming the same chat. |
 | **Folder rules** | Bind a folder to an account; in that folder (and below) baton preselects it and marks it `<- this folder`. |
 | **Per-account defaults** | Default `--model` and `--effort` per account. Flags you type still win. |
 | **Limit warning** | At 90% usage the status bar suggests the account with the most room left. |

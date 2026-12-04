@@ -396,3 +396,27 @@ func TestJSONErrors(t *testing.T) {
 		t.Fatalf("broken accounts.json must fail, got %q", out.String())
 	}
 }
+
+func TestAccountsSeparateCommand(t *testing.T) {
+	uh := sandbox(t)
+	var out, errOut bytes.Buffer
+	run([]string{"accounts", "add", "work"}, &out, &errOut)
+	out.Reset()
+	if code := run([]string{"accounts", "separate", "work", "on"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "separate") {
+		t.Fatalf("on: code %d out %q err %q", code, out.String(), errOut.String())
+	}
+	if _, err := os.Lstat(filepath.Join(uh, ".claude-work", "projects")); err == nil {
+		t.Fatal("shared chat folder still linked")
+	}
+	out.Reset()
+	run([]string{"accounts", "list", "--json"}, &out, &errOut)
+	if !strings.Contains(out.String(), `"separate": true`) {
+		t.Fatalf("list --json: %s", out.String())
+	}
+	if code := run([]string{"accounts", "separate", "main", "on"}, &out, &errOut); code == 0 {
+		t.Fatal("main cannot be separate")
+	}
+	if code := run([]string{"accounts", "separate", "work", "maybe"}, &out, &errOut); code != 2 {
+		t.Fatalf("bad value: code %d", code)
+	}
+}

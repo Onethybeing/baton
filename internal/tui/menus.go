@@ -30,6 +30,7 @@ type App struct {
 	Cwd       string
 	Installed func() []string // agents on PATH, "claude" first
 	Now       func() time.Time
+	cur       accounts.Account // last account picked
 }
 
 var _ launch.UI = (*App)(nil)
@@ -76,7 +77,16 @@ func (a *App) load() []accounts.Account {
 
 // PickAccount: the account menu ("+ add account", M = manage). useFolderRule: a folder rule for the
 // current folder beats preselect (the account used last).
+// PickAccount: the account menu; the chosen account decides which chats PickChat lists.
 func (a *App) PickAccount(title, preselect string, useFolderRule bool) (accounts.Account, bool) {
+	acc, ok := a.pickAccount(title, preselect, useFolderRule)
+	if ok {
+		a.cur = acc
+	}
+	return acc, ok
+}
+
+func (a *App) pickAccount(title, preselect string, useFolderRule bool) (accounts.Account, bool) {
 	for {
 		list := a.load()
 		rule := ""
@@ -126,7 +136,7 @@ func (a *App) PickNext(cur accounts.Account) (accounts.Account, bool) {
 // PickChat: the Claude chat menu. continueID (the chat just used) is offered first after a switch;
 // guess: that id was worked out from file times; handoffFrom: offer a handoff from another tool.
 func (a *App) PickChat(continueID string, guess bool, handoffFrom string) (launch.ChatChoice, bool) {
-	chats := claude.RecentChats(a.P, a.Cwd, 7, 0)
+	chats := claude.RecentChats(accounts.ChatPaths(a.P, a.cur), a.Cwd, 7, 0)
 	type act struct{ mode, id string }
 	var items []string
 	var acts []act

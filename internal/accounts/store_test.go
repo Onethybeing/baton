@@ -151,3 +151,41 @@ func TestRawReadsWithoutWriting(t *testing.T) {
 		t.Fatal("missing file should give nil")
 	}
 }
+
+func TestSeparateFlag(t *testing.T) {
+	p := testPaths(t)
+	Save(p, []Account{{Name: "main", Agent: "claude"}, {Name: "work", Dir: filepath.Join(p.UserHome, ".claude-work"), Agent: "claude"}, {Name: "cx", Dir: "X", Agent: "codex"}})
+	raw, _ := os.ReadFile(filepath.Join(p.BatonHome, "accounts.json"))
+	if strings.Contains(string(raw), "separate") {
+		t.Fatal("the file format must not change for accounts that are not separate")
+	}
+	if err := SetSeparate(p, "work", true); err != nil {
+		t.Fatal(err)
+	}
+	list, _ := Load(p)
+	if !list[1].Separate || list[0].Separate {
+		t.Fatalf("got %+v", list)
+	}
+	if err := SetSeparate(p, "main", true); err == nil {
+		t.Fatal("the main account holds the shared files; it cannot be separate")
+	}
+	if err := SetSeparate(p, "cx", true); err == nil {
+		t.Fatal("only Claude accounts share files")
+	}
+	SetSeparate(p, "work", false)
+	if list, _ := Load(p); list[1].Separate {
+		t.Fatal("not turned off")
+	}
+}
+
+func TestChatPaths(t *testing.T) {
+	p := testPaths(t)
+	w := Account{Name: "w", Dir: "/x/.claude-w", Agent: "claude"}
+	if ChatPaths(p, w).ClaudeMain != p.ClaudeMain {
+		t.Fatal("a sharing account reads the shared chats")
+	}
+	w.Separate = true
+	if ChatPaths(p, w).ClaudeMain != w.Dir {
+		t.Fatal("a separate account reads its own chats")
+	}
+}

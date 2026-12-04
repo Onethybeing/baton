@@ -25,6 +25,9 @@ type Account struct {
 	Effort  string
 	Folders []string
 	Agent   string
+	// Separate: shares nothing with the other accounts (chat history, skills, settings, MCP servers),
+	// for work and personal accounts that must stay apart. Saved only when true.
+	Separate bool
 }
 
 func file(p paths.Paths) string { return filepath.Join(p.BatonHome, "accounts.json") }
@@ -134,6 +137,7 @@ func flatten(items []any) []Account {
 			if a.Agent == "" {
 				a.Agent = "claude"
 			}
+			a.Separate, _ = v["separate"].(bool)
 			if fs, ok := v["folders"].([]any); ok {
 				for _, f := range fs {
 					if s := str(f); s != "" {
@@ -181,8 +185,12 @@ func Save(p paths.Paths, list []Account) error {
 		if agent == "" {
 			agent = "claude"
 		}
-		fmt.Fprintf(&b, `  {"name": %s, "dir": %s, "model": %s, "effort": %s, "folders": [%s], "agent": %s}`,
-			jsonString(a.Name), jsonString(a.Dir), jsonString(a.Model), jsonString(a.Effort), strings.Join(folders, ", "), jsonString(agent))
+		sep := ""
+		if a.Separate {
+			sep = `, "separate": true`
+		}
+		fmt.Fprintf(&b, `  {"name": %s, "dir": %s, "model": %s, "effort": %s, "folders": [%s], "agent": %s%s}`,
+			jsonString(a.Name), jsonString(a.Dir), jsonString(a.Model), jsonString(a.Effort), strings.Join(folders, ", "), jsonString(agent), sep)
 		if i < len(list)-1 {
 			b.WriteString(",")
 		}

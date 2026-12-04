@@ -22,7 +22,7 @@ var (
 // Sync links dir's shared folders to the main account and syncs the shared files.
 // A folder that already has its own files is left alone; the returned notes say so.
 func Sync(p paths.Paths, dir string) ([]string, error) {
-	if dir == "" || accounts.Norm(dir) == accounts.Norm(p.ClaudeMain) {
+	if dir == "" || accounts.Norm(dir) == accounts.Norm(p.ClaudeMain) || separate(p, dir) {
 		return nil, nil
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -71,6 +71,32 @@ func Sync(p paths.Paths, dir string) ([]string, error) {
 		}
 	}
 	return notes, nil
+}
+
+func separate(p paths.Paths, dir string) bool {
+	list, _ := accounts.Load(p)
+	for _, a := range list {
+		if a.Separate && accounts.Norm(a.Dir) == accounts.Norm(dir) {
+			return true
+		}
+	}
+	return false
+}
+
+// Unlink removes the account's links to the shared folders (only the links: the shared files stay
+// in the main account). Used when an account becomes separate.
+func Unlink(p paths.Paths, dir string) error {
+	if dir == "" || accounts.Norm(dir) == accounts.Norm(p.ClaudeMain) {
+		return fmt.Errorf("refusing to unlink the main account")
+	}
+	for _, name := range Dirs {
+		if f := filepath.Join(dir, name); IsLink(f) {
+			if err := os.Remove(f); err != nil {
+				return fmt.Errorf("could not unlink %s: %w", f, err)
+			}
+		}
+	}
+	return nil
 }
 
 func empty(dir string) bool {

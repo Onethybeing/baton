@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -323,5 +324,59 @@ func TestDoctorFixRepairsWarnings(t *testing.T) {
 	run([]string{"doctor", "--fix"}, &out, &errOut)
 	if b, _ := os.ReadFile(skill); string(b) == "old skill" {
 		t.Fatalf("--fix left the outdated skill: %q", out.String())
+	}
+}
+
+func TestJSONOutputs(t *testing.T) {
+	uh := sandbox(t)
+	os.MkdirAll(uh+"/.baton/usage", 0o755)
+	proj := filepath.Join(uh, "proj")
+	os.MkdirAll(proj, 0o755)
+	list, _ := json.Marshal([]map[string]any{{"name": "main", "dir": "", "agent": "claude", "folders": []string{proj}}, {"name": "cx", "dir": "X", "model": "o3", "agent": "codex"}})
+	os.WriteFile(uh+"/.baton/accounts.json", list, 0o644)
+	os.WriteFile(uh+"/.baton/usage/main.json", []byte(`{"five_hour":{"used_percentage":42,"resets_at":1900000000.5},"updatedAt":1800000000000}`), 0o644)
+	d := uh + "/.baton/fanout/261203-1200-demo"
+	os.MkdirAll(d, 0o755)
+	os.WriteFile(d+"/run.json", []byte(`{"goal":"demo goal","repo":".","base":"x"}`), 0o644)
+	os.WriteFile(d+"/plan.json", []byte(`{"tasks":[{"id":1,"title":"A"},{"id":2,"title":"B"}]}`), 0o644)
+
+	get := func(args ...string) any {
+		var out, errOut bytes.Buffer
+		if code := run(args, &out, &errOut); code != 0 {
+			t.Fatalf("%v: code %d err %q", args, code, errOut.String())
+		}
+		var v any
+		if err := json.Unmarshal(out.Bytes(), &v); err != nil {
+			t.Fatalf("%v: not JSON: %q", args, out.String())
+		}
+		return v
+	}
+	acc := get("accounts", "list", "--json").([]any)
+	if len(acc) != 2 || acc[0].(map[string]any)["name"] != "main" || acc[1].(map[string]any)["model"] != "o3" || len(acc[0].(map[string]any)["folders"].([]any)) != 1 {
+		t.Fatalf("accounts: %v", acc)
+	}
+	use := get("usage", "--json").([]any)
+	u := use[0].(map[string]any)
+	if len(use) != 1 || u["name"] != "main" || u["current"] != true || u["five_hour"].(map[string]any)["used_percentage"] != 42.0 || u["seven_day"] != nil || u["updated_at"] != 1800000000000.0 {
+		t.Fatalf("usage: %v", use)
+	}
+	runs := get("fan", "list", "--json").([]any)
+	r := runs[0].(map[string]any)
+	if len(runs) != 1 || r["id"] != "261203-1200-demo" || r["goal"] != "demo goal" || r["done"] != 0.0 || r["total"] != 2.0 {
+		t.Fatalf("fan list: %v", runs)
+	}
+	sandbox(t) // no accounts, no runs: still valid JSON
+	if v := get("fan", "list", "--json"); len(v.([]any)) != 0 {
+		t.Fatalf("empty fan list: %v", v)
+	}
+}
+
+func TestCompletionCommand(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := run([]string{"completion", "bash"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "complete -F _baton baton") {
+		t.Fatalf("code %d out %q", code, out.String())
+	}
+	if code := run([]string{"completion"}, &out, &errOut); code != 2 {
+		t.Fatalf("no shell: code %d", code)
 	}
 }

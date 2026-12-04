@@ -17,6 +17,9 @@ import (
 // baton usage: usage of every Claude account (the /usage-all command).
 // baton usage --history: daily peaks of the last 7 days per account.
 func cmdUsage(args []string, out io.Writer) int {
+	if len(args) > 0 && args[0] == "--json" {
+		return printJSON(out, claude.UsageList(paths.FromEnv(), os.Getenv("CLAUDE_CONFIG_DIR")))
+	}
 	if len(args) > 0 && args[0] == "--history" {
 		fmt.Fprint(out, claude.HistoryTable(paths.FromEnv(), time.Now()))
 		return 0

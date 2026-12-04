@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"golang.org/x/term"
+
+	"github.com/Onethybeing/baton/internal/nocolor"
 )
 
 const delay = 300 * time.Millisecond
@@ -19,7 +21,7 @@ var frames = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "�
 
 // Start shows msg with an animation on stderr until the returned stop is called (safe to call twice).
 func Start(msg string) func() {
-	return start(os.Stderr, msg, term.IsTerminal(int(os.Stderr.Fd())) && os.Getenv("BATON_NO_SPINNER") == "")
+	return start(nocolor.Writer(os.Stderr), msg, term.IsTerminal(int(os.Stderr.Fd())) && os.Getenv("BATON_NO_SPINNER") == "")
 }
 
 func start(w io.Writer, msg string, enabled bool) func() {

@@ -61,6 +61,29 @@ func ago(ms int64) string {
 	return fmt.Sprintf("%dd ago", h/24)
 }
 
+// UsageRow is one Claude account in `baton usage --json` (the raw snapshot numbers).
+type UsageRow struct {
+	Name      string  `json:"name"`
+	Current   bool    `json:"current"`
+	FiveHour  *Window `json:"five_hour"`
+	SevenDay  *Window `json:"seven_day"`
+	UpdatedAt int64   `json:"updated_at"` // unix ms; 0 = no data yet
+}
+
+// UsageList: the data behind UsageTable.
+func UsageList(p paths.Paths, currentDir string) []UsageRow {
+	list, _ := accounts.Load(p)
+	rows := []UsageRow{}
+	for _, a := range list {
+		if a.Agent != "claude" {
+			continue
+		}
+		s, _ := ReadSnapshot(p, a.Name)
+		rows = append(rows, UsageRow{a.Name, normDir(a.Dir) == normDir(currentDir), s.FiveHour, s.SevenDay, s.UpdatedAt})
+	}
+	return rows
+}
+
 // Until formats the time left until a reset (unix seconds).
 func Until(sec float64, now time.Time) string {
 	m := jsRound((sec*1000 - float64(now.UnixMilli())) / 60000)

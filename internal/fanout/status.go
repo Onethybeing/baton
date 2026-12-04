@@ -208,11 +208,18 @@ func Wait(p paths.Paths, r *Run, timeout time.Duration, w io.Writer) {
 }
 
 // List prints the runs, newest first.
-func List(p paths.Paths, w io.Writer) {
+// RunInfo is one run in `baton fan list --json`.
+type RunInfo struct {
+	ID    string `json:"id"`
+	Goal  string `json:"goal"`
+	Done  int    `json:"done"`
+	Total int    `json:"total"`
+}
+
+// Runs: all fan-out runs, newest first.
+func Runs(p paths.Paths) []RunInfo {
+	out := []RunInfo{}
 	runs := listRuns(p)
-	if len(runs) == 0 {
-		fmt.Fprintln(w, "No fan-out runs yet.")
-	}
 	for i := len(runs) - 1; i >= 0; i-- {
 		r, err := LoadRun(runsDir(p) + string(os.PathSeparator) + runs[i])
 		if err != nil {
@@ -224,6 +231,17 @@ func List(p paths.Paths, w io.Writer) {
 				done++
 			}
 		}
-		fmt.Fprintf(w, "%s %s %s\n", pad(runs[i], 40), pad(fmt.Sprintf("%d/%d done", done, len(r.Tasks)), 10), short(r.Goal, 50))
+		out = append(out, RunInfo{runs[i], r.Goal, done, len(r.Tasks)})
+	}
+	return out
+}
+
+func List(p paths.Paths, w io.Writer) {
+	runs := Runs(p)
+	if len(runs) == 0 {
+		fmt.Fprintln(w, "No fan-out runs yet.")
+	}
+	for _, r := range runs {
+		fmt.Fprintf(w, "%s %s %s\n", pad(r.ID, 40), pad(fmt.Sprintf("%d/%d done", r.Done, r.Total), 10), short(r.Goal, 50))
 	}
 }

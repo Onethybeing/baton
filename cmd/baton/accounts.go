@@ -39,6 +39,18 @@ func cmdAccounts(args []string, out, errOut io.Writer) int {
 		if err != nil {
 			return fail(err)
 		}
+		if arg(1) == "--json" {
+			rows := []map[string]any{}
+			for _, a := range list {
+				folders := a.Folders
+				if folders == nil {
+					folders = []string{}
+				}
+				rows = append(rows, map[string]any{"name": a.Name, "dir": a.Dir, "model": a.Model, "effort": a.Effort,
+					"email": accounts.Email(p, a), "folders": folders, "agent": a.Agent})
+			}
+			return printJSON(out, rows)
+		}
 		for _, a := range list {
 			fmt.Fprintln(out, strings.Join([]string{a.Name, a.Dir, a.Model, a.Effort, accounts.Email(p, a), strings.Join(a.Folders, "|"), a.Agent}, "\x1f"))
 		}

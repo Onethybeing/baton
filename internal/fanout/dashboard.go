@@ -10,6 +10,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"golang.org/x/term"
 
+	"github.com/Onethybeing/baton/internal/nocolor"
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
@@ -181,7 +182,7 @@ func Watch(p paths.Paths, r *Run, out io.Writer) error {
 	}
 	m := newDash(p, r)
 	m.refresh()
-	final, err := tea.NewProgram(m, tea.WithAltScreen()).Run()
+	final, err := tea.NewProgram(m, tea.WithAltScreen(), tea.WithOutput(nocolor.Writer(os.Stdout))).Run()
 	if err != nil {
 		return err
 	}

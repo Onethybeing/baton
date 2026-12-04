@@ -154,6 +154,9 @@ func cmdFan(args []string, out, errOut io.Writer) int {
 		}
 		return 1
 	case "list":
+		if arg(0) == "--json" {
+			return printJSON(out, fanout.Runs(p))
+		}
 		fanout.List(p, out)
 		return 0
 	case "run": // internal: the worker wrapper

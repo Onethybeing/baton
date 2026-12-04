@@ -85,6 +85,9 @@ later you can just ask Claude to add an account or fix baton.
 | `baton memory` / `memory sync --write` | Keep CLAUDE.md, AGENTS.md, GEMINI.md and Copilot's instructions in step (dry run without `--write`) |
 | `baton find <text>` | Search chats of every tool, folder and account (titles and your requests); pick one to reopen it |
 | `baton usage --history` | Daily usage peaks of the last 7 days per account (`/usage-all` also names the account with the most room) |
+| `--json` on `baton accounts list`, `baton usage`, `baton fan list` | Machine-readable output for scripts |
+| `baton completion powershell\|bash\|zsh` | Tab completion (already loaded by the profile line from `baton install`) |
+| `NO_COLOR=1` | Turns off colors everywhere (bold and the selected row stay) |
 | `baton notify on` / `off` / `test` | Desktop notification when a fan-out worker finishes or fails (off by default) |
 | `baton doctor` | Checks the install, logins and links; `--fix` repairs what `baton install` can |
 

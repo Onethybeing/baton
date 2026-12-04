@@ -11,6 +11,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/Onethybeing/baton/internal/nocolor"
 )
 
 // Term is everything the menus need from the terminal.
@@ -186,7 +188,7 @@ type TeaTerm struct {
 }
 
 // NewTeaTerm uses the process's stdin/stdout.
-func NewTeaTerm() *TeaTerm { return &TeaTerm{In: os.Stdin, Out: os.Stdout} }
+func NewTeaTerm() *TeaTerm { return &TeaTerm{In: os.Stdin, Out: nocolor.Writer(os.Stdout)} }
 
 func (t *TeaTerm) run(m tea.Model) tea.Model {
 	final, err := tea.NewProgram(m, tea.WithInput(t.In), tea.WithOutput(t.Out)).Run()

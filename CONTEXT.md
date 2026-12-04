@@ -37,9 +37,10 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `internal/memory` | `baton memory`: status of CLAUDE.md / AGENTS.md / GEMINI.md / .github/copilot-instructions.md at the repo root; `sync` copies the newest (or `--from`) to the others, dry run unless `--write` |
 | `internal/search` | `baton find`: matches titles and requests across `agents.ClaudeChats` / `CodexChats` / `CopilotChats` (up to 400 newest chats per source), newest first |
 | `internal/spin` | Loading animation on stderr for slow steps (find, handoff export/import, fan collect, preparing an account): only on a terminal, only after 300 ms, line cleared after; `BATON_NO_SPINNER` turns it off |
+| `internal/nocolor` | `NO_COLOR`: wraps stdout/stderr (main, menus, dashboard, spinner) and drops only colour SGR codes; keeps bold/dim/reverse and the terminal handle (Bubble Tea needs it for the window size) |
 | `internal/notify` | Desktop notifications (off by default, `~/.baton/notify.on`): Windows toast via PowerShell 5.1 WinRT, macOS osascript, Linux notify-send; text only via env/args; `BATON_NOTIFY_LOG` for tests |
 | `internal/doctor` | `baton doctor [--fix]`: profile line, status line, slash commands, skill, PATH, tools, accounts (login file exists, links) |
-| `internal/shell` | `baton install` (profile line, status line, slash commands) and `baton shell-init` (PATH, `cc`, `claude-<name>`) |
+| `internal/shell` | `baton install` (profile line, status line, slash commands) and `baton shell-init` (PATH, `cc`, `claude-<name>`) | Also `Completion(shell)`: tab completion from one word table (`completionTree`); shell-init appends it, `baton completion <shell>` prints it.
 | `assets.go`, `commands/*.md` | `/usage-all` and `/fanout`, embedded in the binary |
 | `skills/baton-setup/SKILL.md` | Agent skill (Claude Code skill format, readable by any agent): check, install, verify, accounts, troubleshooting, uninstall; embedded and written to `~/.claude/skills/baton-setup/` by `baton install` |
 | `install.ps1`, `install.sh` | Download the release binary, check SHA-256, run `baton install` (`BATON_RELEASE_URL` overrides the URL for tests) |

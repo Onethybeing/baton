@@ -26,6 +26,7 @@ func TestShellInitPowerShellGolden(t *testing.T) {
 		`function global:claude-main { $old = $env:CLAUDE_CONFIG_DIR; try { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue; claude @args } finally { if ($old) { $env:CLAUDE_CONFIG_DIR = $old } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue } } }`,
 		`function global:claude-o-b { $old = $env:CLAUDE_CONFIG_DIR; try { $env:CLAUDE_CONFIG_DIR = 'C:\U\O''B\.claude-o-b'; claude @args } finally { if ($old) { $env:CLAUDE_CONFIG_DIR = $old } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue } } }`,
 		""}, "\n")
+	want += mustCompletion(t, "powershell") // the completion itself is checked in completion_test.go
 	if got != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
 	}

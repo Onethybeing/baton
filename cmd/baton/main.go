@@ -3,17 +3,32 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/Onethybeing/baton/internal/nocolor"
+	"github.com/Onethybeing/baton/internal/shell"
 )
 
 var version = "dev" // set by the release build (-ldflags "-X main.version=...")
 
-func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+func main() { os.Exit(run(os.Args[1:], nocolor.Writer(os.Stdout), nocolor.Writer(os.Stderr))) }
 
 const usage = `usage: baton [claude flags]            pick an account and a chat, then start (needs a terminal)
-       baton find | memory | doctor | notify | fan | install | shell-init | usage | statusline | sessions | handoff | agents | accounts | mcp | version`
+       baton find | memory | doctor | notify | fan | install | shell-init | completion | usage | statusline | sessions | handoff | agents | accounts | mcp | version`
+
+// printJSON writes v as indented JSON (the --json options).
+func printJSON(out io.Writer, v any) int {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		fmt.Fprintln(out, err)
+		return 1
+	}
+	fmt.Fprintln(out, string(b))
+	return 0
+}
 
 func run(args []string, out, errOut io.Writer) int { return runWithStdin(args, os.Stdin, out, errOut) }
 
@@ -38,6 +53,18 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 		return cmdHandoff(args[1:], out, errOut)
 	case "agents":
 		return cmdAgents(args[1:], out, errOut)
+	case "completion": // baton completion powershell|bash|zsh (shell-init already loads it)
+		sh := ""
+		if len(args) > 1 {
+			sh = args[1]
+		}
+		c, ok := shell.Completion(sh)
+		if !ok {
+			fmt.Fprintln(errOut, "usage: baton completion powershell|bash|zsh")
+			return 2
+		}
+		fmt.Fprint(out, c)
+		return 0
 	case "shell-init":
 		return cmdShellInit(args[1:], out, errOut)
 	case "install":

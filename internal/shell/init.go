@@ -40,7 +40,8 @@ func ShellInit(p paths.Paths, shell, exe string) string {
 			}
 			fmt.Fprintf(&b, "function global:claude-%s { $old = $env:CLAUDE_CONFIG_DIR; try { %s; claude @args } finally { if ($old) { $env:CLAUDE_CONFIG_DIR = $old } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue } } }\n", a.Name, set)
 		}
-		return b.String()
+		c, _ := Completion("powershell")
+		return b.String() + c
 	}
 	fmt.Fprintf(&b, "case \":$PATH:\" in *%s*) ;; *) export PATH=%s:\"$PATH\" ;; esac\n", shQuote(":"+bin+":"), shQuote(bin))
 	// no cc here: on macOS/Linux cc is the C compiler
@@ -54,5 +55,6 @@ func ShellInit(p paths.Paths, shell, exe string) string {
 			fmt.Fprintf(&b, "claude-%s() { CLAUDE_CONFIG_DIR=%s claude \"$@\"; }\n", a.Name, shQuote(a.Dir))
 		}
 	}
-	return b.String()
+	c, _ := Completion(shell)
+	return b.String() + c
 }

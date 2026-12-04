@@ -295,3 +295,15 @@ func TestOpenCodeReader(t *testing.T) {
 		t.Fatalf("all %+v", all)
 	}
 }
+
+func TestOpenCodeHonorsXDGDataHome(t *testing.T) {
+	xdg := filepath.Join(t.TempDir(), "xdg")
+	t.Setenv("XDG_DATA_HOME", xdg)
+	if DefaultHome("opencode", "/u") != filepath.Join(xdg, "opencode") {
+		t.Fatalf("default home %s", DefaultHome("opencode", "/u"))
+	}
+	_, env, args := Launch("opencode", "", "", "", "last", "", "/u")
+	if env[1] != xdg || strings.Join(args, "|") != "-c" {
+		t.Fatalf("the user's own XDG_DATA_HOME is the default account: %v %q", env, args)
+	}
+}

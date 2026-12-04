@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -94,6 +95,9 @@ func Add(p paths.Paths, name, agent string) (Account, error) {
 	}
 	if agent != "claude" && first {
 		dir = filepath.Join(p.UserHome, ToolHome[agent])
+		if xdg := os.Getenv("XDG_DATA_HOME"); agent == "opencode" && xdg != "" {
+			dir = filepath.Join(xdg, "opencode") // the user already moved OpenCode's data
+		}
 	} else {
 		base := filepath.Join(p.UserHome, ".claude-"+name)
 		if agent != "claude" {

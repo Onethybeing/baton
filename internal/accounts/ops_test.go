@@ -188,3 +188,12 @@ func TestAddOpenCodeAccounts(t *testing.T) {
 		t.Fatalf("second: %s (XDG_DATA_HOME holds the opencode folder)", b.Dir)
 	}
 }
+
+func TestAddOpenCodeHonorsXDGDataHome(t *testing.T) {
+	p := testPaths(t)
+	xdg := filepath.Join(p.UserHome, "xdg")
+	t.Setenv("XDG_DATA_HOME", xdg)
+	if a, _ := Add(p, "oc", "opencode"); a.Dir != filepath.Join(xdg, "opencode") {
+		t.Fatalf("first account: %s", a.Dir)
+	}
+}

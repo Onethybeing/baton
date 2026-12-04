@@ -10,8 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/Onethybeing/baton/internal/accounts"
 )
 
 // OpenCode keeps chats in a SQLite database, so baton asks OpenCode itself: `session list --format
@@ -58,7 +56,7 @@ func openCodeSessions(home, dir string, limit int) []openCodeSession {
 // OpenCodeChat: the newest OpenCode chat of folder, with its requests and last reply.
 func OpenCodeChat(home, folder string) (ChatSummary, bool) {
 	for _, ses := range openCodeSessions(home, folder, 50) {
-		if accounts.Norm(ses.Directory) != accounts.Norm(folder) {
+		if !samePath(ses.Directory, folder) {
 			continue
 		}
 		var exp struct {

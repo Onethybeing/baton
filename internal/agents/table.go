@@ -83,6 +83,9 @@ var Order = []string{"claude", "codex", "copilot", "gemini", "opencode"}
 
 // DefaultHome is the agent's own config folder.
 func DefaultHome(agent, userHome string) string {
+	if xdg := os.Getenv("XDG_DATA_HOME"); agent == "opencode" && xdg != "" {
+		return filepath.Join(xdg, "opencode") // the user's own data folder is the default account
+	}
 	if a, ok := Table[agent]; ok {
 		return filepath.Join(userHome, a.Home)
 	}
@@ -109,9 +112,9 @@ func Launch(agent, dir, model, effort, mode, prompt, userHome string) (string, [
 		args = append(args, a.New(prompt)...)
 	}
 	if dir == "" {
-		dir = filepath.Join(userHome, a.Home)
+		dir = DefaultHome(agent, userHome)
 	}
-	if accounts.Norm(dir) != accounts.Norm(filepath.Join(userHome, a.Home)) {
+	if accounts.Norm(dir) != accounts.Norm(DefaultHome(agent, userHome)) {
 		args = append(args, a.Private...)
 	}
 	if a.HomeIsParent {

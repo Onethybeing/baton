@@ -94,7 +94,7 @@ func WorkerCommand(p paths.Paths, r *Run, t Task, interactive, resume bool, sid 
 		}
 		home := acc.Dir
 		if home == "" {
-			home = filepath.Join(p.UserHome, ag.Home)
+			home = agents.DefaultHome(acc.Agent, p.UserHome)
 		}
 		if ag.HomeIsParent {
 			set[ag.HomeEnv] = filepath.Dir(home) // GEMINI_CLI_HOME holds .gemini
@@ -107,7 +107,7 @@ func WorkerCommand(p paths.Paths, r *Run, t Task, interactive, resume bool, sid 
 			m = ag.Model(model)
 		}
 		var private []string // a non-default account runs its own server (OpenCode)
-		if accounts.Norm(home) != accounts.Norm(filepath.Join(p.UserHome, ag.Home)) {
+		if accounts.Norm(home) != accounts.Norm(agents.DefaultHome(acc.Agent, p.UserHome)) {
 			private = ag.Private
 		}
 		pr := prompt

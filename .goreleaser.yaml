@@ -24,3 +24,30 @@ release:
   extra_files:            # the one-line installers in the README download these
     - glob: ./install.ps1
     - glob: ./install.sh
+
+# Package managers (#21). Ready but switched off while the repo is private: when it goes public, create
+# the repos Onethybeing/homebrew-tap, Onethybeing/scoop-bucket and a winget-pkgs fork, add a token with
+# access to them as the GoReleaser GitHub token, and set skip_upload to false.
+homebrew_casks:
+  - name: baton
+    repository: { owner: Onethybeing, name: homebrew-tap }
+    homepage: https://github.com/Onethybeing/baton
+    description: Switch Claude Code accounts mid-task and keep the same chat
+    license: MIT
+    skip_upload: true
+scoops:
+  - name: baton
+    repository: { owner: Onethybeing, name: scoop-bucket }
+    homepage: https://github.com/Onethybeing/baton
+    description: Switch Claude Code accounts mid-task and keep the same chat
+    license: MIT
+    skip_upload: true
+winget:
+  - name: baton
+    publisher: Onethybeing
+    publisher_url: https://github.com/Onethybeing
+    short_description: Switch Claude Code accounts mid-task and keep the same chat
+    homepage: https://github.com/Onethybeing/baton
+    license: MIT
+    repository: { owner: Onethybeing, name: winget-pkgs }
+    skip_upload: true

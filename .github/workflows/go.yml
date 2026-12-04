@@ -17,3 +17,23 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test ./...
+  release-config: # the release config, including the package-manager manifests, still builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: check
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --snapshot --clean --skip=publish
+      - run: ls dist/homebrew/Casks/baton.rb dist/scoop/baton.json dist/winget/manifests/o/Onethybeing/baton/*/*.yaml

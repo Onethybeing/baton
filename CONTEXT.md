@@ -147,6 +147,8 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 
 - License: MIT (`LICENSE`, copyright line uses the GitHub handle). `.goreleaser.yaml` ships LICENSE and README.md inside every release archive.
 
+- Package managers (#21): `.goreleaser.yaml` has Homebrew cask, Scoop and winget entries with `skip_upload: true` while the repo is private; CI job `release-config` runs `goreleaser check` and a snapshot release to prove the manifests generate. Going public: create the tap/bucket repos and a winget-pkgs fork, give the release token access, flip `skip_upload`.
+
 ## Ideas / next
 - Go rewrite: built, tested and cut over on the dev PC (old Node/PowerShell files removed); first release still to do.
 - More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `agents.Table` in `internal/agents/table.go` once their flags are verified (issue #9).

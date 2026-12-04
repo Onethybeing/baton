@@ -248,7 +248,7 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
   the next launch; use **M → Remove a shared MCP server** instead.
 - Fan-out workers in the background run with edits and shell commands allowed inside their worktree (Claude:
   `acceptEdits` + Bash; Codex: `workspace-write` sandbox; Copilot: `--allow-all-tools`; Gemini: `--approval-mode=yolo`; OpenCode: `run --auto`). Use visible terminals to approve each step.
-- Not on winget/scoop yet: both need a public repository.
+- Not on Homebrew, Scoop or winget yet: the release config is ready, publishing waits for a public repository.
 
 ## License
 

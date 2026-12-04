@@ -189,3 +189,18 @@ func TestSyncStopsWhenAccountsUnreadable(t *testing.T) {
 		t.Fatal("settings copied anyway")
 	}
 }
+
+func TestRemoveAccountDirRefusesOpenCodeXDGFolder(t *testing.T) {
+	p, _ := setup(t, t.TempDir())
+	xdg := filepath.Join(p.UserHome, "xdg")
+	t.Setenv("XDG_DATA_HOME", xdg)
+	dir := filepath.Join(xdg, "opencode")
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "opencode.db"), []byte("x"), 0o644)
+	if err := RemoveAccountDir(p, dir); err == nil {
+		t.Fatal("deleted OpenCode's own data folder")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "opencode.db")); err != nil {
+		t.Fatal("data gone")
+	}
+}

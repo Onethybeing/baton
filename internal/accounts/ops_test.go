@@ -179,6 +179,7 @@ func TestAddGeminiAfterRenameGetsItsOwnFolder(t *testing.T) {
 
 func TestAddOpenCodeAccounts(t *testing.T) {
 	p := testPaths(t)
+	t.Setenv("XDG_DATA_HOME", "")
 	a, _ := Add(p, "oc", "opencode")
 	if a.Dir != filepath.Join(p.UserHome, ".local", "share", "opencode") {
 		t.Fatalf("first: %s", a.Dir)
@@ -195,5 +196,18 @@ func TestAddOpenCodeHonorsXDGDataHome(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", xdg)
 	if a, _ := Add(p, "oc", "opencode"); a.Dir != filepath.Join(xdg, "opencode") {
 		t.Fatalf("first account: %s", a.Dir)
+	}
+}
+
+func TestRemoveKeepsOpenCodeXDGFolder(t *testing.T) {
+	p := testPaths(t)
+	xdg := filepath.Join(p.UserHome, "xdg")
+	t.Setenv("XDG_DATA_HOME", xdg)
+	a, _ := Add(p, "oc", "opencode")
+	if kept, del, _ := Remove(p, "oc"); kept != a.Dir || del != "" {
+		t.Fatalf("OpenCode's own data folder must be kept: kept %q delete %q", kept, del)
+	}
+	if !IsToolDir(p, filepath.Join(xdg, "opencode")) {
+		t.Fatal("not recognised as a tool's own folder")
 	}
 }

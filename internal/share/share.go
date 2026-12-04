@@ -152,11 +152,10 @@ func RemoveAccountDir(p paths.Paths, dir string) error {
 		return nil
 	}
 	n := accounts.Norm(dir)
-	protected := []string{p.ClaudeMain, p.UserHome}
-	for _, h := range accounts.ToolHome {
-		protected = append(protected, filepath.Join(p.UserHome, h))
+	if accounts.IsToolDir(p, dir) {
+		return fmt.Errorf("refusing to delete %s", dir)
 	}
-	for _, d := range protected {
+	for _, d := range []string{p.ClaudeMain, p.UserHome} {
 		if n == accounts.Norm(d) {
 			return fmt.Errorf("refusing to delete %s", dir)
 		}

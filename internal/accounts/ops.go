@@ -94,10 +94,7 @@ func Add(p paths.Paths, name, agent string) (Account, error) {
 		}
 	}
 	if agent != "claude" && first {
-		dir = filepath.Join(p.UserHome, ToolHome[agent])
-		if xdg := os.Getenv("XDG_DATA_HOME"); agent == "opencode" && xdg != "" {
-			dir = filepath.Join(xdg, "opencode") // the user already moved OpenCode's data
-		}
+		dir = ToolDir(p, agent)
 	} else {
 		base := filepath.Join(p.UserHome, ".claude-"+name)
 		if agent != "claude" {
@@ -127,6 +124,24 @@ func Add(p paths.Paths, name, agent string) (Account, error) {
 	}
 	acc := Account{Name: name, Dir: dir, Folders: []string{}, Agent: agent}
 	return acc, Save(p, append(list, acc))
+}
+
+// ToolDir: a tool's own data folder (its first account). OpenCode follows the user's XDG_DATA_HOME.
+func ToolDir(p paths.Paths, agent string) string {
+	if xdg := os.Getenv("XDG_DATA_HOME"); agent == "opencode" && xdg != "" {
+		return filepath.Join(xdg, "opencode")
+	}
+	return filepath.Join(p.UserHome, ToolHome[agent])
+}
+
+// IsToolDir: dir is a tool's own data folder, which baton must never delete.
+func IsToolDir(p paths.Paths, dir string) bool {
+	for agent, h := range ToolHome {
+		if Norm(dir) == Norm(ToolDir(p, agent)) || Norm(dir) == Norm(filepath.Join(p.UserHome, h)) {
+			return true
+		}
+	}
+	return false
 }
 
 // Rename changes an account's name; its folder stays.
@@ -168,7 +183,7 @@ func Remove(p paths.Paths, name string) (kept, toDelete string, err error) {
 	if err := Save(p, append(list[:i:i], list[i+1:]...)); err != nil {
 		return "", "", err
 	}
-	if h := ToolHome[a.Agent]; h != "" && Norm(a.Dir) == Norm(filepath.Join(p.UserHome, h)) {
+	if IsToolDir(p, a.Dir) {
 		return a.Dir, "", nil
 	}
 	return "", a.Dir, nil

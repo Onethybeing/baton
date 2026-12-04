@@ -251,6 +251,7 @@ func TestGeminiProjectRegistry(t *testing.T) {
 }
 
 func TestLaunchArgsOpenCode(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", "")
 	cmd, env, args := Launch("opencode", "", "some/model", "high", "new", "go on", "/u")
 	if cmd != "opencode" || env[0] != "XDG_DATA_HOME" || env[1] != filepath.Join("/u", ".local", "share") || strings.Join(args, "|") != "--prompt|go on" {
 		t.Fatalf("default: %s %v %q (model and effort have no TUI flag)", cmd, env, args)

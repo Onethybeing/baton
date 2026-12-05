@@ -9,6 +9,8 @@
 /statusline-inner.txt
 /runs/
 /handoffs/
+/context/
+/notify.on
 /fanout/
 /agents-cache.json
 /Microsoft/

@@ -1,0 +1,50 @@
+# Handoff and shared memory
+
+baton keeps work moving between accounts and tools without losing what was decided.
+
+## Two kinds of switch
+
+| From → to | What happens |
+|---|---|
+| Claude account → Claude account | The **same chat** continues: baton resumes it by its session id. History, memory, skills, plugins and MCP servers are shared; only the login differs. |
+| Anything else (Claude → Codex, Codex → Gemini, ...), or to/from a [separate account](commands.md#accounts) | A **handoff**: chats can't move between tools, so baton writes a note and starts the next tool with a prompt to read it. |
+
+## The handoff note
+
+Written to `~/.baton/handoffs/<folder>.md` each time. It contains:
+
+1. The previous chat: its title, your recent requests and the start of the last reply (read from the tool's own logs).
+2. The repository: changed files, diff size, recent commits.
+3. The **project context** (below): decisions, open todos, gotchas and the chain of earlier handoffs.
+
+So a chain like Claude → Codex → Gemini keeps the first tool's decisions, not just the last tool's chat.
+
+## Shared project memory
+
+Facts that should outlive any single chat:
+
+```bash
+baton note decision "REST, not GraphQL"
+baton note todo "add pagination"
+baton note gotcha "run the tests with -count=1"
+baton note done 2          # close todo #2
+baton context              # show everything
+```
+
+- Every account and tool sees the same entries; the author is recorded (`you`, or the tool and account that wrote it).
+- Inside Claude, `/note` records the decisions, todos and gotchas from the current chat, or the text you give it.
+- Every handoff adds one line to the chain, and every handoff note includes the whole context.
+- `baton context` shows the newest entries of each kind (decisions, open todos, gotchas, notes, handoffs), capped per
+  section, long entries shortened, so it stays cheap to read for an agent.
+
+Stored in `~/.baton/context/<project>.jsonl` on your PC, outside the repository. All folders inside one git repository
+share it. Safe with several terminals at once (writes are locked), and an unreadable file is never overwritten.
+
+## Moving to another PC or a teammate
+
+```bash
+baton handoff --export            # one zip: handoff notes + uncommitted changes + new files
+baton handoff --import <file>     # on the other side, inside the same repository
+```
+
+The import refuses unsafe paths (absolute paths, `..`, `.git`) and prints the prompt for the next tool.

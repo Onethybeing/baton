@@ -161,6 +161,8 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 - Claude Code plugin: the repo is its own marketplace (`.claude-plugin/marketplace.json` → plugin `baton` at `./`, `.claude-plugin/plugin.json`, icon). It ships `commands/` and `skills/baton-setup`; install with `/plugin install baton --marketplace Onethybeing/baton`. Keep `version` in both files equal to the release; check with `claude plugin validate .`.
 - Fan-out wording is neutral (no "most room" in /fanout or the README); `baton fan accounts` still shows each account's usage.
 
+- Docs live in `docs/` (commands, handoff-and-memory, configuration, troubleshooting). `tests/repo/docs_test.go` keeps them honest: every `baton <cmd>`, `BATON_*` variable and relative link in README/docs must exist, every `BATON_*` the code reads must be documented, and every `~/.baton` data path the code writes must be git-ignored (~/.baton is also a repo checkout).
+
 ## Ideas / next
 - Go rewrite: built, tested and cut over on the dev PC (old Node/PowerShell files removed); first release still to do.
 - More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `agents.Table` in `internal/agents/table.go` once their flags are verified (issue #9).

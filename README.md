@@ -12,6 +12,8 @@
 Keep your work and personal Claude accounts on one computer, pick an account and a chat in two key presses, and
 **pass the baton** to another account, or to Codex / GitHub Copilot CLI / Gemini CLI / OpenCode, without losing the thread.
 
+**Docs:** [commands](docs/commands.md) · [handoff and shared memory](docs/handoff-and-memory.md) · [configuration](docs/configuration.md) · [troubleshooting](docs/troubleshooting.md)
+
 **Quick start**
 
 1. Install (one line, see [Install](#install)), then open a new terminal.

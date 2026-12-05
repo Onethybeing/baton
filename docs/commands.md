@@ -1,0 +1,87 @@
+# Command reference
+
+Every `baton` command. Run any of them with a wrong argument to see its usage line.
+For a first-time setup, see the [README](../README.md#install).
+
+## Start and switch
+
+| Command | What it does |
+|---|---|
+| `baton` | Account menu, then chat menu, then starts the tool. After you `/exit`, **S** passes the baton to another account or tool. |
+| `baton -c`, `baton --resume [id]` | Pick the account, skip the chat menu (Claude's own flags). |
+| `baton --model opus` (any Claude flag) | Passed to Claude, and kept when you switch Claude accounts. |
+| `cc` (Windows PowerShell) | Same as `baton`. |
+| `claude-<name>` | Start one Claude account directly (one shell function per account). |
+
+## Accounts
+
+| Command | What it does |
+|---|---|
+| `baton accounts list [--json]` | All accounts. Without `--json`: one line per account, fields split by the `\x1f` character. |
+| `baton accounts add <name> [claude\|codex\|copilot\|gemini\|opencode]` | Add an account (default: claude). Prints its folder. |
+| `baton accounts rename <old> <new>` | Rename; the folder stays. |
+| `baton accounts remove <name> --yes` | Log it out on this PC. A tool's own folder (`~/.codex`, ...) is kept. |
+| `baton accounts bind <name> <folder>` / `unbind <folder>` | Folder rule: in that folder (and below) baton preselects the account. |
+| `baton accounts defaults <name> <model\|=\|-> <effort\|=\|->` | Default `--model` / `--effort` (`=` keeps, `-` clears). |
+| `baton accounts separate <name> on\|off` | A separate account shares nothing (chats, skills, settings, MCP servers). |
+
+## Shared project memory
+
+| Command | What it does |
+|---|---|
+| `baton note decision\|todo\|gotcha\|note <text>` | Record a fact for this project; every account and tool sees it. |
+| `baton note done <n>` | Close todo `#n`. |
+| `baton context` | Show decisions, open todos, gotchas, notes and the chain of handoffs. |
+| `/note [text]` (inside Claude) | Records the given text, or the decisions and todos from the current chat. |
+
+See [Handoff and shared memory](handoff-and-memory.md).
+
+## Usage
+
+| Command | What it does |
+|---|---|
+| `baton usage [--json]` | 5-hour and 7-day usage of every Claude account (`/usage-all` inside Claude). |
+| `baton usage --history` | Daily peaks of the last 7 days per account. |
+
+## Fan-out
+
+| Command | What it does |
+|---|---|
+| `/fanout <task>` (inside Claude) | The lead plans the split and starts the workers. Options: `--bg`, `--tabs`, `--plan`, `--max N`, `--accounts a,b`. |
+| `baton fan [watch] [run]` | Live dashboard of the newest (or given) run. `baton fan <run id>` does the same. |
+| `baton fan new <goal>` | Create a run (the lead does this for you). |
+| `baton fan accounts` | Accounts, tools, models and current usage, for planning. |
+| `baton fan plan [run]` / `start [run] [bg\|tabs]` | Show the plan / start the workers. |
+| `baton fan status [run]` / `wait [run] [minutes]` | Status, or wait until every worker ends. |
+| `baton fan open <run> <id>` / `stop <run> <id>` | Move a worker to a visible terminal / stop it. |
+| `baton fan collect [run]` / `cleanup [run]` | Merge finished workers into one branch / remove the worktrees. |
+| `baton fan list [--json]` | All runs. |
+
+See the [README](../README.md#fan-out) for how a run works.
+
+## Other tools and other PCs
+
+| Command | What it does |
+|---|---|
+| `baton handoff --export [file]` | One zip with the handoff notes, uncommitted changes and new files. |
+| `baton handoff --import <file>` | Apply such a zip in this repo and print the prompt for the next tool. |
+| `baton find <text>` | Search chat titles and your requests across tools, folders and accounts; pick one to reopen it. |
+| `baton memory` / `baton memory sync [--from <file>] [--write]` | Keep CLAUDE.md, AGENTS.md, GEMINI.md and Copilot's instructions in step (dry run without `--write`). |
+| `baton mcp [--list \| --remove <name>]` | Share user-level MCP servers across Claude accounts / remove one everywhere. |
+| `baton agents installed [--fresh]` | Coding tools found on PATH. |
+
+## Setup and health
+
+| Command | What it does |
+|---|---|
+| `baton install` | Profile line, slash commands, setup skill, status line. Safe to run again. |
+| `baton doctor [--fix]` | Checks install, logins and links; `--fix` repairs what `baton install` can. |
+| `baton shell-init powershell\|bash\|zsh` | The profile code (`baton install` adds a line that runs it). |
+| `baton completion powershell\|bash\|zsh` | Tab completion (shell-init already loads it). |
+| `baton notify on\|off\|test` | Desktop notification when a fan-out worker ends (off by default). |
+| `baton version` | Version. |
+
+## Used by baton itself
+
+`baton statusline` (Claude's status line), `baton sessions`, `baton handoff <folder> ...` (positional form) and
+`baton fan run` (worker wrapper) are called by baton and its slash commands; you don't need them.

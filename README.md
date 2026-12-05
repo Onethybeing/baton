@@ -66,6 +66,14 @@ line to your shell profile, installs `/usage-all` and `/fanout`, and points the 
 Your existing status line is kept and shown after the account tag (backup: `settings.json.bak`). Run it again to
 update. Then open a new terminal and run `baton` (`cc` works too).
 
+**Package managers** (from the next release on):
+
+```
+brew install --cask onethybeing/tap/baton
+scoop bucket add baton https://github.com/Onethybeing/scoop-bucket; scoop install baton
+winget install Onethybeing.baton
+```
+
 **As a Claude Code plugin** (adds `/baton:usage-all`, `/baton:fanout` and the setup skill, which installs the binary; the short `/usage-all` and `/fanout` names come from `baton install`):
 
 ```
@@ -241,7 +249,7 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 - Fan-out workers in the background run with edits and shell commands allowed inside their worktree (Claude:
   `acceptEdits` + Bash; Codex: `workspace-write` sandbox; Copilot: `--allow-all-tools`; Gemini: `--approval-mode=yolo`, after you trust `~/.baton/fanout` in Gemini once; OpenCode: `run --auto`). Use visible terminals to approve each step.
 - Gemini CLI: Google no longer accepts personal Google logins for it (it points to Antigravity). Personal accounts need an API key (`GEMINI_API_KEY`) or Vertex AI.
-- Not on Homebrew, Scoop or winget yet: the release config is ready, publishing waits for a public repository.
+- Homebrew, Scoop and winget packages are published from the next release on (winget after Microsoft's review).
 
 ## Support
 

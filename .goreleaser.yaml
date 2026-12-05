@@ -25,23 +25,29 @@ release:
     - glob: ./install.ps1
     - glob: ./install.sh
 
-# Package managers (#21). Ready but switched off while the repo is private: when it goes public, create
-# the repos Onethybeing/homebrew-tap, Onethybeing/scoop-bucket and a winget-pkgs fork, add a token with
-# access to them as the GoReleaser GitHub token, and set skip_upload to false.
+# Package managers (#21). Uploads happen only when the release has a PACKAGES_TOKEN secret: a fine-grained
+# token with Contents + Pull requests write on Onethybeing/homebrew-tap, Onethybeing/scoop-bucket and
+# Onethybeing/winget-pkgs (a fork of microsoft/winget-pkgs). Without it (CI, forks) nothing is published.
 homebrew_casks:
   - name: baton
-    repository: { owner: Onethybeing, name: homebrew-tap }
+    repository:
+      owner: Onethybeing
+      name: homebrew-tap
+      token: '{{ envOrDefault "PACKAGES_TOKEN" "" }}'
     homepage: https://github.com/Onethybeing/baton
     description: Switch Claude Code accounts mid-task and keep the same chat
     license: MIT
-    skip_upload: true
+    skip_upload: '{{ if eq (envOrDefault "PACKAGES_TOKEN" "") "" }}true{{ else }}false{{ end }}'
 scoops:
   - name: baton
-    repository: { owner: Onethybeing, name: scoop-bucket }
+    repository:
+      owner: Onethybeing
+      name: scoop-bucket
+      token: '{{ envOrDefault "PACKAGES_TOKEN" "" }}'
     homepage: https://github.com/Onethybeing/baton
     description: Switch Claude Code accounts mid-task and keep the same chat
     license: MIT
-    skip_upload: true
+    skip_upload: '{{ if eq (envOrDefault "PACKAGES_TOKEN" "") "" }}true{{ else }}false{{ end }}'
 winget:
   - name: baton
     publisher: Onethybeing
@@ -49,5 +55,15 @@ winget:
     short_description: Switch Claude Code accounts mid-task and keep the same chat
     homepage: https://github.com/Onethybeing/baton
     license: MIT
-    repository: { owner: Onethybeing, name: winget-pkgs }
-    skip_upload: true
+    repository:
+      owner: Onethybeing
+      name: winget-pkgs
+      token: '{{ envOrDefault "PACKAGES_TOKEN" "" }}'
+      branch: "baton-{{ .Version }}"
+      pull_request:
+        enabled: true
+        base:
+          owner: microsoft
+          name: winget-pkgs
+          branch: master
+    skip_upload: '{{ if eq (envOrDefault "PACKAGES_TOKEN" "") "" }}true{{ else }}false{{ end }}'

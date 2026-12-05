@@ -149,7 +149,7 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 
 - License: MIT (`LICENSE`, copyright line uses the GitHub handle). `.goreleaser.yaml` ships LICENSE and README.md inside every release archive.
 
-- Package managers (#21): `.goreleaser.yaml` has Homebrew cask, Scoop and winget entries with `skip_upload: true` while the repo is private; CI job `release-config` runs `goreleaser check` and a snapshot release to prove the manifests generate. Going public: create the tap/bucket repos and a winget-pkgs fork, give the release token access, flip `skip_upload`.
+- Package managers (#21): `.goreleaser.yaml` publishes a Homebrew cask (Onethybeing/homebrew-tap), a Scoop manifest (Onethybeing/scoop-bucket) and a winget PR (from the fork Onethybeing/winget-pkgs to microsoft/winget-pkgs), only when the release run has the `PACKAGES_TOKEN` secret (fine-grained token, Contents + Pull requests write on those 3 repos); otherwise skipped. CI job `release-config` proves the manifests still generate.
 
 - Releases: push a tag `vX.Y.Z`; `.github/workflows/release.yml` runs the tests and `goreleaser release` (archives, checksums, installers; package managers stay `skip_upload` while private).
 

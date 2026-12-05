@@ -11,11 +11,17 @@ baton keeps work moving between accounts and tools without losing what was decid
 
 ## The handoff note
 
-Written to `~/.baton/handoffs/<folder>.md` each time. It contains:
+Written to `~/.baton/handoffs/<folder>.md` each time, in this order:
 
-1. The previous chat: its title, your recent requests and the start of the last reply (read from the tool's own logs).
-2. The repository: changed files, diff size, recent commits.
-3. The **project context** (below): decisions, open todos, gotchas and the chain of earlier handoffs.
+1. **Where things stand**: your latest request, how many todos are open and how many files changed.
+2. The previous chat: its title, your recent requests and the start of the last reply (read from the tool's own logs).
+3. The repository: changed files, diff size, recent commits.
+4. The **project context** (below): decisions, open todos, gotchas and the chain of earlier handoffs.
+5. **Before you start**: the open todos and the latest request again.
+
+The important parts sit at the start and the end on purpose: language models read the middle of long text worst
+([Lost in the Middle](https://arxiv.org/abs/2307.03172), Liu et al., 2024), and restating open work at the end keeps
+it in focus.
 
 So a chain like Claude → Codex → Gemini keeps the first tool's decisions, not just the last tool's chat.
 

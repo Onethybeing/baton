@@ -157,6 +157,24 @@ func Done(p paths.Paths, dir string, id int, by string, now time.Time) (int, err
 	return 0, fmt.Errorf("no entry #%d", id)
 }
 
+// OpenTodos: dir's todos not closed yet, oldest first.
+func OpenTodos(p paths.Paths, dir string) []Entry {
+	all := Load(p, dir)
+	closed := map[int]bool{}
+	for _, e := range all {
+		if e.Kind == "done" {
+			closed[e.Ref] = true
+		}
+	}
+	var out []Entry
+	for _, e := range all {
+		if e.Kind == "todo" && !closed[e.ID] {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
 func valid(kind string) bool {
 	for _, k := range Kinds {
 		if k == kind {

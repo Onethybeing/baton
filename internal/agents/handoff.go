@@ -110,8 +110,34 @@ func Handoff(p paths.Paths, folder, fromAgent, fromAccount, chatID, fromDir stri
 	if ctx := ledger.Render(p, folder); ctx != "" {
 		out = append(out, "## Project context (shared by every tool)", "",
 			strings.ReplaceAll(strings.TrimRight(ctx, "\n"), "## ", "### "), "",
-			"Record new decisions, todos and gotchas with `baton note decision|todo|gotcha <text>` (close a todo: `baton note done <n>`), so the next tool sees them.", "")
+		)
 	}
+	// What matters most goes first and last: models read the middle of long notes worst (Liu et al.,
+	// "Lost in the Middle", TACL 2024), and restating open work at the end keeps it in focus (Manus).
+	open := ledger.OpenTodos(p, folder)
+	latest, changed := "", 0
+	if ok && len(chat.Asks) > 0 {
+		latest = firstRunes(reSpaces.ReplaceAllString(chat.Asks[len(chat.Asks)-1], " "), 300)
+	}
+	for _, l := range strings.Split(status, "\n") {
+		if strings.TrimSpace(l) != "" {
+			changed++
+		}
+	}
+	summary := []string{"## Where things stand", ""}
+	if latest != "" {
+		summary = append(summary, "- Latest request: "+latest)
+	}
+	summary = append(summary, fmt.Sprintf("- %d open todo%s, %d changed file%s", len(open), plural(len(open)), changed, plural(changed)), "")
+	out = append(out[:5:5], append(summary, out[5:]...)...)
+	out = append(out, "## Before you start", "")
+	for _, e := range open {
+		out = append(out, fmt.Sprintf("- [ ] #%d %s", e.ID, e.Text))
+	}
+	if latest != "" {
+		out = append(out, "", "Continue from the latest request: "+latest)
+	}
+	out = append(out, "", "Record new decisions, todos and gotchas with `baton note decision|todo|gotcha <text>` (close a todo: `baton note done <n>`), so the next tool sees them.", "")
 	f := HandoffFile(p, folder)
 	if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
 		return "", err
@@ -120,6 +146,13 @@ func Handoff(p paths.Paths, folder, fromAgent, fromAccount, chatID, fromDir stri
 		return "", err
 	}
 	return "Continue the work in this folder. Read the handoff notes from the previous coding agent first: " + f, nil
+}
+
+func plural(n int) string {
+	if n == 1 {
+		return ""
+	}
+	return "s"
 }
 
 func or(s, d string) string {

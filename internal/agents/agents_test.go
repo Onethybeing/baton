@@ -328,3 +328,20 @@ func TestHandoffCarriesProjectContext(t *testing.T) {
 		}
 	}
 }
+
+func TestHandoffPutsWhatMattersFirstAndLast(t *testing.T) {
+	p := tp(t)
+	folder := filepath.Join(p.UserHome, "proj")
+	os.MkdirAll(folder, 0o755)
+	ledger.Add(p, folder, "todo", "add pagination", "you", time.Now())
+	prompt, _ := Handoff(p, folder, "codex", "cx", "", "")
+	b, _ := os.ReadFile(strings.TrimSpace(strings.SplitN(prompt, "first: ", 2)[1]))
+	note := string(b)
+	top, context, end := strings.Index(note, "## Where things stand"), strings.Index(note, "## Project context"), strings.LastIndex(note, "## Before you start")
+	if top < 0 || end < 0 || !(top < context && context < end) {
+		t.Fatalf("want summary first, context in the middle, recap last:\n%s", note)
+	}
+	if !strings.Contains(note[top:context], "1 open todo") || !strings.Contains(note[end:], "add pagination") {
+		t.Fatalf("summary or recap misses the open todo:\n%s", note)
+	}
+}

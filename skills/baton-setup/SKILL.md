@@ -97,7 +97,8 @@ a **Private/Incognito** window and sign in to the new account there. The other a
 ## Uninstall (only when asked)
 
 1. Remove the line containing `baton shell-init` from the shell profile(s) listed in step 2.
-2. In `~/.claude/settings.json`, set `statusLine` back to the command in `~/.baton/statusline-inner.txt`, or remove it.
+2. In `~/.claude/settings.json`, set `statusLine` back to the command in `~/.baton/statusline-inner.txt`, or remove it,
+   and remove the `baton budget --hook` entry under `hooks` → `UserPromptSubmit`.
 3. Delete `~/.claude/commands/usage-all.md`, `~/.claude/commands/fanout.md` and `~/.claude/skills/baton-setup/`.
    If baton was installed as a Claude Code plugin, remove it too: `claude plugin uninstall baton`.
 4. Remove extra accounts with `baton accounts remove <name> --yes` first (unlinks shared folders safely), then delete `~/.baton`.

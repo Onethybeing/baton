@@ -105,6 +105,7 @@ later you can just ask Claude to add an account or fix baton.
 | `baton context` | Show it: decisions, open todos, gotchas and the chain of handoffs. Every handoff note includes it |
 | `baton find <text>` | Search chats of every tool, folder and account (titles and your requests; OpenCode: titles of the current folder); pick one to reopen it |
 | `baton usage --history` | Daily usage peaks of the last 7 days per account |
+| `baton budget` | This account's usage. Claude also gets it on each prompt from 50% on (a hook `baton install` adds), so it can finish cleanly instead of stopping mid-task |
 | `--json` on `baton accounts list`, `baton usage`, `baton fan list` | Machine-readable output for scripts |
 | `baton completion powershell\|bash\|zsh` | Tab completion (already loaded by the profile line from `baton install`) |
 | `NO_COLOR=1` | Turns off colors everywhere (bold and the selected row stay) |

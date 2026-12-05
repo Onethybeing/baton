@@ -462,3 +462,26 @@ func TestNoteAndContextCommands(t *testing.T) {
 		t.Fatalf("a note written from Claude Code should say so:\n%s", out.String())
 	}
 }
+
+func TestBudgetCommand(t *testing.T) {
+	uh := sandbox(t)
+	work := filepath.Join(uh, ".claude-work")
+	list, _ := json.Marshal([]map[string]any{{"name": "main", "dir": "", "agent": "claude"}, {"name": "work", "dir": work, "agent": "claude"}})
+	os.MkdirAll(filepath.Join(uh, ".baton", "usage"), 0o755)
+	os.WriteFile(filepath.Join(uh, ".baton", "accounts.json"), list, 0o644)
+	os.WriteFile(filepath.Join(uh, ".baton", "usage", "work.json"), []byte(`{"five_hour":{"used_percentage":85},"updatedAt":1}`), 0o644)
+	os.WriteFile(filepath.Join(uh, ".baton", "usage", "main.json"), []byte(`{"five_hour":{"used_percentage":10},"updatedAt":1}`), 0o644)
+	t.Setenv("CLAUDE_CONFIG_DIR", work)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"budget", "--hook"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "work: 5h 85% used") {
+		t.Fatalf("work at 85%%: %d %q", code, out.String())
+	}
+	t.Setenv("CLAUDE_CONFIG_DIR", "") // main, at 10%
+	out.Reset()
+	if code := run([]string{"budget", "--hook"}, &out, &errOut); code != 0 || out.Len() != 0 {
+		t.Fatalf("main at 10%%: the hook prints nothing, got %q", out.String())
+	}
+	if code := run([]string{"budget"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "main: 5h 10% used") {
+		t.Fatalf("manual view: %q", out.String())
+	}
+}

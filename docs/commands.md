@@ -42,6 +42,7 @@ See [Handoff and shared memory](handoff-and-memory.md).
 |---|---|
 | `baton usage [--json]` | 5-hour and 7-day usage of every Claude account (`/usage-all` inside Claude). |
 | `baton usage --history` | Daily peaks of the last 7 days per account. |
+| `baton budget` | This Claude account's usage and reset times. `baton install` also runs `baton budget --hook` on every prompt, so Claude sees its own usage from 50% on and plans to finish cleanly (silent below 50%). |
 
 ## Fan-out
 

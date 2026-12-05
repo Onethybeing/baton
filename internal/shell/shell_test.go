@@ -165,3 +165,24 @@ func TestDefaultOptionsSandboxNeverRealProfiles(t *testing.T) {
 		}
 	}
 }
+
+func TestInstallAddsUsageHookOnce(t *testing.T) {
+	p := tp(t)
+	os.MkdirAll(p.ClaudeMain, 0o755)
+	f := filepath.Join(p.ClaudeMain, "settings.json")
+	os.WriteFile(f, []byte(`{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine"}]}],"UserPromptSubmit":[{"hooks":[{"type":"command","command":"other-hook"}]}]}}`), 0o644)
+	o := Options{}
+	for i := 0; i < 2; i++ {
+		if _, err := Install(p, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b, _ := os.ReadFile(f)
+	s := string(b)
+	if strings.Count(s, "baton budget --hook") != 1 || !strings.Contains(s, "other-hook") || !strings.Contains(s, `"mine"`) || !strings.Contains(s, `"model": "opus"`) {
+		t.Fatalf("settings:\n%s", s)
+	}
+	if strings.Index(s, `"model"`) > strings.Index(s, `"hooks"`) {
+		t.Fatal("key order changed")
+	}
+}

@@ -95,7 +95,58 @@ func Install(p paths.Paths, o Options) ([]string, error) {
 	}
 	notes = append(notes, "Installed /usage-all, /fanout and the baton-setup skill")
 	n, err := setStatusLine(p)
+	notes = append(notes, n...)
+	if err != nil {
+		return notes, err
+	}
+	n, err = setUsageHook(p)
 	return append(notes, n...), err
+}
+
+// BudgetHookCommand runs on every prompt so Claude sees its own account's usage (silent below 50%).
+const BudgetHookCommand = "~/.baton/bin/baton budget --hook"
+
+// setUsageHook registers BudgetHookCommand as a UserPromptSubmit hook in the main account's
+// settings.json (shared with the other accounts), keeping every other hook and the key order.
+func setUsageHook(p paths.Paths) ([]string, error) {
+	f := filepath.Join(p.ClaudeMain, "settings.json")
+	raw, err := fsx.ReadFile(f)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	skip := []string{"settings.json has an unexpected format, not adding the usage reminder."}
+	obj := []jsonobj.KV{}
+	if len(bytes.TrimSpace(raw)) > 0 {
+		if obj, err = jsonobj.Parse(raw); err != nil {
+			return skip, nil
+		}
+	}
+	hooks := []jsonobj.KV{}
+	if v, ok := jsonobj.Get(obj, "hooks"); ok {
+		if hooks, err = jsonobj.Parse(v); err != nil {
+			return skip, nil
+		}
+	}
+	var groups []any
+	if v, ok := jsonobj.Get(hooks, "UserPromptSubmit"); ok && json.Unmarshal(v, &groups) != nil {
+		return skip, nil
+	}
+	if cur, _ := json.Marshal(groups); strings.Contains(string(cur), "baton budget") {
+		return []string{"Usage reminder already set up."}, nil
+	}
+	groups = append(groups, map[string]any{"hooks": []any{map[string]any{"type": "command", "command": BudgetHookCommand, "timeout": 10}}})
+	g, _ := json.Marshal(groups)
+	hooks = jsonobj.Set(hooks, "UserPromptSubmit", g)
+	obj = jsonobj.Set(obj, "hooks", jsonobj.Encode(hooks))
+	var out bytes.Buffer
+	if err := json.Indent(&out, jsonobj.Encode(obj), "", "  "); err != nil {
+		return nil, err
+	}
+	out.WriteString("\n")
+	if err := fsx.WriteAtomic(f, out.Bytes()); err != nil {
+		return nil, err
+	}
+	return []string{"Claude now sees its own usage from 50% on, to plan its work (a prompt hook)."}, nil
 }
 
 // setProfileLine removes lines containing any of old (the previous baton versions) and adds line

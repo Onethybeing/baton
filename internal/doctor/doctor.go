@@ -75,6 +75,7 @@ func Run(p paths.Paths, o shell.Options) []Check {
 		StatusLine struct {
 			Command string `json:"command"`
 		} `json:"statusLine"`
+		Hooks json.RawMessage `json:"hooks"`
 	}
 	b, err := fsx.ReadFile(filepath.Join(p.ClaudeMain, "settings.json"))
 	switch {
@@ -86,6 +87,11 @@ func Run(p paths.Paths, o shell.Options) []Check {
 		add(OK, "Status line", "shows the active account", "")
 	default:
 		add(Fail, "Status line", "does not show the account (command: "+orNone(settings.StatusLine.Command)+")", fixInstall)
+	}
+	if strings.Contains(string(settings.Hooks), "baton budget") {
+		add(OK, "Usage reminder", "Claude sees its own usage from 50% on", "")
+	} else {
+		add(Warn, "Usage reminder", "Claude does not see its own usage (prompt hook missing)", fixInstall)
 	}
 
 	// slash commands and the setup skill are current

@@ -14,6 +14,7 @@ Start with `baton doctor`; `baton doctor --fix` repairs what `baton install` can
 | Gemini worker: "does not trust this folder" | Run `gemini` once in `~/.baton/fanout` and choose to trust it, or use visible terminals. |
 | Gemini CLI won't log in with a Google account | Google no longer accepts personal Google logins for Gemini CLI; use an API key (`GEMINI_API_KEY`) or Vertex AI. |
 | `baton find` doesn't list some OpenCode chats | OpenCode lists one folder at a time; run `baton find` in that project folder. |
+| Don't want Claude to see its usage | Remove the `baton budget --hook` entry under `hooks` → `UserPromptSubmit` in `~/.claude/settings.json` (`baton doctor` will then show a warning you can ignore). |
 | Colors or animation unwanted | `NO_COLOR=1`, `BATON_NO_ANIMATION=1`, `BATON_NO_SPINNER=1` (see [Configuration](configuration.md)). |
 
 Still stuck? Open an issue with the output of `baton doctor` (it shows no secrets):

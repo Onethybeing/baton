@@ -11,6 +11,7 @@ import (
 
 	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/agents"
+	"github.com/Onethybeing/baton/internal/claude"
 	"github.com/Onethybeing/baton/internal/ledger"
 	"github.com/Onethybeing/baton/internal/paths"
 )
@@ -35,7 +36,15 @@ func noteBy(p paths.Paths) string {
 	default:
 		return "you"
 	}
-	home := os.Getenv(env)
+	if name := accountFor(p, tool, os.Getenv(env)); name != "" {
+		return tool + " (" + name + ")"
+	}
+	return tool
+}
+
+// accountFor: the baton account of tool whose folder home (the tool's home variable) names; "" if
+// none. An empty home is the tool's default folder (Claude: the main account).
+func accountFor(p paths.Paths, tool, home string) string {
 	list, _ := accounts.Load(p)
 	for _, a := range list {
 		if a.Agent != tool {
@@ -49,10 +58,27 @@ func noteBy(p paths.Paths) string {
 			dir = filepath.Dir(dir) // GEMINI_CLI_HOME holds .gemini
 		}
 		if accounts.Norm(dir) == accounts.Norm(home) {
-			return tool + " (" + a.Name + ")"
+			return a.Name
 		}
 	}
-	return tool
+	return ""
+}
+
+// baton budget [--hook]: this Claude account's usage, so Claude can plan to finish cleanly. --hook is
+// the per-prompt reminder `baton install` registers: silent below 50%, never fails the prompt.
+func cmdBudget(args []string, out io.Writer) int {
+	p := paths.FromEnv()
+	hook := len(args) > 0 && args[0] == "--hook"
+	name := accountFor(p, "claude", os.Getenv("CLAUDE_CONFIG_DIR"))
+	if name == "" {
+		if !hook {
+			fmt.Fprintln(out, "This Claude folder is not a baton account (see baton accounts list).")
+		}
+		return 0
+	}
+	s, ok := claude.ReadSnapshot(p, name)
+	fmt.Fprint(out, claude.Budget(name, s, ok, time.Now(), hook))
+	return 0
 }
 
 // baton note ...: add to the project's shared memory (see internal/ledger).

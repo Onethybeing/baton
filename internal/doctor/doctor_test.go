@@ -48,6 +48,9 @@ func TestFreshMachineNeedsInstall(t *testing.T) {
 	if !Failed(checks) {
 		t.Fatal("fresh machine should report failures")
 	}
+	if c := find(checks, "Usage reminder"); c.Status != Warn || !NeedsInstall(checks) {
+		t.Fatalf("missing usage reminder should be a warning that --fix repairs: %+v", c)
+	}
 }
 
 func TestHealthyAfterInstall(t *testing.T) {
@@ -56,7 +59,7 @@ func TestHealthyAfterInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	checks := Run(p, o)
-	for _, n := range []string{"Shell profile", "Status line", "Slash commands", "Setup skill", "Accounts", "Claude Code", "git"} {
+	for _, n := range []string{"Shell profile", "Status line", "Usage reminder", "Slash commands", "Setup skill", "Accounts", "Claude Code", "git"} {
 		if c := find(checks, n); c.Status != OK {
 			t.Fatalf("%s: %+v", n, c)
 		}

@@ -72,6 +72,7 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 - MCP sharing is union-only so nothing is lost when a running Claude rewrites its `.claude.json`; removal is an explicit menu action.
 - Folder rules preselect (never auto-start) the account; the most specific folder wins.
 - Per-account `--model`/`--effort` are added at launch unless the user typed them.
+- Usage awareness: `baton budget [--hook]` (`claude.Budget`). `baton install` adds `~/.baton/bin/baton budget --hook` as a `UserPromptSubmit` hook in the main settings.json (shared); plain stdout from that hook becomes context. Silent below 50% used, one line from 50%, advice to finish cleanly from 80%/95%; never suggests another account. Account from `CLAUDE_CONFIG_DIR` via `accountFor` (shared with `baton note`). `doctor` warns if the hook is missing. Based on BudgetThinker (arXiv:2508.17196): repeated reminders beat one stated budget.
 - Usage warning: `BATON_WARN` (default 90); shows only `⚠ N% used · resets in …`. No "switch to another account" tip and no most-room line in `/usage-all` (decided 2026-12-05: Anthropic's Usage Policy bans bypassing usage restrictions; keep baton about separate accounts and handoff).
 - `baton.sh` reads the account list with `IFS=$'\x1f'`: with tabs, bash merges empty fields and shifts later ones.
 - New-account login: the browser is usually signed in to another account, so the user opens the login link in a private window.

@@ -19,8 +19,8 @@ read only what you need to split the work.
   as an exact contract in the brief so every worker codes against the same names.
 
 ## 2. Assign
-- `~/.baton/bin/baton fan accounts` lists accounts, their agent and usage room.
-- Hard, design-heavy or cross-cutting parts: a Claude account with the most 5h room (consider `"model": "opus"`).
+- `~/.baton/bin/baton fan accounts` lists accounts, their agent, model and current usage.
+- Hard, design-heavy or cross-cutting parts: a Claude account (consider `"model": "opus"`).
 - Mechanical parts (tests, docs, renames, boilerplate): Codex or Copilot accounts, or a Claude account with `"model": "sonnet"`.
 - Avoid accounts marked "nearly full". Spread workers across accounts so no single limit is drained.
   Two workers may share an account if needed. Respect `--accounts` and `--max`.
@@ -28,7 +28,7 @@ read only what you need to split the work.
 ## 3. Write the plan (compact: every worker reads the brief, so each extra line costs N times)
 `~/.baton/bin/baton fan new "<short goal>"` prints the run folder. Write into it:
 - `plan.json`:
-  `{"tasks": [{"id": 1, "title": "Auth API", "owns": ["src/auth/**"], "account": "<name>", "model": "", "why": "hard, most room"}]}`
+  `{"tasks": [{"id": 1, "title": "Auth API", "owns": ["src/auth/**"], "account": "<name>", "model": "", "why": "hard, cross-cutting"}]}`
   ids are short (1, 2, 3...); `owns` lists the files/globs only this worker may change (no overlaps between workers).
 - `brief.md` (about 1,000-1,500 tokens, shared by all): the goal; project facts a worker needs (stack, how to run
   checks, code conventions); the **contracts** between parts (exact names, signatures, file paths, data shapes);

@@ -34,7 +34,7 @@ Keep your work and personal Claude accounts on one computer, pick an account and
 | **Usage warning** | At 90% usage the status bar warns you and shows when the window resets. |
 | **`/usage-all`** | 5-hour and 7-day usage of every account in one table. |
 | **Other coding agents** | Accounts can also be **Codex**, **GitHub Copilot CLI**, **Gemini CLI** or **OpenCode** (each with its own login). Switching between tools hands over a short notes file (recent requests, last reply, changed files), so the next tool picks up the work. |
-| **Fan-out** | `/fanout <task>` inside Claude: the lead splits the task into independent parts, gives each worker a short shared brief plus its own task card, and runs them in parallel, each in its own git worktree, on the account or tool with the most room. Background (auto-edit) or visible terminals, switchable per worker; a live dashboard (`baton fan`); results merged into one branch. |
+| **Fan-out** | `/fanout <task>` inside Claude: the lead splits the task into independent parts, gives each worker a short shared brief plus its own task card, and runs them in parallel, each in its own git worktree, on the account or tool that fits each part. Background (auto-edit) or visible terminals, switchable per worker; a live dashboard (`baton fan`); results merged into one branch. |
 | **Easy login** | Shows which email each account uses, and how to log a new account in through a private window so the others stay logged in. |
 | **Safe by design** | Never reads or prints credentials. Deleting an account unlinks shared folders first, so shared data is never touched. A damaged account list is backed up and recovered. |
 
@@ -65,6 +65,12 @@ The installer puts the binary in `~/.baton/bin` (after checking its SHA-256) and
 line to your shell profile, installs `/usage-all` and `/fanout`, and points the status line at `baton statusline`.
 Your existing status line is kept and shown after the account tag (backup: `settings.json.bak`). Run it again to
 update. Then open a new terminal and run `baton` (`cc` works too).
+
+**As a Claude Code plugin** (adds `/usage-all`, `/fanout` and the setup skill, which installs the binary):
+
+```
+/plugin install baton --marketplace Onethybeing/baton
+```
 
 **Let your coding agent do it:** ask Claude Code, Codex or Copilot to *"set up baton using `skills/baton-setup/SKILL.md`
 from github.com/Onethybeing/baton"*. The skill covers checks, install, verification, accounts and troubleshooting, and
@@ -115,8 +121,8 @@ Set `BATON_WARN` (default `90`) to change the usage-warning threshold.
 `/fanout add login, signup and their tests` (inside Claude, in a git repo):
 
 1. **Plan.** The lead Claude looks only at what it needs, decides whether the task really splits into independent parts
-   (if not, it says so and does it directly), and assigns each part: hard parts to a Claude account with the most
-   5-hour room, mechanical ones (tests, docs, boilerplate) to Codex, Copilot or a cheaper model.
+   (if not, it says so and does it directly), and assigns each part: hard parts to a Claude account (Opus if
+   you like), mechanical ones (tests, docs, boilerplate) to Codex, Copilot or a cheaper model.
 2. **Context, compact.** Every worker gets the same short `brief.md` (goal, conventions, exact contracts between parts)
    and its own `card-<id>.md` (owned files, check to run). No chat history, so each worker starts lean.
 3. **Run.** You choose per run, and can switch per worker:

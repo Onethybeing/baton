@@ -1,0 +1,16 @@
+{
+  "name": "baton",
+  "description": "baton: switch Claude Code accounts and keep the same chat, hand work to other coding agents, fan out tasks.",
+  "owner": {
+    "name": "Onethybeing",
+    "url": "https://github.com/Onethybeing"
+  },
+  "plugins": [
+    {
+      "name": "baton",
+      "source": "./",
+      "description": "Switch Claude Code accounts mid-task and keep the same chat; hand work to other coding agents; fan out tasks.",
+      "version": "1.2.1"
+    }
+  ]
+}

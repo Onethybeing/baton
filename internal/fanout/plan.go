@@ -92,7 +92,7 @@ func ago(d time.Duration) string {
 	return fmt.Sprintf("%dh %dm", m/60, m%60)
 }
 
-// AccountsTable: accounts, agents and usage room, for the lead's assignment.
+// AccountsTable: accounts, agents, models and current usage, for the lead's assignment.
 func AccountsTable(p paths.Paths, w io.Writer) {
 	inst := map[string]bool{}
 	for _, a := range agents.Installed(p, false) {

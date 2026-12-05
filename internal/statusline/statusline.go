@@ -149,7 +149,7 @@ func Run(p paths.Paths, in []byte, getenv func(string) string, out io.Writer) er
 	return err
 }
 
-// warning: at BATON_WARN % (default 90) suggest the account with the most room left.
+// warning: at BATON_WARN % (default 90) show the usage and when the window resets.
 func warning(p paths.Paths, name string, five, seven *window, warnEnv string) (string, float64, bool) {
 	used := 0.0
 	for _, w := range []*window{five, seven} {

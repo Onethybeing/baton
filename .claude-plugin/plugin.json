@@ -1,0 +1,10 @@
+{
+  "name": "baton",
+  "version": "1.2.1",
+  "description": "Switch Claude Code accounts mid-task and keep the same chat; hand work to Codex, Copilot, Gemini or OpenCode; fan out tasks. Adds /usage-all, /fanout and the baton-setup skill, which installs the baton binary.",
+  "author": { "name": "Onethybeing", "url": "https://github.com/Onethybeing" },
+  "homepage": "https://github.com/Onethybeing/baton",
+  "repository": "https://github.com/Onethybeing/baton",
+  "license": "MIT",
+  "keywords": ["accounts", "handoff", "codex", "copilot", "gemini", "opencode", "fan-out", "usage"]
+}

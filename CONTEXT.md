@@ -157,6 +157,9 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 
 - Sponsors: `.github/FUNDING.yml` (Buy Me a Coffee: onethybeing) gives the repo its Sponsor button; README has a badge and a Support section.
 
+- Claude Code plugin: the repo is its own marketplace (`.claude-plugin/marketplace.json` → plugin `baton` at `./`, `.claude-plugin/plugin.json`, icon). It ships `commands/` and `skills/baton-setup`; install with `/plugin install baton --marketplace Onethybeing/baton`. Keep `version` in both files equal to the release; check with `claude plugin validate .`.
+- Fan-out wording is neutral (no "most room" in /fanout or the README); `baton fan accounts` still shows each account's usage.
+
 ## Ideas / next
 - Go rewrite: built, tested and cut over on the dev PC (old Node/PowerShell files removed); first release still to do.
 - More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `agents.Table` in `internal/agents/table.go` once their flags are verified (issue #9).

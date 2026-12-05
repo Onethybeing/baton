@@ -66,7 +66,7 @@ line to your shell profile, installs `/usage-all` and `/fanout`, and points the 
 Your existing status line is kept and shown after the account tag (backup: `settings.json.bak`). Run it again to
 update. Then open a new terminal and run `baton` (`cc` works too).
 
-**As a Claude Code plugin** (adds `/usage-all`, `/fanout` and the setup skill, which installs the binary):
+**As a Claude Code plugin** (adds `/baton:usage-all`, `/baton:fanout` and the setup skill, which installs the binary; the short `/usage-all` and `/fanout` names come from `baton install`):
 
 ```
 /plugin install baton --marketplace Onethybeing/baton

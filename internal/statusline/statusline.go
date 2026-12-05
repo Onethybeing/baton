@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -150,16 +149,6 @@ func Run(p paths.Paths, in []byte, getenv func(string) string, out io.Writer) er
 	return err
 }
 
-func free(w *window, now time.Time) float64 {
-	if w == nil || w.UsedPercentage == nil {
-		return 100
-	}
-	if w.ResetsAt != 0 && w.ResetsAt*1000 <= float64(now.UnixMilli()) {
-		return 100
-	}
-	return 100 - *w.UsedPercentage
-}
-
 // warning: at BATON_WARN % (default 90) suggest the account with the most room left.
 func warning(p paths.Paths, name string, five, seven *window, warnEnv string) (string, float64, bool) {
 	used := 0.0
@@ -175,35 +164,13 @@ func warning(p paths.Paths, name string, five, seven *window, warnEnv string) (s
 	if used < warnAt {
 		return "", used, false
 	}
-	now := time.Now()
-	own := reWord.ReplaceAllString(name, "_")
-	bestName, bestRoom, found := "", int64(0), false
-	dir := filepath.Join(p.BatonHome, "usage")
-	entries, _ := os.ReadDir(dir)
-	for _, e := range entries {
-		other := strings.TrimSuffix(e.Name(), ".json")
-		if !strings.HasSuffix(e.Name(), ".json") || other == own {
-			continue
-		}
-		b, err := fsx.ReadFile(filepath.Join(dir, e.Name()))
-		if err != nil {
-			continue
-		}
-		var s struct {
-			FiveHour *window `json:"five_hour"`
-			SevenDay *window `json:"seven_day"`
-		}
-		if json.Unmarshal(b, &s) != nil {
-			continue
-		}
-		room := jsRound(math.Min(free(s.FiveHour, now), free(s.SevenDay, now)))
-		if !found || room > bestRoom {
-			bestName, bestRoom, found = other, room, true
+	// usage and reset time only: no "switch to another account" tip (Usage Policy: don't bypass usage restrictions)
+	seg := fmt.Sprintf("⚠ %d%% used", jsRound(used))
+	for _, w := range []*window{five, seven} {
+		if w != nil && w.UsedPercentage != nil && *w.UsedPercentage == used && w.ResetsAt > float64(time.Now().Unix()) {
+			seg += " · resets in " + claude.Until(w.ResetsAt, time.Now())
+			break
 		}
 	}
-	tip := "switch account? (/exit, S)"
-	if found {
-		tip = fmt.Sprintf("switch? %s %d%% free", bestName, bestRoom)
-	}
-	return fmt.Sprintf("⚠ %d%% · %s", jsRound(used), tip), used, true
+	return seg, used, true
 }

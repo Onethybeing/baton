@@ -31,7 +31,7 @@ Keep your work and personal Claude accounts on one computer, pick an account and
 | **Separate accounts** | `baton accounts separate <name> on` keeps an account apart (e.g. a work org): its own chats, skills, settings and MCP servers. Switching to or from it hands over with a notes file instead of resuming the same chat. |
 | **Folder rules** | Bind a folder to an account; in that folder (and below) baton preselects it and marks it `<- this folder`. |
 | **Per-account defaults** | Default `--model` and `--effort` per account. Flags you type still win. |
-| **Limit warning** | At 90% usage the status bar suggests the account with the most room left. |
+| **Usage warning** | At 90% usage the status bar warns you and shows when the window resets. |
 | **`/usage-all`** | 5-hour and 7-day usage of every account in one table. |
 | **Other coding agents** | Accounts can also be **Codex**, **GitHub Copilot CLI**, **Gemini CLI** or **OpenCode** (each with its own login). Switching between tools hands over a short notes file (recent requests, last reply, changed files), so the next tool picks up the work. |
 | **Fan-out** | `/fanout <task>` inside Claude: the lead splits the task into independent parts, gives each worker a short shared brief plus its own task card, and runs them in parallel, each in its own git worktree, on the account or tool with the most room. Background (auto-edit) or visible terminals, switchable per worker; a live dashboard (`baton fan`); results merged into one branch. |
@@ -41,7 +41,7 @@ Keep your work and personal Claude accounts on one computer, pick an account and
 <p align="center"><img src="docs/switch.svg" alt="Pass the baton: switch account and continue the same chat" width="820"></p>
 
 <p align="center">
-  <img src="docs/statusline.svg" alt="Status bar with account tag and limit warning" width="700"><br>
+  <img src="docs/statusline.svg" alt="Status bar with account tag and usage warning" width="700"><br>
   <img src="docs/usage.svg" alt="/usage-all table" width="700">
 </p>
 
@@ -64,8 +64,7 @@ curl -fsSL https://github.com/Onethybeing/baton/releases/latest/download/install
 The installer puts the binary in `~/.baton/bin` (after checking its SHA-256) and runs `baton install`, which adds one
 line to your shell profile, installs `/usage-all` and `/fanout`, and points the status line at `baton statusline`.
 Your existing status line is kept and shown after the account tag (backup: `settings.json.bak`). Run it again to
-update. Then open a new terminal and run `baton` (`cc` works too). While the repository is private, the installer
-downloads through the GitHub CLI (`gh auth login` first).
+update. Then open a new terminal and run `baton` (`cc` works too).
 
 **Let your coding agent do it:** ask Claude Code, Codex or Copilot to *"set up baton using `skills/baton-setup/SKILL.md`
 from github.com/Onethybeing/baton"*. The skill covers checks, install, verification, accounts and troubleshooting, and
@@ -87,7 +86,7 @@ later you can just ask Claude to add an account or fix baton.
 | `baton handoff --export` / `--import <file>` | One zip with the handoff notes, uncommitted changes and new files, to continue on another PC or hand to a teammate |
 | `baton memory` / `memory sync --write` | Keep CLAUDE.md, AGENTS.md, GEMINI.md and Copilot's instructions in step (dry run without `--write`) |
 | `baton find <text>` | Search chats of every tool, folder and account (titles and your requests; OpenCode: titles of the current folder); pick one to reopen it |
-| `baton usage --history` | Daily usage peaks of the last 7 days per account (`/usage-all` also names the account with the most room) |
+| `baton usage --history` | Daily usage peaks of the last 7 days per account |
 | `--json` on `baton accounts list`, `baton usage`, `baton fan list` | Machine-readable output for scripts |
 | `baton completion powershell\|bash\|zsh` | Tab completion (already loaded by the profile line from `baton install`) |
 | `NO_COLOR=1` | Turns off colors everywhere (bold and the selected row stay) |
@@ -109,7 +108,7 @@ Claude to Claude switches still continue the exact same chat.
 **Logging in a new account:** add it, type `/login` in Claude, close the page that opens, and open the printed
 link in a private/incognito window. Otherwise the browser reuses the account it is already signed in to.
 
-Set `BATON_WARN` (default `90`) to change the limit-warning threshold.
+Set `BATON_WARN` (default `90`) to change the usage-warning threshold.
 
 ## Fan-out
 
@@ -226,21 +225,6 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
 | `skills/baton-setup/SKILL.md` | Agent skill: lets a coding agent install, check, extend or repair baton (embedded, installed to `~/.claude/skills`) |
 | `install.ps1`, `install.sh` | Download the release binary, check it, run `baton install` |
 | `tests/e2e` | Terminal end-to-end tests with stand-in agents (`pty_test.py`) |
-
-## Compared with other switchers
-
-| | **baton** | [fprochazka/claude-code-auth-switch](https://github.com/fprochazka/claude-code-auth-switch) | [ukogan/claude-account-switcher](https://github.com/ukogan/claude-account-switcher) | [keven-bardales/claude-account-switcher](https://github.com/keven-bardales/claude-account-switcher) |
-|---|---|---|---|---|
-| Windows | ✅ native | ❌ Linux only | ❌ | ✅ |
-| macOS / Linux | ✅ | ✅ (macOS untested) | ✅ | Linux |
-| Interactive menus | ✅ | ❌ | ❌ | confirm prompt |
-| Switch and keep the same chat | ✅ | ❌ | ❌ | ❌ |
-| Chat picker with titles | ✅ | ❌ | ❌ | ❌ |
-| Shared history / memory | ✅ | ✅ | partly | ❌ |
-| Usage of every account in one view | ✅ | ❌ (captures it per profile) | ❌ | ❌ |
-| Limit warning + suggestion | ✅ | ❌ | ❌ | ❌ |
-| Folder → account rules | ✅ | `add_dirs` only | ❌ | ✅ |
-| Per-account model / effort | ✅ | ✅ (+ env, roles) | ❌ | ❌ |
 
 ## Limits
 

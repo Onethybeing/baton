@@ -57,35 +57,3 @@ func TestHistoryTable(t *testing.T) {
 		t.Fatalf("got:\n%s", got)
 	}
 }
-
-func TestUsageTableMostRoom(t *testing.T) {
-	p := tp(t)
-	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
-	accounts.Save(p, []accounts.Account{{Name: "main", Agent: "claude"}, {Name: "work", Dir: "W", Agent: "claude"}})
-	put(t, SnapshotFile(p, "main"), `{"updatedAt":`+itoa(now.UnixMilli())+`,"five_hour":{"used_percentage":80,"resets_at":`+itoa(now.Unix()+600)+`}}`, time.Time{})
-	put(t, SnapshotFile(p, "work"), `{"updatedAt":`+itoa(now.UnixMilli())+`,"five_hour":{"used_percentage":20,"resets_at":`+itoa(now.Unix()+3600)+`}}`, time.Time{})
-	if got := UsageTable(p, "", now); !strings.Contains(got, "Most room now: work (5h 20% used, resets in 1h 0m; 7d unknown)") {
-		t.Fatalf("got:\n%s", got)
-	}
-}
-
-func TestMostRoomIgnoresAccountsWithoutNumbers(t *testing.T) {
-	p := tp(t)
-	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
-	accounts.Save(p, []accounts.Account{{Name: "main", Agent: "claude"}, {Name: "work", Dir: "W", Agent: "claude"}})
-	put(t, SnapshotFile(p, "main"), `{"updatedAt":1,"five_hour":{"resets_at":1}}`, time.Time{}) // no used_percentage
-	put(t, SnapshotFile(p, "work"), `{"updatedAt":1,"five_hour":{"used_percentage":20}}`, time.Time{})
-	if got := UsageTable(p, "", now); !strings.Contains(got, "Most room now: work") {
-		t.Fatalf("got:\n%s", got)
-	}
-}
-
-func TestMostRoomShowsSevenDay(t *testing.T) {
-	p := tp(t)
-	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
-	accounts.Save(p, []accounts.Account{{Name: "main", Agent: "claude"}})
-	put(t, SnapshotFile(p, "main"), `{"updatedAt":1,"five_hour":{"used_percentage":10},"seven_day":{"used_percentage":62.4}}`, time.Time{})
-	if got := UsageTable(p, "", now); !strings.Contains(got, "Most room now: main (5h 10% used; 7d 62% used)") {
-		t.Fatalf("got:\n%s", got)
-	}
-}

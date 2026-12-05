@@ -3,6 +3,7 @@ package statusline
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -75,18 +76,17 @@ func TestSnapshotKnownOnly(t *testing.T) {
 	}
 }
 
-func TestWarningSuggestsMostRoom(t *testing.T) {
+func TestWarningIsPlain(t *testing.T) {
 	p, _ := setup(t)
 	os.MkdirAll(filepath.Join(p.BatonHome, "usage"), 0o755)
-	os.WriteFile(filepath.Join(p.BatonHome, "usage", "a.json"), []byte(`{"five_hour":{"used_percentage":70}}`), 0o644)
-	os.WriteFile(filepath.Join(p.BatonHome, "usage", "b.json"), []byte(`{"five_hour":{"used_percentage":30},"seven_day":{"used_percentage":20}}`), 0o644)
-	os.WriteFile(filepath.Join(p.BatonHome, "usage", "c.json"), []byte(`{"five_hour":{"used_percentage":99,"resets_at":1}}`), 0o644) // reset already: 100% free
-	got := runSL(t, p, `{"rate_limits":{"five_hour":{"used_percentage":95.4}}}`, map[string]string{"NO_COLOR": "1"})
-	if got != "● main |  | ⚠ 95% · switch? c 100% free" {
-		t.Fatalf("got %q", got)
+	os.WriteFile(filepath.Join(p.BatonHome, "usage", "b.json"), []byte(`{"five_hour":{"used_percentage":30}}`), 0o644)
+	reset := time.Now().Add(80*time.Minute + 20*time.Second).Unix()
+	got := runSL(t, p, fmt.Sprintf(`{"rate_limits":{"five_hour":{"used_percentage":95.4,"resets_at":%d}}}`, reset), map[string]string{"NO_COLOR": "1"})
+	if got != "● main |  | ⚠ 95% used · resets in 1h 20m" {
+		t.Fatalf("got %q (no account suggestion, just usage and reset)", got)
 	}
-	if got := runSL(t, p, `{"rate_limits":{"five_hour":{"used_percentage":50}}}`, map[string]string{"NO_COLOR": "1", "BATON_WARN": "40"}); !strings.Contains(got, "⚠ 50%") {
-		t.Fatalf("BATON_WARN ignored: %q", got)
+	if got := runSL(t, p, `{"rate_limits":{"five_hour":{"used_percentage":50}}}`, map[string]string{"NO_COLOR": "1", "BATON_WARN": "40"}); got != "● main |  | ⚠ 50% used" {
+		t.Fatalf("BATON_WARN / no reset time: %q", got)
 	}
 }
 

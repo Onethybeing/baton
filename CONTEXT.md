@@ -28,7 +28,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `internal/accounts` | `accounts.json` load/repair/save (accepts PowerShell 5.1 files), add/rename/remove/bind/unbind/defaults, labels, last used |
 | `internal/share` | Junctions (Windows API, no cmd.exe) / symlinks to `~/.claude`, newest-wins `settings.json`/`CLAUDE.md`, safe account delete |
 | (separate accounts) | `Separate`, saved as `"separate": true` only when on): `share.Sync` and `SyncMCP` skip them, `share.Unlink` removes only their links (shared files stay in main), `share.ChatPaths` points chat readers at the folder Claude itself reads (own when separate or when its projects folder is a real folder), and the launch loop hands over with notes instead of resuming across them. main cannot be separate. |
-| `internal/claude` | Recent chats of a folder, usage snapshots + `/usage-all` table (with the most-room line), usage history (`usage/<name>.history.jsonl`, every 10 min, 14 days), MCP union sync / list / remove |
+| `internal/claude` | Recent chats of a folder, usage snapshots + `/usage-all` table, usage history (`usage/<name>.history.jsonl`, every 10 min, 14 days), MCP union sync / list / remove |
 | `internal/statusline` | `● <account>` tag + the user's own status line (5 s timeout), runs/<id>.txt, usage snapshots, limit warning |
 | `internal/agents` | Codex / Copilot / Gemini table and launch args (Gemini: `GEMINI_CLI_HOME` is the folder holding `.gemini`, so extra accounts live in `~/.gemini-<name>/.gemini`; chats in `<home>/tmp/<id>/chats/*.jsonl|json`, id from `<home>/projects.json` or sha256(project root); `$rewindTo`/`$patch`/`$set` records replayed), installed agents (24 h cache), npm shim resolution, chat readers (Claude, Codex .zst, Copilot), handoff notes |
 | `internal/launch` | Flag handling, starting tools as an account (Ctrl+C goes to the tool), the pass-the-baton loop (`Loop` with UI + Runner interfaces) |
@@ -71,7 +71,7 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 - MCP sharing is union-only so nothing is lost when a running Claude rewrites its `.claude.json`; removal is an explicit menu action.
 - Folder rules preselect (never auto-start) the account; the most specific folder wins.
 - Per-account `--model`/`--effort` are added at launch unless the user typed them.
-- Limit warning threshold: `BATON_WARN` (default 90); suggests the account with the most room (5h and 7d, reset windows count as free).
+- Usage warning: `BATON_WARN` (default 90); shows only `⚠ N% used · resets in …`. No "switch to another account" tip and no most-room line in `/usage-all` (decided 2026-12-05: Anthropic's Usage Policy bans bypassing usage restrictions; keep baton about separate accounts and handoff).
 - `baton.sh` reads the account list with `IFS=$'\x1f'`: with tabs, bash merges empty fields and shifts later ones.
 - New-account login: the browser is usually signed in to another account, so the user opens the login link in a private window.
 - Deleting an account unlinks links first, then deletes the folder, so shared data is never followed.

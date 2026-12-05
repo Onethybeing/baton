@@ -10,7 +10,7 @@
       "name": "baton",
       "source": "./",
       "description": "Switch Claude Code accounts mid-task and keep the same chat; hand work to other coding agents; fan out tasks.",
-      "version": "1.2.1"
+      "version": "1.3.0"
     }
   ]
 }

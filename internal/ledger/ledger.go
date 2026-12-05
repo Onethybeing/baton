@@ -1,0 +1,196 @@
+// Package ledger is a project's shared memory across agents and accounts (`baton note`,
+// `baton context`): decisions, todos, gotchas, notes, and one line per handoff. Every tool reads the
+// same entries, so a chain like Claude -> Codex -> Gemini keeps what was decided and why.
+// Stored in ~/.baton/context/<project>.jsonl (outside the repo), keyed by the git root so all
+// subfolders of a repo share it.
+package ledger
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/Onethybeing/baton/internal/fsx"
+	"github.com/Onethybeing/baton/internal/paths"
+)
+
+// Kinds an entry can have; "done" closes a todo by its number.
+var Kinds = []string{"decision", "todo", "done", "gotcha", "note", "handoff"}
+
+// How many entries of each section Render shows (newest first; open todos are all kept up to MaxTodos).
+const (
+	MaxDecisions = 15
+	MaxTodos     = 20
+	MaxGotchas   = 10
+	MaxNotes     = 5
+	MaxHandoffs  = 8
+	maxText      = 300
+)
+
+// Entry is one line of the ledger. ID is its 1-based position.
+type Entry struct {
+	ID   int    `json:"-"`
+	T    int64  `json:"t"`              // unix ms
+	Kind string `json:"kind"`           // see Kinds
+	By   string `json:"by,omitempty"`   // "claude (work)", "you", ...
+	Text string `json:"text,omitempty"` // the fact
+	Ref  int    `json:"ref,omitempty"`  // done: the todo it closes
+}
+
+var reNotWord = regexp.MustCompile(`[^a-zA-Z0-9]+`)
+
+// Root: the git root of dir, or dir itself outside a repo.
+func Root(dir string) string {
+	if abs, err := filepath.Abs(dir); err == nil {
+		dir = abs
+	}
+	cmd := exec.Command("git", "rev-parse", "--show-toplevel")
+	cmd.Dir = dir
+	if out, err := cmd.Output(); err == nil {
+		if r := strings.TrimSpace(string(out)); r != "" {
+			return filepath.Clean(r)
+		}
+	}
+	return dir
+}
+
+// File: where dir's ledger lives.
+func File(p paths.Paths, dir string) string {
+	key := strings.Trim(reNotWord.ReplaceAllString(strings.ToLower(Root(dir)), "-"), "-")
+	return filepath.Join(p.BatonHome, "context", key+".jsonl")
+}
+
+// Load reads dir's entries in order (a damaged line is skipped, not fatal).
+func Load(p paths.Paths, dir string) []Entry {
+	b, err := fsx.ReadFile(File(p, dir))
+	if err != nil {
+		return nil
+	}
+	var out []Entry
+	for i, line := range strings.Split(string(b), "\n") {
+		var e Entry
+		if strings.TrimSpace(line) == "" || json.Unmarshal([]byte(line), &e) != nil {
+			continue
+		}
+		e.ID = i + 1
+		out = append(out, e)
+	}
+	return out
+}
+
+// shortcut: read-modify-write, so two tools noting at the same instant can drop one entry; use a
+// lock file if fan-out workers ever write here concurrently.
+func appendEntry(p paths.Paths, dir string, e Entry) (int, error) {
+	f := File(p, dir)
+	old, _ := fsx.ReadFile(f)
+	line, err := json.Marshal(e)
+	if err != nil {
+		return 0, err
+	}
+	if len(old) > 0 && old[len(old)-1] != '\n' {
+		old = append(old, '\n')
+	}
+	if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
+		return 0, err
+	}
+	id := strings.Count(string(old), "\n") + 1
+	return id, fsx.WriteAtomic(f, append(append(old, line...), '\n'))
+}
+
+// Add records a fact of kind (not "done": use Done) and returns its number.
+func Add(p paths.Paths, dir, kind, text, by string, now time.Time) (int, error) {
+	if kind == "done" || !valid(kind) {
+		return 0, fmt.Errorf("unknown kind %q (use one of: decision, todo, gotcha, note)", kind)
+	}
+	text = strings.Join(strings.Fields(text), " ")
+	if text == "" {
+		return 0, fmt.Errorf("nothing to note")
+	}
+	return appendEntry(p, dir, Entry{T: now.UnixMilli(), Kind: kind, By: by, Text: text})
+}
+
+// Done closes todo number id.
+func Done(p paths.Paths, dir string, id int, by string, now time.Time) (int, error) {
+	for _, e := range Load(p, dir) {
+		if e.ID == id {
+			if e.Kind != "todo" {
+				return 0, fmt.Errorf("#%d is a %s, not a todo", id, e.Kind)
+			}
+			return appendEntry(p, dir, Entry{T: now.UnixMilli(), Kind: "done", By: by, Ref: id})
+		}
+	}
+	return 0, fmt.Errorf("no entry #%d", id)
+}
+
+func valid(kind string) bool {
+	for _, k := range Kinds {
+		if k == kind {
+			return true
+		}
+	}
+	return false
+}
+
+func short(s string) string {
+	if r := []rune(s); len(r) > maxText {
+		return string(r[:maxText-1]) + "…"
+	}
+	return s
+}
+
+// Render: dir's context as compact markdown (newest first per section, capped), or "" when empty.
+func Render(p paths.Paths, dir string) string {
+	all := Load(p, dir)
+	if len(all) == 0 {
+		return ""
+	}
+	closed := map[int]bool{}
+	for _, e := range all {
+		if e.Kind == "done" {
+			closed[e.Ref] = true
+		}
+	}
+	type section struct {
+		title, kind string
+		max         int
+	}
+	var b strings.Builder
+	for _, s := range []section{{"Decisions", "decision", MaxDecisions}, {"Open todos", "todo", MaxTodos},
+		{"Gotchas", "gotcha", MaxGotchas}, {"Notes", "note", MaxNotes}, {"Handoffs", "handoff", MaxHandoffs}} {
+		var lines []string
+		hidden := 0
+		for i := len(all) - 1; i >= 0; i-- {
+			e := all[i]
+			if e.Kind != s.kind || (s.kind == "todo" && closed[e.ID]) {
+				continue
+			}
+			if len(lines) == s.max {
+				hidden++
+				continue
+			}
+			day := time.UnixMilli(e.T).Format("2006-01-02") // local date
+			switch s.kind {
+			case "todo":
+				lines = append(lines, fmt.Sprintf("- #%d %s (%s, %s)", e.ID, short(e.Text), e.By, day))
+			case "handoff":
+				lines = append(lines, fmt.Sprintf("- %s %s: %s", day, e.By, short(e.Text)))
+			default:
+				lines = append(lines, fmt.Sprintf("- %s (%s, %s)", short(e.Text), e.By, day))
+			}
+		}
+		if len(lines) == 0 {
+			continue
+		}
+		fmt.Fprintf(&b, "## %s\n%s\n", s.title, strings.Join(lines, "\n"))
+		if hidden > 0 {
+			fmt.Fprintf(&b, "(%d older not shown)\n", hidden)
+		}
+		b.WriteString("\n")
+	}
+	return strings.TrimRight(b.String(), "\n") + "\n"
+}

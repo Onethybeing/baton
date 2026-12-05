@@ -14,6 +14,7 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 
+	"github.com/Onethybeing/baton/internal/ledger"
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
@@ -306,5 +307,24 @@ func TestOpenCodeHonorsXDGDataHome(t *testing.T) {
 	_, env, args := Launch("opencode", "", "", "", "last", "", "/u")
 	if env[1] != xdg || strings.Join(args, "|") != "-c" {
 		t.Fatalf("the user's own XDG_DATA_HOME is the default account: %v %q", env, args)
+	}
+}
+
+func TestHandoffCarriesProjectContext(t *testing.T) {
+	p := tp(t)
+	folder := filepath.Join(p.UserHome, "proj")
+	os.MkdirAll(folder, 0o755)
+	ledger.Add(p, folder, "decision", "keep the API in Go", "you", time.Now())
+	first, _ := Handoff(p, folder, "codex", "cx", "", "")
+	second, _ := Handoff(p, folder, "gemini", "gm", "", "")
+	if first != second {
+		t.Fatalf("same note file expected: %q %q", first, second)
+	}
+	b, _ := os.ReadFile(strings.TrimSpace(strings.SplitN(second, "first: ", 2)[1]))
+	note := string(b)
+	for _, want := range []string{"## Project context", "keep the API in Go", "codex (cx)", "gemini (gm)", "baton note"} {
+		if !strings.Contains(note, want) {
+			t.Fatalf("note misses %q:\n%s", want, note)
+		}
 	}
 }

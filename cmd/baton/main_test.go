@@ -420,3 +420,37 @@ func TestAccountsSeparateCommand(t *testing.T) {
 		t.Fatalf("bad value: code %d", code)
 	}
 }
+
+func TestNoteAndContextCommands(t *testing.T) {
+	sandbox(t)
+	t.Setenv("CLAUDECODE", "")
+	dir := t.TempDir()
+	t.Chdir(dir)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"note", "decision", "use", "sqlite"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "#1") {
+		t.Fatalf("note: %d %q %q", code, out.String(), errOut.String())
+	}
+	run([]string{"note", "todo", "add rate limit"}, &out, &errOut)
+	run([]string{"note", "just a remark"}, &out, &errOut) // no kind: a plain note
+	out.Reset()
+	if code := run([]string{"note", "done", "2"}, &out, &errOut); code != 0 {
+		t.Fatalf("done: %d %q", code, errOut.String())
+	}
+	out.Reset()
+	run([]string{"context"}, &out, &errOut)
+	c := out.String()
+	if !strings.Contains(c, "use sqlite (you,") || !strings.Contains(c, "just a remark") || strings.Contains(c, "add rate limit") {
+		t.Fatalf("context:\n%s", c)
+	}
+	if code := run([]string{"note"}, &out, &errOut); code != 2 {
+		t.Fatalf("empty note: code %d", code)
+	}
+	t.Setenv("CLAUDECODE", "1")
+	out.Reset()
+	run([]string{"note", "gotcha", "flaky test"}, &out, &errOut)
+	out.Reset()
+	run([]string{"context"}, &out, &errOut)
+	if !strings.Contains(out.String(), "flaky test (claude") {
+		t.Fatalf("a note written from Claude Code should say so:\n%s", out.String())
+	}
+}

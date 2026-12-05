@@ -80,6 +80,7 @@ a **Private/Incognito** window and sign in to the new account there. The other a
 | `/exit`, then **S** | pass the baton: switch account (same chat) or tool (handoff notes) |
 | `/usage-all` (in Claude) | 5-hour and 7-day usage of every account |
 | `/fanout <task>` (in Claude) | split a task across accounts/tools in parallel worktrees; `baton fan` shows the dashboard |
+| `/note` (in Claude), `baton note <kind> <text>` | shared project memory (decisions, todos, gotchas) that every account and tool sees; `baton context` shows it |
 
 ## Troubleshooting
 

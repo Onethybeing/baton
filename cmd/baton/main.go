@@ -17,7 +17,7 @@ var version = "dev" // set by the release build (-ldflags "-X main.version=...")
 func main() { os.Exit(run(os.Args[1:], nocolor.Writer(os.Stdout), nocolor.Writer(os.Stderr))) }
 
 const usage = `usage: baton [claude flags]            pick an account and a chat, then start (needs a terminal)
-       baton find | memory | doctor | notify | fan | install | shell-init | completion | usage | statusline | sessions | handoff | agents | accounts | mcp | version`
+       baton find | note | context | memory | doctor | notify | fan | install | shell-init | completion | usage | statusline | sessions | handoff | agents | accounts | mcp | version`
 
 // printJSON writes v as indented JSON (the --json options).
 func printJSON(out io.Writer, v any) int {
@@ -79,6 +79,10 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 		return cmdNotify(args[1:], out, errOut)
 	case "find":
 		return cmdFind(args[1:], out, errOut)
+	case "note":
+		return cmdNote(args[1:], out, errOut)
+	case "context":
+		return cmdContext(out)
 	case "memory":
 		return cmdMemory(args[1:], out, errOut)
 	case "mcp":

@@ -99,6 +99,8 @@ later you can just ask Claude to add an account or fix baton.
 | `baton fan` | Live dashboard of the newest fan-out run |
 | `baton handoff --export` / `--import <file>` | One zip with the handoff notes, uncommitted changes and new files, to continue on another PC or hand to a teammate |
 | `baton memory` / `memory sync --write` | Keep CLAUDE.md, AGENTS.md, GEMINI.md and Copilot's instructions in step (dry run without `--write`) |
+| `baton note [decision\|todo\|gotcha] <text>`, `baton note done <n>` | Shared project memory: facts every account and tool sees (also `/note` inside Claude) |
+| `baton context` | Show it: decisions, open todos, gotchas and the chain of handoffs. Every handoff note includes it |
 | `baton find <text>` | Search chats of every tool, folder and account (titles and your requests; OpenCode: titles of the current folder); pick one to reopen it |
 | `baton usage --history` | Daily usage peaks of the last 7 days per account |
 | `--json` on `baton accounts list`, `baton usage`, `baton fan list` | Machine-readable output for scripts |

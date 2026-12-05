@@ -4,7 +4,7 @@ package baton
 
 import "embed"
 
-// Commands are the slash commands (/usage-all, /fanout) copied to ~/.claude/commands.
+// Commands are the slash commands (/usage-all, /fanout, /note) copied to ~/.claude/commands.
 //
 //go:embed commands/*.md
 var Commands embed.FS

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Onethybeing/baton/internal/fsx"
+	"github.com/Onethybeing/baton/internal/ledger"
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
@@ -94,6 +95,20 @@ func Handoff(p paths.Paths, folder, fromAgent, fromAccount, chatID, fromDir stri
 		out = append(out, "## Repository state", "", "### Changed files (git status)", "```", changed, "```", "")
 		out = append(out, "### Diff size", "```", or(git(folder, "diff", "--stat"), "(none)"), "```", "")
 		out = append(out, "### Recent commits", "```", or(git(folder, "log", "--oneline", "-5"), "(none)"), "```", "")
+	}
+	// the shared project memory: this handoff joins the chain, then the whole context goes in the note
+	what := "(no chat found)"
+	if ok {
+		what = or(chat.Title, "(untitled)")
+		if len(chat.Asks) > 0 {
+			what += ": " + firstRunes(reSpaces.ReplaceAllString(chat.Asks[len(chat.Asks)-1], " "), 160)
+		}
+	}
+	ledger.Add(p, folder, "handoff", what, fmt.Sprintf("%s (%s)", fromAgent, fromAccount), time.Now())
+	if ctx := ledger.Render(p, folder); ctx != "" {
+		out = append(out, "## Project context (shared by every tool)", "",
+			strings.ReplaceAll(strings.TrimRight(ctx, "\n"), "## ", "### "), "",
+			"Record new decisions, todos and gotchas with `baton note decision|todo|gotcha <text>` (close a todo: `baton note done <n>`), so the next tool sees them.", "")
 	}
 	f := HandoffFile(p, folder)
 	if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {

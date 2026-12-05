@@ -6,6 +6,7 @@
 package ledger
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -61,8 +62,10 @@ func Root(dir string) string {
 
 // File: where dir's ledger lives.
 func File(p paths.Paths, dir string) string {
-	key := strings.Trim(reNotWord.ReplaceAllString(strings.ToLower(Root(dir)), "-"), "-")
-	return filepath.Join(p.BatonHome, "context", key+".jsonl")
+	root := strings.ToLower(Root(dir))
+	key := strings.Trim(reNotWord.ReplaceAllString(root, "-"), "-")
+	sum := sha256.Sum256([]byte(root)) // readable name + hash, so api-v2 and api_v2 stay apart
+	return filepath.Join(p.BatonHome, "context", fmt.Sprintf("%s-%x.jsonl", key, sum[:4]))
 }
 
 // Load reads dir's entries in order (a damaged line is skipped, not fatal).
@@ -83,20 +86,47 @@ func Load(p paths.Paths, dir string) []Entry {
 	return out
 }
 
-// shortcut: read-modify-write, so two tools noting at the same instant can drop one entry; use a
-// lock file if fan-out workers ever write here concurrently.
+// lock takes f's lock file, so other baton processes wait; the returned func releases it. A lock
+// older than 10 s is left over from a crash and is taken over.
+func lock(f string) (func(), error) {
+	l := f + ".lock"
+	for i := 0; ; i++ {
+		h, err := os.OpenFile(l, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+		if err == nil {
+			h.Close()
+			return func() { os.Remove(l) }, nil
+		}
+		if st, serr := os.Stat(l); serr == nil && time.Since(st.ModTime()) > 10*time.Second {
+			os.Remove(l)
+			continue
+		}
+		if i > 500 {
+			return nil, fmt.Errorf("%s is locked by another baton process", f)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func appendEntry(p paths.Paths, dir string, e Entry) (int, error) {
 	f := File(p, dir)
-	old, _ := fsx.ReadFile(f)
+	if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
+		return 0, err
+	}
+	unlock, err := lock(f)
+	if err != nil {
+		return 0, err
+	}
+	defer unlock()
+	old, err := fsx.ReadFile(f)
+	if err != nil && !os.IsNotExist(err) {
+		return 0, fmt.Errorf("could not read %s, not changing it: %w", f, err) // never replace notes we could not read
+	}
 	line, err := json.Marshal(e)
 	if err != nil {
 		return 0, err
 	}
 	if len(old) > 0 && old[len(old)-1] != '\n' {
 		old = append(old, '\n')
-	}
-	if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
-		return 0, err
 	}
 	id := strings.Count(string(old), "\n") + 1
 	return id, fsx.WriteAtomic(f, append(append(old, line...), '\n'))

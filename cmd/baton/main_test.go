@@ -422,8 +422,15 @@ func TestAccountsSeparateCommand(t *testing.T) {
 }
 
 func TestNoteAndContextCommands(t *testing.T) {
-	sandbox(t)
-	t.Setenv("CLAUDECODE", "")
+	uh := sandbox(t)
+	for _, v := range []string{"CLAUDECODE", "CODEX_HOME", "COPILOT_HOME", "GEMINI_CLI_HOME"} {
+		t.Setenv(v, "") // the author is detected from these
+	}
+	work := filepath.Join(uh, ".claude-work")
+	list, _ := json.Marshal([]map[string]any{{"name": "main", "dir": "", "agent": "claude"}, {"name": "work", "dir": work, "agent": "claude"}})
+	os.MkdirAll(filepath.Join(uh, ".baton"), 0o755)
+	os.WriteFile(filepath.Join(uh, ".baton", "accounts.json"), list, 0o644)
+	os.WriteFile(filepath.Join(uh, ".baton", "last.txt"), []byte("main"), 0o644) // another terminal used main last
 	dir := t.TempDir()
 	t.Chdir(dir)
 	var out, errOut bytes.Buffer
@@ -446,11 +453,12 @@ func TestNoteAndContextCommands(t *testing.T) {
 		t.Fatalf("empty note: code %d", code)
 	}
 	t.Setenv("CLAUDECODE", "1")
+	t.Setenv("CLAUDE_CONFIG_DIR", work) // this Claude runs as work
 	out.Reset()
 	run([]string{"note", "gotcha", "flaky test"}, &out, &errOut)
 	out.Reset()
 	run([]string{"context"}, &out, &errOut)
-	if !strings.Contains(out.String(), "flaky test (claude") {
+	if !strings.Contains(out.String(), "flaky test (claude (work)") {
 		t.Fatalf("a note written from Claude Code should say so:\n%s", out.String())
 	}
 }

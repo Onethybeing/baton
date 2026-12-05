@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -86,5 +87,42 @@ func TestSubfoldersOfARepoShareOneContext(t *testing.T) {
 	Add(p, sub, "decision", "shared by the whole repo", "you", time.Now())
 	if !strings.Contains(Render(p, repo), "shared by the whole repo") {
 		t.Fatal("subfolder note not visible from the repo root")
+	}
+}
+
+func TestSimilarPathsGetTheirOwnLedger(t *testing.T) {
+	p, base := tp(t), t.TempDir()
+	a, b := filepath.Join(base, "api-v2"), filepath.Join(base, "api_v2")
+	os.MkdirAll(a, 0o755)
+	os.MkdirAll(b, 0o755)
+	if File(p, a) == File(p, b) {
+		t.Fatal("api-v2 and api_v2 share a ledger")
+	}
+}
+
+func TestUnreadableLedgerIsNotReplaced(t *testing.T) {
+	p, dir := tp(t), t.TempDir()
+	os.MkdirAll(File(p, dir), 0o755) // a folder where the file should be: reading fails
+	if _, err := Add(p, dir, "note", "x", "you", time.Now()); err == nil {
+		t.Fatal("wrote over a ledger it could not read")
+	}
+}
+
+func TestConcurrentNotesAreAllKept(t *testing.T) {
+	p, dir := tp(t), t.TempDir()
+	done := make(chan error)
+	for i := 0; i < 20; i++ {
+		go func(i int) {
+			_, err := Add(p, dir, "note", fmt.Sprint("n", i), "you", time.Now())
+			done <- err
+		}(i)
+	}
+	for i := 0; i < 20; i++ {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := len(Load(p, dir)); n != 20 {
+		t.Fatalf("kept %d of 20 notes", n)
 	}
 }

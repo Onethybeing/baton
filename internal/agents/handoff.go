@@ -104,7 +104,9 @@ func Handoff(p paths.Paths, folder, fromAgent, fromAccount, chatID, fromDir stri
 			what += ": " + firstRunes(reSpaces.ReplaceAllString(chat.Asks[len(chat.Asks)-1], " "), 160)
 		}
 	}
-	ledger.Add(p, folder, "handoff", what, fmt.Sprintf("%s (%s)", fromAgent, fromAccount), time.Now())
+	if _, err := ledger.Add(p, folder, "handoff", what, fmt.Sprintf("%s (%s)", fromAgent, fromAccount), time.Now()); err != nil {
+		out = append(out, "(This handoff could not be added to the project context: "+err.Error()+")", "")
+	}
 	if ctx := ledger.Render(p, folder); ctx != "" {
 		out = append(out, "## Project context (shared by every tool)", "",
 			strings.ReplaceAll(strings.TrimRight(ctx, "\n"), "## ", "### "), "",

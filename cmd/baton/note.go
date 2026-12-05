@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/Onethybeing/baton/internal/accounts"
+	"github.com/Onethybeing/baton/internal/agents"
 	"github.com/Onethybeing/baton/internal/ledger"
 	"github.com/Onethybeing/baton/internal/paths"
 )
@@ -17,24 +19,38 @@ const noteUsage = `usage: baton note [decision|todo|gotcha|note] <text>   record
        baton note done <n>                               close todo #n
        baton context                                     show this project's shared memory`
 
-// noteBy: who is writing, from the tool baton started (its home variable) or "you".
+// noteBy: who is writing: the tool baton started (detected from its home variable) and the account
+// whose folder that variable names, or "you" outside any tool.
 func noteBy(p paths.Paths) string {
-	tool := ""
+	tool, env := "", ""
 	switch {
 	case os.Getenv("CLAUDECODE") != "":
-		tool = "claude"
+		tool, env = "claude", "CLAUDE_CONFIG_DIR"
 	case os.Getenv("CODEX_HOME") != "":
-		tool = "codex"
+		tool, env = "codex", "CODEX_HOME"
 	case os.Getenv("COPILOT_HOME") != "":
-		tool = "copilot"
+		tool, env = "copilot", "COPILOT_HOME"
 	case os.Getenv("GEMINI_CLI_HOME") != "":
-		tool = "gemini"
-	}
-	if tool == "" {
+		tool, env = "gemini", "GEMINI_CLI_HOME"
+	default:
 		return "you"
 	}
-	if last := accounts.ReadLast(p); last != "" {
-		return tool + " (" + last + ")"
+	home := os.Getenv(env)
+	list, _ := accounts.Load(p)
+	for _, a := range list {
+		if a.Agent != tool {
+			continue
+		}
+		dir := a.Dir
+		if dir == "" && tool != "claude" {
+			dir = agents.DefaultHome(tool, p.UserHome)
+		}
+		if tool == "gemini" && dir != "" {
+			dir = filepath.Dir(dir) // GEMINI_CLI_HOME holds .gemini
+		}
+		if accounts.Norm(dir) == accounts.Norm(home) {
+			return tool + " (" + a.Name + ")"
+		}
 	}
 	return tool
 }

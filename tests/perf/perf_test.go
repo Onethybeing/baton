@@ -37,13 +37,16 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// median run time of baton with args (stdin given), after one warm-up run.
-func median(t *testing.T, stdin string, args ...string) (time.Duration, *os.ProcessState) {
+// fastest run time of baton with args (stdin given) over 10 runs, after one warm-up run. The minimum,
+// not the median: other work on the machine (e.g. the rest of "go test ./..." in parallel) only ever
+// adds time, so the fastest run is the stable estimate of baton's own cost. See Chen, Revels and
+// Edelman, "Robust benchmarking in noisy environments" (2016, arXiv:1608.04295), used by Julia's CI.
+func fastest(t *testing.T, stdin string, args ...string) (time.Duration, *os.ProcessState) {
 	t.Helper()
 	home := t.TempDir()
 	var times []time.Duration
 	var last *os.ProcessState
-	for i := 0; i < 8; i++ {
+	for i := 0; i < 11; i++ {
 		cmd := exec.Command(exe, args...)
 		cmd.Env = append(os.Environ(), "BATON_HOME="+filepath.Join(home, ".baton"), "BATON_USER_HOME="+home, "NO_COLOR=1")
 		cmd.Stdin = strings.NewReader(stdin)
@@ -57,7 +60,7 @@ func median(t *testing.T, stdin string, args ...string) (time.Duration, *os.Proc
 		last = cmd.ProcessState
 	}
 	sort.Slice(times, func(i, j int) bool { return times[i] < times[j] })
-	return times[len(times)/2], last
+	return times[0], last
 }
 
 func TestBinarySize(t *testing.T) {
@@ -69,7 +72,7 @@ func TestBinarySize(t *testing.T) {
 }
 
 func TestStartupBudget(t *testing.T) {
-	d, _ := median(t, "", "version")
+	d, _ := fastest(t, "", "version")
 	t.Logf("baton version: %v", d)
 	if d > maxVersion {
 		t.Fatalf("baton version took %v (budget %v)", d, maxVersion)
@@ -77,7 +80,7 @@ func TestStartupBudget(t *testing.T) {
 }
 
 func TestStatuslineBudget(t *testing.T) {
-	d, ps := median(t, `{"session_id":"s","model":{"display_name":"Opus"},"rate_limits":{"five_hour":{"used_percentage":40}}}`, "statusline")
+	d, ps := fastest(t, `{"session_id":"s","model":{"display_name":"Opus"},"rate_limits":{"five_hour":{"used_percentage":40}}}`, "statusline")
 	t.Logf("baton statusline: %v", d)
 	if d > maxStatusline {
 		t.Fatalf("status line took %v (budget %v)", d, maxStatusline)

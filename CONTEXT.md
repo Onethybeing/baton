@@ -155,6 +155,8 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 
 - `docs/social-preview.png` (1280x640): the image GitHub shows when the repo link is shared; upload it in Settings → Social preview (GitHub has no API for it).
 
+- Sponsors: `.github/FUNDING.yml` (Buy Me a Coffee: onethybeing) gives the repo its Sponsor button; README has a badge and a Support section.
+
 ## Ideas / next
 - Go rewrite: built, tested and cut over on the dev PC (old Node/PowerShell files removed); first release still to do.
 - More agents (Gemini CLI, OpenCode): not installed here, so not added; add them to `agents.Table` in `internal/agents/table.go` once their flags are verified (issue #9).

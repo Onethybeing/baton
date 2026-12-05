@@ -4,6 +4,7 @@
   <a href="https://github.com/Onethybeing/baton/actions/workflows/go.yml"><img src="https://github.com/Onethybeing/baton/actions/workflows/go.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/Onethybeing/baton/releases/latest"><img src="https://img.shields.io/github/v/release/Onethybeing/baton" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  <a href="https://buymeacoffee.com/onethybeing"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-support-ffdd00" alt="Buy me a coffee"></a>
 </p>
 
 **Switch Claude Code accounts mid-task and keep the same chat. Hand work to Codex, Copilot, Gemini or OpenCode. One small binary.**
@@ -251,6 +252,10 @@ same chats and memory, and `--resume <id>` works across accounts. The account li
   `acceptEdits` + Bash; Codex: `workspace-write` sandbox; Copilot: `--allow-all-tools`; Gemini: `--approval-mode=yolo`, after you trust `~/.baton/fanout` in Gemini once; OpenCode: `run --auto`). Use visible terminals to approve each step.
 - Gemini CLI: Google no longer accepts personal Google logins for it (it points to Antigravity). Personal accounts need an API key (`GEMINI_API_KEY`) or Vertex AI.
 - Not on Homebrew, Scoop or winget yet: the release config is ready, publishing waits for a public repository.
+
+## Support
+
+baton is free and open source. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/onethybeing).
 
 ## License
 

@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read # CI only reads the code, also for pull requests from forks
 jobs:
   test:
     strategy:

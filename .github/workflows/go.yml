@@ -47,3 +47,11 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test -race -count=1 -timeout 15m ./internal/... ./cmd/...
+  staticcheck: # Go's standard bug linter: bugs (SA), unused code (U1000), simplifications (S1). Message style (ST1005) is off: baton's error messages are shown to people as written.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go run honnef.co/go/tools/cmd/staticcheck@latest -checks "all,-ST1005,-ST1000,-ST1003,-ST1020,-ST1021,-ST1022" -tests=true ./...

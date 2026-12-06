@@ -75,7 +75,7 @@ func Run(p paths.Paths, o shell.Options) []Check {
 		StatusLine struct {
 			Command string `json:"command"`
 		} `json:"statusLine"`
-		Hooks json.RawMessage `json:"hooks"`
+		Hooks map[string]json.RawMessage `json:"hooks"`
 	}
 	b, err := fsx.ReadFile(filepath.Join(p.ClaudeMain, "settings.json"))
 	switch {
@@ -88,12 +88,12 @@ func Run(p paths.Paths, o shell.Options) []Check {
 	default:
 		add(Fail, "Status line", "does not show the account (command: "+orNone(settings.StatusLine.Command)+")", fixInstall)
 	}
-	if strings.Contains(string(settings.Hooks), "baton budget") {
+	if strings.Contains(string(settings.Hooks["UserPromptSubmit"]), "baton budget") {
 		add(OK, "Usage reminder", "Claude sees its own usage from 50% on", "")
 	} else {
 		add(Warn, "Usage reminder", "Claude does not see its own usage (prompt hook missing)", fixInstall)
 	}
-	if strings.Contains(string(settings.Hooks), "baton context --hook") {
+	if strings.Contains(string(settings.Hooks["SessionStart"]), "baton context --hook") {
 		add(OK, "Project memory", "Claude starts with it (also after /clear and compaction)", "")
 	} else {
 		add(Warn, "Project memory", "not loaded when Claude starts (session hook missing)", fixInstall)

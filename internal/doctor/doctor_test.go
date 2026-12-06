@@ -94,3 +94,15 @@ func TestOldVersionLeftovers(t *testing.T) {
 		t.Fatalf("%+v", c)
 	}
 }
+
+func TestHooksMustSitUnderTheirEvent(t *testing.T) {
+	p, o := setup(t)
+	shell.Install(p, o)
+	f := filepath.Join(p.ClaudeMain, "settings.json")
+	b, _ := os.ReadFile(f)
+	moved := strings.Replace(string(b), `"SessionStart"`, `"PreToolUse"`, 1) // right command, wrong event
+	os.WriteFile(f, []byte(moved), 0o644)
+	if c := find(Run(p, o), "Project memory"); c.Status != Warn {
+		t.Fatalf("hook under the wrong event should warn: %+v", c)
+	}
+}

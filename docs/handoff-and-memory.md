@@ -9,6 +9,12 @@ baton keeps work moving between accounts and tools without losing what was decid
 | Claude account → Claude account | The **same chat** continues: baton resumes it by its session id. History, memory, skills, plugins and MCP servers are shared; only the login differs. |
 | Anything else (Claude → Codex, Codex → Gemini, ...), or to/from a [separate account](commands.md#accounts) | A **handoff**: chats can't move between tools, so baton writes a note and starts the next tool with a prompt to read it. |
 
+## Starting on another tool's chat
+
+You don't have to switch to hand work over. When you start any tool with `baton`, its chat menu has
+**Continue a chat from another tool...**: pick the newest chat of another account or tool in this folder, and baton
+writes the handoff note from it and starts the tool on it (a new chat that reads the note).
+
 ## The handoff note
 
 Written to `~/.baton/handoffs/<folder>.md` each time, in this order:

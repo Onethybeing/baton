@@ -122,7 +122,8 @@ offers **"Continue with handoff"**: baton writes `~/.baton/handoffs/<folder>.md`
 previous chat, plus git status, diff size and recent commits) and starts the next tool with a prompt to read it.
 It works in both directions: from Claude it reads the exact chat you were in; from Codex, Copilot, Gemini or OpenCode it reads their
 newest chat in the same folder from their own logs (including Codex's compressed `.jsonl.zst` files).
-Claude to Claude switches still continue the exact same chat.
+Claude to Claude switches still continue the exact same chat. You can also start any tool on another tool's chat:
+its start menu has **Continue a chat from another tool...**.
 
 **Logging in a new account:** add it, type `/login` in Claude, close the page that opens, and open the printed
 link in a private/incognito window. Otherwise the browser reuses the account it is already signed in to.

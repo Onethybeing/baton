@@ -3,6 +3,7 @@
 package launch
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,7 +19,9 @@ func TestCtrlCReachesChild(t *testing.T) {
 	// The child reports its own pid through a file: reading cmd.Process here would race with
 	// cmd.Start inside RunForeground (found by go test -race).
 	pidFile := filepath.Join(t.TempDir(), "pid")
-	cmd := exec.Command("/bin/sh", "-c", `trap "exit 130" INT; echo $$ > "$PIDFILE"; while :; do sleep 0.1; done`)
+	ctx, cancel := context.WithCancel(context.Background()) // cancel kills the child on every exit path
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/bin/sh", "-c", `trap "exit 130" INT; echo $$ > "$PIDFILE"; while :; do sleep 0.1; done`)
 	cmd.Env = append(os.Environ(), "PIDFILE="+pidFile)
 	done := make(chan error, 1)
 	go func() { done <- RunForeground(cmd) }()
@@ -39,7 +42,7 @@ func TestCtrlCReachesChild(t *testing.T) {
 			t.Fatalf("child did not handle Ctrl+C: %v", err)
 		}
 	case <-time.After(5 * time.Second):
-		syscall.Kill(pid, syscall.SIGKILL)
+		cancel()
 		t.Fatal("child never got Ctrl+C (did it inherit an ignored SIGINT?)")
 	}
 	// still alive here: baton itself survived the SIGINT

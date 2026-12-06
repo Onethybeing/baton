@@ -118,5 +118,13 @@ st = json.load(open(d / 'task-1.json'))
 check('resumed in the background with the same chat', st['status'] in ('working', 'no result', 'done') and sum('Continue: follow' in l for l in h.calls()) == 1)
 h.close()
 
+print('start codex on a claude chat (continue a chat from another tool)')
+h = Home(TWO + [{'name': 'cx', 'agent': 'codex'}])
+h.run([], ['ENTER', 'ENTER', 'ENTER'])         # main: new claude chat, then quit
+h.run([], ['3', '4', '1'])                     # cx, "Continue a chat from another tool...", the claude chat
+c = h.calls()
+check('codex started on a handoff note from the claude chat', len(c) == 2 and 'FAKE-CODEX' in c[1] and 'handoff notes' in c[1])
+h.close()
+
 print('\n' + ('ALL PASSED' if not failed else f'{len(failed)} FAILED: ' + '; '.join(failed)))
 sys.exit(1 if failed else 0)

@@ -14,6 +14,8 @@ type UI interface {
 	PickNext(current accounts.Account) (accounts.Account, bool) // "Pass the baton to"
 	PickChat(continueID string, guess bool, handoffFrom string) (ChatChoice, bool)
 	PickAgentChat(acc accounts.Account, handoffFrom string) (mode string, ok bool)
+	// PickOtherChat: after "Continue a chat from another tool" (mode "other"), the source chat
+	PickOtherChat(acc accounts.Account) (src accounts.Account, chatID string, ok bool)
 	PassBaton() bool                   // [S] pass the baton / [Enter] quit
 	Passing(from, to accounts.Account) // the handoff animation
 	Note(msg string)
@@ -58,6 +60,19 @@ func Loop(ui UI, r Runner, userArgs []string, last string) {
 		launchArgs = append(append([]string{}, baseArgs...), chat.Args...)
 	}
 	handoffPrompt, first := "", true
+	if chat.Mode == "other" { // start on another tool's chat: hand it over like a switch would
+		src, id, ok := ui.PickOtherChat(acc)
+		if !ok {
+			return
+		}
+		handoffPrompt = r.Handoff(src, id)
+		if acc.Agent == "claude" {
+			chat = NewChat("handoff", "")
+			launchArgs = append(append([]string{}, baseArgs...), chat.Args...)
+		} else {
+			chat = ChatChoice{Mode: "handoff"}
+		}
+	}
 	for {
 		usedID, guess := "", false
 		if acc.Agent == "claude" {

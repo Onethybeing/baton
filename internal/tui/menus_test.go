@@ -174,3 +174,40 @@ func TestPickAgentChatAndPassBaton(t *testing.T) {
 		t.Fatal("s should pass the baton")
 	}
 }
+
+func TestStartFromAnotherToolsChat(t *testing.T) {
+	a, ft := app(t, "4", "1", "3", "1")
+	cxHome := filepath.Join(a.P.UserHome, ".codex")
+	cx := accounts.Account{Name: "cx", Dir: cxHome, Agent: "codex"}
+	main := accounts.Account{Name: "main", Agent: "claude"}
+	accounts.Save(a.P, []accounts.Account{main, cx})
+	dir := claude.ProjectDir(a.P, a.Cwd)
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "c1.jsonl"), []byte(`{"type":"user"}`+"\n"+`{"type":"ai-title","aiTitle":"Login page"}`), 0o644)
+	sess := filepath.Join(cxHome, "sessions", "2026", "12", "06")
+	os.MkdirAll(sess, 0o755)
+	os.WriteFile(filepath.Join(sess, "rollout-2026-12-06T10-00-00-x1.jsonl"), []byte(strings.Join([]string{
+		`{"type":"session_meta","payload":{"id":"x1","cwd":"` + strings.ReplaceAll(a.Cwd, `\`, `\\`) + `"}}`,
+		`{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"UserMessage","content":[{"type":"text","text":"add a signup button"}]}}}`,
+	}, "\n")), 0o644)
+
+	// Codex start menu: item 4 continues another tool's chat; the picker offers Claude's chat, not Codex's own.
+	a.cur = cx
+	if mode, ok := a.PickAgentChat(cx, ""); !ok || mode != "other" {
+		t.Fatalf("mode %q items %q", mode, ft.menus[0])
+	}
+	src, id, ok := a.PickOtherChat(cx)
+	if !ok || src.Name != "main" || id != "c1" || !strings.Contains(ft.menus[1][0], "Login page") || len(ft.menus[1]) != 1 {
+		t.Fatalf("picked %v %q, items %q", src, id, ft.menus[1])
+	}
+	// Claude start menu: the item sits before "Older chats..."; the picker offers Codex's chat.
+	a.cur = main
+	c, ok := a.PickChat("", false, "")
+	if !ok || c.Mode != "other" || ft.menus[2][2] != "Continue a chat from another tool..." {
+		t.Fatalf("choice %+v items %q", c, ft.menus[2])
+	}
+	src, id, ok = a.PickOtherChat(main)
+	if !ok || src.Name != "cx" || id != "x1" {
+		t.Fatalf("picked %v %q, items %q", src, id, ft.menus[3])
+	}
+}

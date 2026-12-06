@@ -5,15 +5,18 @@ import (
 	"math"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/Onethybeing/baton/internal/accounts"
+	"github.com/Onethybeing/baton/internal/agents"
 	"github.com/Onethybeing/baton/internal/claude"
 	"github.com/Onethybeing/baton/internal/launch"
 	"github.com/Onethybeing/baton/internal/mascot"
 	"github.com/Onethybeing/baton/internal/paths"
 	"github.com/Onethybeing/baton/internal/share"
+	"github.com/Onethybeing/baton/internal/spin"
 )
 
 const (
@@ -166,12 +169,84 @@ func (a *App) PickChat(continueID string, guess bool, handoffFrom string) (launc
 		items = append(items, fmt.Sprintf("%-50s %s%s", short(c.Title, 48), a.ago(c.MTime), active))
 		acts = append(acts, act{"resume", c.ID})
 	}
+	if handoffFrom == "" && len(a.load()) > 1 {
+		items, acts = append(items, otherItem), append(acts, act{"other", ""})
+	}
 	items, acts = append(items, "Older chats... (Claude's full list)"), append(acts, act{"picker", ""})
 	i, _ := a.T.Menu("Chat  ("+a.Cwd+")", items, 0, "", "")
 	if i < 0 || i >= len(acts) {
 		return launch.ChatChoice{}, false
 	}
+	if acts[i].mode == "other" {
+		return launch.ChatChoice{Mode: "other"}, true
+	}
 	return launch.NewChat(acts[i].mode, acts[i].id), true
+}
+
+const otherItem = "Continue a chat from another tool..."
+
+type otherChat struct {
+	acc   accounts.Account
+	id    string
+	title string
+	mtime int64
+}
+
+// otherChats: the newest chats in this folder from every account and tool except acc's own (Claude
+// accounts that share acc's history are acc's own chats), newest first.
+func (a *App) otherChats(acc accounts.Account) []otherChat {
+	var out []otherChat
+	own := share.ChatPaths(a.P, acc).ClaudeMain
+	seen := map[string]bool{}
+	for _, o := range a.load() {
+		if o.Name == acc.Name {
+			continue
+		}
+		if o.Agent == "claude" {
+			root := accounts.Norm(share.ChatPaths(a.P, o).ClaudeMain)
+			if (acc.Agent == "claude" && root == accounts.Norm(own)) || seen[root] {
+				continue
+			}
+			seen[root] = true
+			for _, c := range claude.RecentChats(share.ChatPaths(a.P, o), a.Cwd, 3, 0) {
+				out = append(out, otherChat{o, c.ID, c.Title, c.MTime})
+			}
+			continue
+		}
+		home := o.Dir
+		if home == "" {
+			home = agents.DefaultHome(o.Agent, a.P.UserHome)
+		}
+		if c, ok := agents.LastChat(o.Agent, home, a.Cwd); ok {
+			title := c.Title
+			if title == "" && len(c.Asks) > 0 {
+				title = c.Asks[len(c.Asks)-1]
+			}
+			out = append(out, otherChat{o, c.ID, title, c.MTime})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].mtime > out[j].mtime })
+	return out
+}
+
+// PickOtherChat: pick a chat of another account or tool in this folder to continue with a handoff.
+func (a *App) PickOtherChat(acc accounts.Account) (accounts.Account, string, bool) {
+	stop := spin.Start("Reading the other tools' chats")
+	chats := a.otherChats(acc)
+	stop()
+	if len(chats) == 0 {
+		a.T.Print(yellow, "  No chats from other accounts or tools in this folder.")
+		return accounts.Account{}, "", false
+	}
+	var items []string
+	for _, c := range chats {
+		items = append(items, fmt.Sprintf("%-22s %-44s %s", short(c.acc.Agent+" ("+c.acc.Name+")", 22), short(or(c.title, "(untitled)"), 44), a.ago(c.mtime)))
+	}
+	i, _ := a.T.Menu("Continue a chat from another tool  ("+a.Cwd+")", items, 0, "", "")
+	if i < 0 || i >= len(chats) {
+		return accounts.Account{}, "", false
+	}
+	return chats[i].acc, chats[i].id, true
 }
 
 // PickAgentChat: the chat menu for Codex / Copilot. Returns new | last | pick | handoff.
@@ -189,6 +264,9 @@ func (a *App) PickAgentChat(acc accounts.Account, handoffFrom string) (string, b
 	}
 	items = append(items, "New chat", "Continue last "+acc.Agent+" chat", pick)
 	modes = append(modes, "new", "last", "pick")
+	if handoffFrom == "" && len(a.load()) > 1 {
+		items, modes = append(items, otherItem), append(modes, "other")
+	}
 	i, _ := a.T.Menu(acc.Agent+" chat  ("+a.Cwd+")", items, 0, "", "")
 	if i < 0 || i >= len(modes) {
 		return "", false
@@ -457,3 +535,10 @@ func (a *App) removeMCP() {
 }
 
 func fileExists(f string) bool { _, err := os.Stat(f); return err == nil }
+
+func or(s, d string) string {
+	if s == "" {
+		return d
+	}
+	return s
+}

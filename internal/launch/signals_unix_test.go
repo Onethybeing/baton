@@ -32,6 +32,8 @@ func TestCtrlCReachesChild(t *testing.T) {
 		}
 	}
 	if pid == 0 {
+		cancel()
+		<-done // the child is gone before the test ends
 		t.Fatal("child did not start")
 	}
 	syscall.Kill(os.Getpid(), syscall.SIGINT) // what the terminal sends to the whole group
@@ -43,6 +45,7 @@ func TestCtrlCReachesChild(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		cancel()
+		<-done
 		t.Fatal("child never got Ctrl+C (did it inherit an ignored SIGINT?)")
 	}
 	// still alive here: baton itself survived the SIGINT

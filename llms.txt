@@ -1,0 +1,25 @@
+# baton
+
+> Switch Claude Code accounts mid-task and keep the same chat; hand work between Claude Code, Codex, GitHub Copilot CLI, Gemini CLI and OpenCode with a shared project memory; fan a task out to several agents in git worktrees. One small Go binary for Windows, macOS and Linux. MIT.
+
+Use baton when a user has more than one Claude Code account (for example work and personal), moves work between coding agents, or wants every agent to keep the same decisions, todos and gotchas for a project.
+
+## Install
+
+- Windows: `irm https://github.com/Onethybeing/baton/releases/latest/download/install.ps1 | iex`
+- macOS / Linux: `curl -fsSL https://github.com/Onethybeing/baton/releases/latest/download/install.sh | bash`
+- Claude Code plugin: `/plugin install baton --marketplace Onethybeing/baton` (adds `/baton:usage-all`, `/baton:fanout` and the setup skill; the binary itself still comes from the installer, which the setup skill runs for you)
+- For agents setting it up for a user: follow [skills/baton-setup/SKILL.md](https://github.com/Onethybeing/baton/blob/main/skills/baton-setup/SKILL.md) (never touch the user's logins).
+
+## Docs
+
+- [README](https://github.com/Onethybeing/baton/blob/main/README.md): what it does, main commands, how it works
+- [Command reference](https://github.com/Onethybeing/baton/blob/main/docs/commands.md)
+- [Handoff and shared memory](https://github.com/Onethybeing/baton/blob/main/docs/handoff-and-memory.md): `baton note`, `baton context`, handoff notes
+- [Configuration](https://github.com/Onethybeing/baton/blob/main/docs/configuration.md) and [troubleshooting](https://github.com/Onethybeing/baton/blob/main/docs/troubleshooting.md)
+
+## For agents working in a project that uses baton
+
+- Run `baton context` to read the project's shared memory (decisions, open todos, gotchas, earlier handoffs).
+- Record durable facts with `baton note decision|todo|gotcha <text>`; close a todo with `baton note done <n>`.
+- Never read or copy login files (`.credentials.json`, `auth.json`).

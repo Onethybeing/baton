@@ -80,13 +80,13 @@ func FindRun(p paths.Paths, id string) (string, error) {
 	if id != "" {
 		d := filepath.Join(runsDir(p), id)
 		if !fsx.Exists(filepath.Join(d, "run.json")) {
-			return "", fmt.Errorf("No fan-out run '%s'.", id)
+			return "", fmt.Errorf("no fan-out run '%s'", id)
 		}
 		return d, nil
 	}
 	runs := listRuns(p)
 	if len(runs) == 0 {
-		return "", errors.New("No fan-out runs yet. Start one with /fanout <task> inside Claude.")
+		return "", errors.New("no fan-out runs yet. Start one with /fanout <task> inside Claude")
 	}
 	return filepath.Join(runsDir(p), runs[len(runs)-1]), nil
 }
@@ -195,11 +195,11 @@ func New(p paths.Paths, goal, cwd string) (*Run, []string, error) {
 	}
 	repo, err := git(cwd, "rev-parse", "--show-toplevel")
 	if err != nil {
-		return nil, nil, errors.New("Fan-out needs a git repository: run it inside one.")
+		return nil, nil, errors.New("fan-out needs a git repository: run it inside one")
 	}
 	base, err := git(repo, "rev-parse", "HEAD")
 	if err != nil {
-		return nil, nil, errors.New("The repository has no commits yet: commit once first.")
+		return nil, nil, errors.New("the repository has no commits yet: commit once first")
 	}
 	var words []string
 	for _, w := range strings.Split(reSlug.ReplaceAllString(strings.ToLower(goal), "-"), "-") {

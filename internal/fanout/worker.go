@@ -61,7 +61,7 @@ func childEnv(set map[string]string) []string {
 func WorkerCommand(p paths.Paths, r *Run, t Task, interactive, resume bool, sid string) (*exec.Cmd, accounts.Account, error) {
 	acc, ok := account(p, t.Account)
 	if !ok {
-		return nil, acc, fmt.Errorf("Account '%s' no longer exists.", t.Account)
+		return nil, acc, fmt.Errorf("account '%s' no longer exists", t.Account)
 	}
 	set := map[string]string{"BATON_FANOUT": r.ID + "/" + string(t.ID), "CLAUDECODE": "", "CLAUDE_CONFIG_DIR": ""}
 	model := t.Model
@@ -90,7 +90,7 @@ func WorkerCommand(p paths.Paths, r *Run, t Task, interactive, resume bool, sid 
 	} else {
 		ag, ok := agents.Table[acc.Agent]
 		if !ok {
-			return nil, acc, fmt.Errorf("Unknown agent '%s'.", acc.Agent)
+			return nil, acc, fmt.Errorf("unknown agent '%s'", acc.Agent)
 		}
 		home := acc.Dir
 		if home == "" {
@@ -213,7 +213,7 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 	}
 	t, ok := r.Task(id)
 	if !ok {
-		return fmt.Errorf("No task %s.", id)
+		return fmt.Errorf("no task %s", id)
 	}
 	acc, _ := account(p, t.Account)
 	st := r.State(t.ID)
@@ -416,11 +416,11 @@ func MoveToTerminal(r *Run, id ID) string {
 // Start creates the worktrees and starts the workers: mode bg (headless) or tabs (terminals).
 func Start(p paths.Paths, r *Run, mode string, force bool, w io.Writer) error {
 	if !PrintPlan(p, r, w) {
-		return errors.New("Fix the plan first.")
+		return errors.New("fix the plan first")
 	}
 	for _, t := range r.Tasks {
 		if r.State(t.ID).Status != "planned" && !force {
-			return errors.New("This run was already started. Watch it with: baton fan")
+			return errors.New("this run was already started. Watch it with: baton fan")
 		}
 	}
 	excludeFanoutDir(r.Repo)

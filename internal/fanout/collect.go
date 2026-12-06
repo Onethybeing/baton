@@ -21,7 +21,7 @@ func Collect(p paths.Paths, r *Run, w io.Writer) error {
 			_, err = git(r.Repo, "worktree", "add", "-q", "-b", target, mergeWt, r.Base)
 		}
 		if err != nil {
-			return fmt.Errorf("Could not create the merge worktree: %v", err)
+			return fmt.Errorf("could not create the merge worktree: %v", err)
 		}
 	}
 	fmt.Fprintf(w, "# Fan-out results · %s\nMerge branch: %s   worktree: %s\n\n", r.Goal, target, mergeWt)

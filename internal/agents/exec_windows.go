@@ -47,7 +47,7 @@ func resolve(path string, args []string) (*exec.Cmd, error) {
 	line := `"` + path + `"`
 	for _, a := range args {
 		if strings.ContainsAny(a, "%!\"\r\n") {
-			return nil, fmt.Errorf("This argument can't be passed safely to %s; leave it out and type it inside the tool: %s", filepath.Base(path), a)
+			return nil, fmt.Errorf("this argument can't be passed safely to %s; leave it out and type it inside the tool: %s", filepath.Base(path), a)
 		}
 		line += ` "` + a + `"`
 	}

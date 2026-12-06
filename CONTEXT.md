@@ -170,7 +170,7 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 
 - CI job `race`: `go test -race ./internal/... ./cmd/...` on Linux (the race detector needs a C compiler, which this Windows PC lacks). Its first run found a race in `TestCtrlCReachesChild` (fixed: the child reports its PID through a file; the command is cancellable so a failed test never leaves it running).
 
-- CI job `staticcheck`: all checks except the message-style ones (ST1005 etc.: error messages are user-facing text). Clean as of 2026-12-06.
+- CI job `staticcheck`: all checks except package-comment and naming rules (ST1000, ST1003, ST1020-22). Error messages follow Go style (ST1005: start lowercase, no final period), since 2026-12-06.
 
 ## Ideas / next
 - Go rewrite: built, tested and cut over on the dev PC (old Node/PowerShell files removed); first release still to do.

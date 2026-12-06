@@ -54,7 +54,7 @@ func find(list []Account, name string) (int, error) {
 			return i, nil
 		}
 	}
-	return -1, fmt.Errorf("No account '%s'.", name)
+	return -1, fmt.Errorf("no account '%s'", name)
 }
 
 func taken(list []Account, name string) bool {
@@ -75,16 +75,16 @@ func Add(p paths.Paths, name, agent string) (Account, error) {
 	}
 	name = SafeName(name)
 	if name == "" {
-		return Account{}, fmt.Errorf("Use letters or numbers.")
+		return Account{}, fmt.Errorf("use letters or numbers")
 	}
 	if taken(list, name) {
-		return Account{}, fmt.Errorf("'%s' already exists.", name)
+		return Account{}, fmt.Errorf("'%s' already exists", name)
 	}
 	if agent == "" {
 		agent = "claude"
 	}
 	if agent != "claude" && ToolHome[agent] == "" {
-		return Account{}, fmt.Errorf("Unknown agent '%s'.", agent)
+		return Account{}, fmt.Errorf("unknown agent '%s'", agent)
 	}
 	var dir string
 	first := true
@@ -156,10 +156,10 @@ func Rename(p paths.Paths, old, newName string) error {
 	}
 	name := SafeName(newName)
 	if name == "" {
-		return fmt.Errorf("Use letters or numbers.")
+		return fmt.Errorf("use letters or numbers")
 	}
 	if !strings.EqualFold(name, list[i].Name) && taken(list, name) {
-		return fmt.Errorf("'%s' already exists.", name)
+		return fmt.Errorf("'%s' already exists", name)
 	}
 	list[i].Name = name
 	return Save(p, list)
@@ -178,7 +178,7 @@ func Remove(p paths.Paths, name string) (kept, toDelete string, err error) {
 	}
 	a := list[i]
 	if a.Dir == "" && a.Agent == "claude" {
-		return "", "", fmt.Errorf("'%s' is the main account (~/.claude) and can't be deleted. You can rename it.", a.Name)
+		return "", "", fmt.Errorf("'%s' is the main account (~/.claude) and can't be deleted. You can rename it", a.Name)
 	}
 	if err := Save(p, append(list[:i:i], list[i+1:]...)); err != nil {
 		return "", "", err
@@ -269,7 +269,7 @@ func SetDefaults(p paths.Paths, name, model, effort string) error {
 		list[i].Model = ""
 	case model != "" && model != "=":
 		if !reModel.MatchString(model) {
-			return fmt.Errorf("Use a model name like opus or claude-opus-5-5 (no spaces).")
+			return fmt.Errorf("use a model name like opus or claude-opus-5-5 (no spaces)")
 		}
 		list[i].Model = model
 	}
@@ -282,7 +282,7 @@ func SetDefaults(p paths.Paths, name, model, effort string) error {
 			ok = ok || e == effort
 		}
 		if !ok {
-			return fmt.Errorf("Effort must be one of: %s.", strings.Join(efforts, ", "))
+			return fmt.Errorf("effort must be one of: %s", strings.Join(efforts, ", "))
 		}
 		list[i].Effort = effort
 	}

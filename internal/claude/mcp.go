@@ -211,7 +211,7 @@ func RemoveMCP(p paths.Paths, name string) (failed []string, err error) {
 	delete(state, name)
 	writeState(p, state)
 	if len(failed) > 0 {
-		return failed, fmt.Errorf("Could not remove '%s' from: %s. Close those Claude sessions and try again.", name, strings.Join(failed, ", "))
+		return failed, fmt.Errorf("could not remove '%s' from: %s. Close those Claude sessions and try again", name, strings.Join(failed, ", "))
 	}
 	return nil, nil
 }

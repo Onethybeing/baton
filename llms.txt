@@ -8,7 +8,7 @@ Use baton when a user has more than one Claude Code account (for example work an
 
 - Windows: `irm https://github.com/Onethybeing/baton/releases/latest/download/install.ps1 | iex`
 - macOS / Linux: `curl -fsSL https://github.com/Onethybeing/baton/releases/latest/download/install.sh | bash`
-- Claude Code plugin: `/plugin install baton --marketplace Onethybeing/baton`
+- Claude Code plugin: `/plugin install baton --marketplace Onethybeing/baton` (adds `/baton:usage-all`, `/baton:fanout` and the setup skill; the binary itself still comes from the installer, which the setup skill runs for you)
 - For agents setting it up for a user: follow [skills/baton-setup/SKILL.md](https://github.com/Onethybeing/baton/blob/main/skills/baton-setup/SKILL.md) (never touch the user's logins).
 
 ## Docs

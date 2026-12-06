@@ -240,7 +240,8 @@ func (a *App) PickOtherChat(acc accounts.Account) (accounts.Account, string, boo
 	}
 	var items []string
 	for _, c := range chats {
-		items = append(items, fmt.Sprintf("%-22s %-44s %s", short(c.acc.Agent+" ("+c.acc.Name+")", 22), short(or(c.title, "(untitled)"), 44), a.ago(c.mtime)))
+		title := strings.Join(strings.Fields(c.title), " ") // requests can span lines; a menu row cannot
+		items = append(items, fmt.Sprintf("%-22s %-44s %s", short(c.acc.Agent+" ("+c.acc.Name+")", 22), short(or(title, "(untitled)"), 44), a.ago(c.mtime)))
 	}
 	i, _ := a.T.Menu("Continue a chat from another tool  ("+a.Cwd+")", items, 0, "", "")
 	if i < 0 || i >= len(chats) {

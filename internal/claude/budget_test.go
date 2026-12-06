@@ -1,9 +1,12 @@
 package claude
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Onethybeing/baton/internal/accounts"
 )
 
 func win(used float64, resetIn time.Duration, now time.Time) *Window {
@@ -38,5 +41,16 @@ func TestBudgetLevels(t *testing.T) {
 	}
 	if got := Budget("work", Snapshot{}, false, now, false); !strings.Contains(got, "no usage data") {
 		t.Fatalf("no data, manual: %q", got)
+	}
+}
+
+func TestUsageMarksMainWhenNamedExplicitly(t *testing.T) {
+	p := tp(t)
+	accounts.Save(p, []accounts.Account{{Name: "main", Agent: "claude"}, {Name: "work", Dir: filepath.Join(p.UserHome, ".claude-work"), Agent: "claude"}})
+	if !strings.Contains(UsageTable(p, p.ClaudeMain, time.Now()), "* main") {
+		t.Fatal("CLAUDE_CONFIG_DIR=~/.claude should mark main as current")
+	}
+	if rows, _ := UsageList(p, p.ClaudeMain); !rows[0].Current {
+		t.Fatalf("UsageList: %+v", rows)
 	}
 }

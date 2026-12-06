@@ -188,7 +188,7 @@ func TestStartFromAnotherToolsChat(t *testing.T) {
 	os.MkdirAll(sess, 0o755)
 	os.WriteFile(filepath.Join(sess, "rollout-2026-12-06T10-00-00-x1.jsonl"), []byte(strings.Join([]string{
 		`{"type":"session_meta","payload":{"id":"x1","cwd":"` + strings.ReplaceAll(a.Cwd, `\`, `\\`) + `"}}`,
-		`{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"UserMessage","content":[{"type":"text","text":"add a signup button"}]}}}`,
+		`{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"UserMessage","content":[{"type":"text","text":"add a\n  signup button"}]}}}`,
 	}, "\n")), 0o644)
 
 	// Codex start menu: item 4 continues another tool's chat; the picker offers Claude's chat, not Codex's own.
@@ -209,5 +209,8 @@ func TestStartFromAnotherToolsChat(t *testing.T) {
 	src, id, ok = a.PickOtherChat(main)
 	if !ok || src.Name != "cx" || id != "x1" {
 		t.Fatalf("picked %v %q, items %q", src, id, ft.menus[3])
+	}
+	if !strings.Contains(ft.menus[3][0], "add a signup button") || strings.ContainsAny(ft.menus[3][0], "\r\n") {
+		t.Fatalf("an untitled chat's request must show on one line: %q", ft.menus[3][0])
 	}
 }

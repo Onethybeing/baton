@@ -100,7 +100,7 @@ func lock(f string) (func(), error) {
 			os.Remove(l)
 			continue
 		}
-		if i > 500 {
+		if i > 1200 { // wait longer than the 10 s after which a crashed writer's lock is taken over
 			return nil, fmt.Errorf("%s is locked by another baton process", f)
 		}
 		time.Sleep(10 * time.Millisecond)

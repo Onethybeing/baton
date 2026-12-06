@@ -59,6 +59,10 @@ type fakeUI struct {
 func (u *fakeUI) PickOtherChat(acc accounts.Account) (accounts.Account, string, bool) {
 	src := u.other[0]
 	u.other = u.other[1:]
+	if src.Name == "" { // nothing to pick (or Esc)
+		u.log = append(u.log, "other:none")
+		return src, "", false
+	}
 	u.log = append(u.log, "other:"+src.Name)
 	return src, "S-other", true
 }
@@ -221,5 +225,26 @@ func TestStartFromAnotherToolsChat(t *testing.T) {
 	Loop(ui, r, []string{"--model", "opus"}, "main")
 	if len(r.log) != 2 || r.log[0] != "handoff:cx:S-other" || !strings.Contains(r.log[1], "claude:main:--model|opus|--session-id|") || !strings.HasSuffix(r.log[1], "|READ NOTES") {
 		t.Fatalf("Claude should start a new chat on a handoff from codex: %q", r.log)
+	}
+}
+
+func TestEmptyOtherPickerGoesBackToTheMenu(t *testing.T) {
+	ui := &fakeUI{accounts: []accounts.Account{main_}, chats: []ChatChoice{{Mode: "other"}, {Args: []string{"--session-id", "N1"}, ID: "N1", Mode: "new"}},
+		other: []accounts.Account{{}}, pass: []bool{false}}
+	r := &fakeRunner{used: []string{"N1"}}
+	Loop(ui, r, nil, "main")
+	if j(r.log) != j([]string{"claude:main:--session-id|N1"}) || !strings.Contains(j(ui.log), "other:none") {
+		t.Fatalf("should return to the chat menu and start the new chat: runs %q ui %q", r.log, ui.log)
+	}
+}
+
+func TestTypedPromptJoinsTheHandoffPrompt(t *testing.T) {
+	cx := accounts.Account{Name: "cx", Agent: "codex"}
+	ui := &fakeUI{accounts: []accounts.Account{main_}, chats: []ChatChoice{{Mode: "other"}}, other: []accounts.Account{cx}, pass: []bool{false}}
+	r := &fakeRunner{used: []string{"N9"}}
+	Loop(ui, r, []string{"--model", "opus", "add tests"}, "main")
+	run := r.log[len(r.log)-1]
+	if strings.Count(run, "add tests") != 1 || !strings.HasSuffix(run, "|READ NOTES Then: add tests") || !strings.Contains(run, "--model|opus|--session-id|") {
+		t.Fatalf("one prompt, with the typed request after the handoff: %q", run)
 	}
 }

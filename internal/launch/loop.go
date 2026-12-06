@@ -43,35 +43,42 @@ func Loop(ui UI, r Runner, userArgs []string, last string) {
 	switchArgs := StripPrompt(baseArgs) // a typed prompt is sent on the first launch only
 	var chat ChatChoice
 	var launchArgs []string
-	switch {
-	case acc.Agent != "claude":
-		mode, ok := ui.PickAgentChat(acc, "")
-		if !ok {
-			return
-		}
-		chat = ChatChoice{Mode: mode}
-	case HasSessionArg(userArgs): // e.g. baton -c / baton --resume: no chat menu
-		chat = ChatChoice{Args: userArgs, Mode: "user"}
-		launchArgs = userArgs
-	default:
-		if chat, ok = ui.PickChat("", false, ""); !ok {
-			return
-		}
-		launchArgs = append(append([]string{}, baseArgs...), chat.Args...)
-	}
 	handoffPrompt, first := "", true
-	if chat.Mode == "other" { // start on another tool's chat: hand it over like a switch would
-		src, id, ok := ui.PickOtherChat(acc)
+	for { // the start choice; back here when "another tool's chat" finds nothing or is cancelled
+		switch {
+		case acc.Agent != "claude":
+			mode, ok := ui.PickAgentChat(acc, "")
+			if !ok {
+				return
+			}
+			chat = ChatChoice{Mode: mode}
+		case HasSessionArg(userArgs): // e.g. baton -c / baton --resume: no chat menu
+			chat = ChatChoice{Args: userArgs, Mode: "user"}
+			launchArgs = userArgs
+		default:
+			if chat, ok = ui.PickChat("", false, ""); !ok {
+				return
+			}
+			launchArgs = append(append([]string{}, baseArgs...), chat.Args...)
+		}
+		if chat.Mode != "other" {
+			break
+		}
+		src, id, ok := ui.PickOtherChat(acc) // start on another tool's chat: hand it over like a switch would
 		if !ok {
-			return
+			continue
 		}
 		handoffPrompt = r.Handoff(src, id)
 		if acc.Agent == "claude" {
+			if len(switchArgs) < len(baseArgs) { // a typed prompt: one prompt for Claude, after the handoff
+				handoffPrompt += " Then: " + baseArgs[len(baseArgs)-1]
+			}
 			chat = NewChat("handoff", "")
-			launchArgs = append(append([]string{}, baseArgs...), chat.Args...)
+			launchArgs = append(append([]string{}, switchArgs...), chat.Args...)
 		} else {
 			chat = ChatChoice{Mode: "handoff"}
 		}
+		break
 	}
 	for {
 		usedID, guess := "", false

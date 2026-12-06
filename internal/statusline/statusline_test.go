@@ -51,6 +51,14 @@ func TestTagAndRunsFile(t *testing.T) {
 	}
 }
 
+func TestMainNamedExplicitly(t *testing.T) {
+	p, _ := setup(t)
+	got := runSL(t, p, `{"model":{"display_name":"Opus"}}`, map[string]string{"CLAUDE_CONFIG_DIR": p.ClaudeMain, "NO_COLOR": "1"})
+	if got != "● main | Opus" {
+		t.Fatalf("CLAUDE_CONFIG_DIR=~/.claude is the main account, got %q", got)
+	}
+}
+
 func TestBadRunIDNotWritten(t *testing.T) {
 	p, _ := setup(t)
 	runSL(t, p, `{"session_id":"../../x"}`, map[string]string{"BATON_RUN_ID": "r1", "NO_COLOR": "1"})

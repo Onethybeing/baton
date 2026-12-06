@@ -45,13 +45,19 @@ func noteBy(p paths.Paths) string {
 // accountFor: the baton account of tool whose folder home (the tool's home variable) names; "" if
 // none. An empty home is the tool's default folder (Claude: the main account).
 func accountFor(p paths.Paths, tool, home string) string {
+	if home == "" && tool == "claude" {
+		home = p.ClaudeMain // no CLAUDE_CONFIG_DIR: the main folder
+	}
 	list, _ := accounts.Load(p)
 	for _, a := range list {
 		if a.Agent != tool {
 			continue
 		}
 		dir := a.Dir
-		if dir == "" && tool != "claude" {
+		switch {
+		case dir == "" && tool == "claude":
+			dir = p.ClaudeMain // compare real folders, so an explicit CLAUDE_CONFIG_DIR=~/.claude matches too
+		case dir == "":
 			dir = agents.DefaultHome(tool, p.UserHome)
 		}
 		if tool == "gemini" && dir != "" {
@@ -131,6 +137,10 @@ func cmdContext(args []string, out io.Writer) int {
 	switch {
 	case len(args) > 0 && args[0] == "--hook":
 		if c != "" {
+			// Claude Code cuts hook output over 10,000 characters to a preview: stay under it, whole lines only
+			if len(c) > 9000 {
+				c = c[:strings.LastIndex(c[:9000], "\n")+1] + "(More in `baton context`.)\n"
+			}
 			fmt.Fprintf(out, "[baton] Shared project memory for %s (from `baton note` and earlier handoffs; add to it with `baton note`):\n\n%s", filepath.Base(ledger.Root(cwd)), c)
 		}
 	case c != "":

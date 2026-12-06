@@ -51,9 +51,13 @@ func normLower(d string) string {
 }
 
 func accountInfo(p paths.Paths, configDir string) (name, color string, known bool) {
+	main := normLower(p.ClaudeMain) // "" and an explicit ~/.claude are the same folder
 	dir := normLower(configDir)
+	if dir == main {
+		dir = ""
+	}
 	for i, a := range accounts.Raw(p) {
-		if normLower(a.Dir) == dir {
+		if d := normLower(a.Dir); d == dir || (a.Agent == "claude" && d == main && dir == "") {
 			return a.Name, colors[i%len(colors)], true
 		}
 	}

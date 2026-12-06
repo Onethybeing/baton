@@ -82,7 +82,7 @@ func UsageList(p paths.Paths, currentDir string) ([]UsageRow, error) {
 			continue
 		}
 		s, _ := ReadSnapshot(p, a.Name)
-		rows = append(rows, UsageRow{a.Name, normDir(a.Dir) == normDir(currentDir), s.FiveHour, s.SevenDay, s.UpdatedAt})
+		rows = append(rows, UsageRow{a.Name, sameAccountDir(p, a.Dir, currentDir), s.FiveHour, s.SevenDay, s.UpdatedAt})
 	}
 	return rows, nil
 }
@@ -121,17 +121,29 @@ func normDir(d string) string {
 	return strings.ToLower(accounts.Norm(d))
 }
 
+// sameAccountDir: an account folder and a CLAUDE_CONFIG_DIR value name the same account ("" and an
+// explicit ~/.claude are both the main account).
+func sameAccountDir(p paths.Paths, accDir, configDir string) bool {
+	main := normDir(p.ClaudeMain)
+	norm := func(d string) string {
+		if d = normDir(d); d == main {
+			return ""
+		}
+		return d
+	}
+	return norm(accDir) == norm(configDir)
+}
+
 // UsageTable is the /usage-all table (Claude accounts only); currentDir marks this session's account.
 func UsageTable(p paths.Paths, currentDir string, now time.Time) string {
 	list, _ := accounts.Load(p)
 	rows := [][]string{{"Account", "5h used", "5h resets in", "7d used", "7d resets in", "Data from"}}
-	cur := normDir(currentDir)
 	for _, a := range list {
 		if a.Agent != "claude" {
 			continue
 		}
 		tag := "  " + a.Name
-		if normDir(a.Dir) == cur {
+		if sameAccountDir(p, a.Dir, currentDir) {
 			tag = "* " + a.Name
 		}
 		s, ok := ReadSnapshot(p, a.Name)

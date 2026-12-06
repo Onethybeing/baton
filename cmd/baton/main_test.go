@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -484,6 +485,11 @@ func TestBudgetCommand(t *testing.T) {
 	if code := run([]string{"budget"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "main: 5h 10% used") {
 		t.Fatalf("manual view: %q", out.String())
 	}
+	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Join(uh, ".claude")) // main, named explicitly
+	out.Reset()
+	if code := run([]string{"budget"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "main: 5h 10% used") {
+		t.Fatalf("CLAUDE_CONFIG_DIR set to the main folder: %q", out.String())
+	}
 }
 
 func TestContextHook(t *testing.T) {
@@ -499,5 +505,23 @@ func TestContextHook(t *testing.T) {
 	run([]string{"context", "--hook"}, &out, &errOut)
 	if !strings.Contains(out.String(), "[baton] Shared project memory") || !strings.Contains(out.String(), "keep the API in Go") {
 		t.Fatalf("start hook: %q", out.String())
+	}
+}
+
+func TestContextHookStaysUnderClaudesLimit(t *testing.T) {
+	sandbox(t)
+	t.Setenv("CLAUDECODE", "")
+	t.Chdir(t.TempDir())
+	var out, errOut bytes.Buffer
+	long := strings.Repeat("x", 290)
+	for _, k := range []string{"decision", "todo", "gotcha", "note"} {
+		for i := 0; i < 20; i++ {
+			run([]string{"note", k, fmt.Sprint(i, long)}, &out, &errOut)
+		}
+	}
+	out.Reset()
+	run([]string{"context", "--hook"}, &out, &errOut)
+	if n := len(out.String()); n > 9500 || !strings.Contains(out.String(), "baton context") {
+		t.Fatalf("hook output is %d chars; Claude Code truncates hook output over 10,000", n)
 	}
 }

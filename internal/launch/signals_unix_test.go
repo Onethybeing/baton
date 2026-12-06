@@ -5,6 +5,9 @@ package launch
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -12,19 +15,31 @@ import (
 
 // The tool in front must get Ctrl+C (and be able to handle it), while baton survives.
 func TestCtrlCReachesChild(t *testing.T) {
-	cmd := exec.Command("/bin/sh", "-c", `trap "exit 130" INT; while :; do sleep 0.1; done`)
+	// The child reports its own pid through a file: reading cmd.Process here would race with
+	// cmd.Start inside RunForeground (found by go test -race).
+	pidFile := filepath.Join(t.TempDir(), "pid")
+	cmd := exec.Command("/bin/sh", "-c", `trap "exit 130" INT; echo $$ > "$PIDFILE"; while :; do sleep 0.1; done`)
+	cmd.Env = append(os.Environ(), "PIDFILE="+pidFile)
 	done := make(chan error, 1)
 	go func() { done <- RunForeground(cmd) }()
-	time.Sleep(500 * time.Millisecond)
+	pid := 0
+	for end := time.Now().Add(5 * time.Second); pid == 0 && time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		if b, err := os.ReadFile(pidFile); err == nil {
+			pid, _ = strconv.Atoi(strings.TrimSpace(string(b)))
+		}
+	}
+	if pid == 0 {
+		t.Fatal("child did not start")
+	}
 	syscall.Kill(os.Getpid(), syscall.SIGINT) // what the terminal sends to the whole group
-	syscall.Kill(cmd.Process.Pid, syscall.SIGINT)
+	syscall.Kill(pid, syscall.SIGINT)
 	select {
 	case err := <-done:
 		if ee, ok := err.(*exec.ExitError); !ok || ee.ExitCode() != 130 {
 			t.Fatalf("child did not handle Ctrl+C: %v", err)
 		}
 	case <-time.After(5 * time.Second):
-		cmd.Process.Kill()
+		syscall.Kill(pid, syscall.SIGKILL)
 		t.Fatal("child never got Ctrl+C (did it inherit an ignored SIGINT?)")
 	}
 	// still alive here: baton itself survived the SIGINT

@@ -485,3 +485,19 @@ func TestBudgetCommand(t *testing.T) {
 		t.Fatalf("manual view: %q", out.String())
 	}
 }
+
+func TestContextHook(t *testing.T) {
+	sandbox(t)
+	t.Setenv("CLAUDECODE", "")
+	t.Chdir(t.TempDir())
+	var out, errOut bytes.Buffer
+	if code := run([]string{"context", "--hook"}, &out, &errOut); code != 0 || out.Len() != 0 {
+		t.Fatalf("no notes: the start hook prints nothing, got %d %q", code, out.String())
+	}
+	run([]string{"note", "decision", "keep the API in Go"}, &out, &errOut)
+	out.Reset()
+	run([]string{"context", "--hook"}, &out, &errOut)
+	if !strings.Contains(out.String(), "[baton] Shared project memory") || !strings.Contains(out.String(), "keep the API in Go") {
+		t.Fatalf("start hook: %q", out.String())
+	}
+}

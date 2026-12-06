@@ -93,6 +93,11 @@ func Run(p paths.Paths, o shell.Options) []Check {
 	} else {
 		add(Warn, "Usage reminder", "Claude does not see its own usage (prompt hook missing)", fixInstall)
 	}
+	if strings.Contains(string(settings.Hooks), "baton context --hook") {
+		add(OK, "Project memory", "Claude starts with it (also after /clear and compaction)", "")
+	} else {
+		add(Warn, "Project memory", "not loaded when Claude starts (session hook missing)", fixInstall)
+	}
 
 	// slash commands and the setup skill are current
 	entries, _ := fs.ReadDir(baton.Commands, "commands")

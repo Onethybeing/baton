@@ -99,22 +99,36 @@ func Install(p paths.Paths, o Options) ([]string, error) {
 	if err != nil {
 		return notes, err
 	}
-	n, err = setUsageHook(p)
+	n, err = addHook(p, "UserPromptSubmit", "", BudgetHookCommand, "baton budget",
+		"Claude now sees its own usage from 50% on, to plan its work (a prompt hook).")
+	notes = append(notes, n...)
+	if err != nil {
+		return notes, err
+	}
+	n, err = addHook(p, "SessionStart", "startup|clear|compact", ContextHookCommand, "baton context --hook",
+		"Claude now starts with the project's shared memory, also after /clear and compaction.")
 	return append(notes, n...), err
 }
 
-// BudgetHookCommand runs on every prompt so Claude sees its own account's usage (silent below 50%).
-const BudgetHookCommand = "~/.baton/bin/baton budget --hook"
+// Hooks baton adds to Claude Code. Both print nothing when there is nothing worth the tokens.
+const (
+	// BudgetHookCommand runs on every prompt so Claude sees its own account's usage (from 50%).
+	BudgetHookCommand = "~/.baton/bin/baton budget --hook"
+	// ContextHookCommand loads the project's shared memory when a session starts, after /clear and
+	// after compaction (where earlier context is lost), like claude-mem's session-start index.
+	ContextHookCommand = "~/.baton/bin/baton context --hook"
+)
 
-// setUsageHook registers BudgetHookCommand as a UserPromptSubmit hook in the main account's
-// settings.json (shared with the other accounts), keeping every other hook and the key order.
-func setUsageHook(p paths.Paths) ([]string, error) {
+// addHook registers command for a Claude Code hook event (with matcher, if not "") in the main
+// account's settings.json (shared with the other accounts), keeping every other hook and the key
+// order. marker finds an earlier copy, so running install again adds nothing.
+func addHook(p paths.Paths, event, matcher, command, marker, done string) ([]string, error) {
 	f := filepath.Join(p.ClaudeMain, "settings.json")
 	raw, err := fsx.ReadFile(f)
 	if err != nil && !os.IsNotExist(err) {
 		return nil, err
 	}
-	skip := []string{"settings.json has an unexpected format, not adding the usage reminder."}
+	skip := []string{"settings.json has an unexpected format, not adding the " + event + " hook."}
 	obj := []jsonobj.KV{}
 	if len(bytes.TrimSpace(raw)) > 0 {
 		if obj, err = jsonobj.Parse(raw); err != nil {
@@ -128,15 +142,19 @@ func setUsageHook(p paths.Paths) ([]string, error) {
 		}
 	}
 	var groups []any
-	if v, ok := jsonobj.Get(hooks, "UserPromptSubmit"); ok && json.Unmarshal(v, &groups) != nil {
+	if v, ok := jsonobj.Get(hooks, event); ok && json.Unmarshal(v, &groups) != nil {
 		return skip, nil
 	}
-	if cur, _ := json.Marshal(groups); strings.Contains(string(cur), "baton budget") {
-		return []string{"Usage reminder already set up."}, nil
+	if cur, _ := json.Marshal(groups); strings.Contains(string(cur), marker) {
+		return nil, nil // already there
 	}
-	groups = append(groups, map[string]any{"hooks": []any{map[string]any{"type": "command", "command": BudgetHookCommand, "timeout": 10}}})
+	group := map[string]any{"hooks": []any{map[string]any{"type": "command", "command": command, "timeout": 10}}}
+	if matcher != "" {
+		group["matcher"] = matcher
+	}
+	groups = append(groups, group)
 	g, _ := json.Marshal(groups)
-	hooks = jsonobj.Set(hooks, "UserPromptSubmit", g)
+	hooks = jsonobj.Set(hooks, event, g)
 	obj = jsonobj.Set(obj, "hooks", jsonobj.Encode(hooks))
 	var out bytes.Buffer
 	if err := json.Indent(&out, jsonobj.Encode(obj), "", "  "); err != nil {
@@ -146,7 +164,7 @@ func setUsageHook(p paths.Paths) ([]string, error) {
 	if err := fsx.WriteAtomic(f, out.Bytes()); err != nil {
 		return nil, err
 	}
-	return []string{"Claude now sees its own usage from 50% on, to plan its work (a prompt hook)."}, nil
+	return []string{done}, nil
 }
 
 // setProfileLine removes lines containing any of old (the previous baton versions) and adds line

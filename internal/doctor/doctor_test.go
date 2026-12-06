@@ -34,7 +34,7 @@ func find(checks []Check, name string) Check {
 			return c
 		}
 	}
-	return Check{}
+	return Check{Status: Fail, Detail: "no check named " + name} // a missing check must not pass as OK
 }
 
 func TestFreshMachineNeedsInstall(t *testing.T) {
@@ -59,7 +59,7 @@ func TestHealthyAfterInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	checks := Run(p, o)
-	for _, n := range []string{"Shell profile", "Status line", "Usage reminder", "Slash commands", "Setup skill", "Accounts", "Claude Code", "git"} {
+	for _, n := range []string{"Shell profile", "Status line", "Usage reminder", "Project memory", "Slash commands", "Setup skill", "Accounts", "Claude Code", "git"} {
 		if c := find(checks, n); c.Status != OK {
 			t.Fatalf("%s: %+v", n, c)
 		}

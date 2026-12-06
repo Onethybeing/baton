@@ -39,6 +39,8 @@ baton context              # show everything
 
 - Every account and tool sees the same entries; the author is recorded (`you`, or the tool and account that wrote it).
 - Inside Claude, `/note` records the decisions, todos and gotchas from the current chat, or the text you give it.
+- Claude starts with it: a session-start hook (added by `baton install`) loads it when Claude starts, after `/clear`
+  and after compaction, the moments when earlier context is lost. Projects without notes add nothing.
 - Every handoff adds one line to the chain, and every handoff note includes the whole context.
 - `baton context` shows the newest entries of each kind (decisions, open todos, gotchas, notes, handoffs), capped per
   section, long entries shortened, so it stays cheap to read for an agent.

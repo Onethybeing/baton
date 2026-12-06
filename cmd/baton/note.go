@@ -123,12 +123,19 @@ func cmdNote(args []string, out, errOut io.Writer) int {
 	return 0
 }
 
-// baton context: print the project's shared memory.
-func cmdContext(out io.Writer) int {
+// baton context [--hook]: print the project's shared memory. --hook is the session-start hook
+// `baton install` registers: it prints nothing for a project without notes, so no tokens are spent.
+func cmdContext(args []string, out io.Writer) int {
 	cwd, _ := os.Getwd()
-	if c := ledger.Render(paths.FromEnv(), cwd); c != "" {
+	c := ledger.Render(paths.FromEnv(), cwd)
+	switch {
+	case len(args) > 0 && args[0] == "--hook":
+		if c != "" {
+			fmt.Fprintf(out, "[baton] Shared project memory for %s (from `baton note` and earlier handoffs; add to it with `baton note`):\n\n%s", filepath.Base(ledger.Root(cwd)), c)
+		}
+	case c != "":
 		fmt.Fprint(out, c)
-	} else {
+	default:
 		fmt.Fprintln(out, "No shared context yet for this project. Add some: baton note decision <text>")
 	}
 	return 0

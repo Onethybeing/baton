@@ -32,12 +32,32 @@ func ago(ms int64) string {
 
 // baton find <text>: search chats of every tool, folder and account; in a terminal, pick one to open it.
 func cmdFind(args []string, out, errOut io.Writer) int {
-	q := strings.TrimSpace(strings.Join(args, " "))
+	var words []string
+	jsonOutput := false
+	for _, arg := range args {
+		if arg == "--json" {
+			jsonOutput = true
+		} else {
+			words = append(words, arg)
+		}
+	}
+	q := strings.TrimSpace(strings.Join(words, " "))
 	if q == "" {
-		fmt.Fprintln(errOut, "usage: baton find <text>   (searches chat titles and your requests in Claude, Codex, Copilot, Gemini and OpenCode)")
+		fmt.Fprintln(errOut, "usage: baton find <text> [--json]   (searches chat titles and your requests in Claude, Codex, Copilot, Gemini and OpenCode)")
 		return 2
 	}
 	p := paths.FromEnv()
+	if jsonOutput {
+		hits := search.Search(p, q, 20)
+		rows := make([]map[string]any, 0, len(hits))
+		for _, h := range hits {
+			rows = append(rows, map[string]any{
+				"agent": h.Agent, "account": h.Account, "id": h.ID,
+				"title": h.Title, "folder": h.Folder, "time": h.MTime,
+			})
+		}
+		return printJSON(out, rows)
+	}
 	stop := spin.Start("Searching chats")
 	hits := search.Search(p, q, 20)
 	stop()

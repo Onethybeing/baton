@@ -226,6 +226,40 @@ func TestNotifyCommand(t *testing.T) {
 	}
 }
 
+func TestFindJSON(t *testing.T) {
+	uh := sandbox(t)
+	d := filepath.Join(uh, ".claude", "projects", "C--app")
+	if err := os.MkdirAll(d, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	chat := `{"type":"user","cwd":"C:/app","message":{"content":"private request"}}` + "\n" + `{"type":"ai-title","aiTitle":"Login bug"}`
+	if err := os.WriteFile(filepath.Join(d, "c1.jsonl"), []byte(chat), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var out, errOut bytes.Buffer
+	if code := run([]string{"find", "login", "bug", "--json"}, &out, &errOut); code != 0 {
+		t.Fatalf("code %d: %s", code, errOut.String())
+	}
+	var hits []map[string]any
+	if err := json.Unmarshal(out.Bytes(), &hits); err != nil || len(hits) != 1 {
+		t.Fatalf("hits: %q (%v)", out.String(), err)
+	}
+	h := hits[0]
+	ms, ok := h["time"].(float64)
+	if len(h) != 6 || h["agent"] != "claude" || h["account"] != "" || h["id"] != "c1" ||
+		h["folder"] != "C:/app" || h["title"] != "Login bug" || !ok || ms <= 0 {
+		t.Fatalf("unexpected hit: %v", h)
+	}
+	out.Reset()
+	if code := run([]string{"find", "--json", "no-match"}, &out, &errOut); code != 0 || strings.TrimSpace(out.String()) != "[]" {
+		t.Fatalf("empty results: code %d, %q", code, out.String())
+	}
+	if code := run([]string{"find", "--json"}, &out, &errOut); code != 2 {
+		t.Fatalf("missing query: code %d", code)
+	}
+}
+
 func TestFindCommand(t *testing.T) {
 	uh := sandbox(t)
 	d := uh + "/.claude/projects/C--app"

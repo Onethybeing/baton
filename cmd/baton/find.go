@@ -35,7 +35,9 @@ func cmdFind(args []string, out, errOut io.Writer) int {
 	var words []string
 	jsonOutput := false
 	for i, arg := range args {
-		if arg == "--" {
+		// Only a leading separator with a following query is syntax.
+		// A lone or trailing "--" is part of the search text.
+		if arg == "--" && len(words) == 0 && i+1 < len(args) {
 			words = append(words, args[i+1:]...)
 			break
 		}

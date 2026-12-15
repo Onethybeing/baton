@@ -587,3 +587,23 @@ func TestContextHookStaysUnderClaudesLimit(t *testing.T) {
 		t.Fatalf("hook output is %d chars; Claude Code truncates hook output over 10,000", n)
 	}
 }
+
+func TestFindKeepsLiteralDashes(t *testing.T) {
+	uh := sandbox(t)
+	d := filepath.Join(uh, ".claude", "projects", "C--app")
+	if err := os.MkdirAll(d, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for id, prompt := range map[string]string{"literal": "release --", "other": "release"} {
+		line := `{"type":"user","cwd":"C:/app","message":{"content":"` + prompt + `"}}`
+		if err := os.WriteFile(filepath.Join(d, id+".jsonl"), []byte(line), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, args := range [][]string{{"find", "--"}, {"find", "release", "--"}, {"find", "--json", "--"}} {
+		var out, errOut bytes.Buffer
+		if code := run(args, &out, &errOut); code != 0 || !strings.Contains(out.String(), "literal") || strings.Contains(out.String(), "other") {
+			t.Errorf("%v: code %d, out %q, err %q", args, code, out.String(), errOut.String())
+		}
+	}
+}

@@ -525,3 +525,46 @@ func TestContextHookStaysUnderClaudesLimit(t *testing.T) {
 		t.Fatalf("hook output is %d chars; Claude Code truncates hook output over 10,000", n)
 	}
 }
+
+func TestDoctorJSON(t *testing.T) {
+	for _, args := range [][]string{{"--json"}, {"--json", "--fix"}, {"--fix", "--json"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			sandbox(t)
+			var out, errOut bytes.Buffer
+			code := run(append([]string{"doctor"}, args...), &out, &errOut)
+			var rows []map[string]string
+			if err := json.Unmarshal(out.Bytes(), &rows); err != nil {
+				t.Fatal(err)
+			}
+			want := "fail"
+			if len(args) == 2 {
+				want = "ok"
+				if errOut.Len() == 0 {
+					t.Error("missing repair notes on stderr")
+				}
+			} else if code != 1 {
+				t.Errorf("exit code %d for failed checks", code)
+			}
+			for _, row := range rows {
+				if row["name"] == "Status line" {
+					if row["status"] != want || row["detail"] == "" || len(row) != 3 {
+						t.Fatalf("want %s status line, got %v", want, row)
+					}
+					return
+				}
+			}
+			t.Fatal("no status line check")
+		})
+	}
+}
+
+func TestDoctorInvalidFlagDoesNotInstall(t *testing.T) {
+	uh := sandbox(t)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"doctor", "--fix", "--typo"}, &out, &errOut); code != 2 {
+		t.Fatalf("code %d", code)
+	}
+	if _, err := os.Stat(filepath.Join(uh, ".claude", "settings.json")); !os.IsNotExist(err) {
+		t.Error("unexpected install")
+	}
+}

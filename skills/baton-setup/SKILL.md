@@ -86,7 +86,7 @@ a **Private/Incognito** window and sign in to the new account there. The other a
 
 | Problem | Fix |
 |---|---|
-| anything | first run `baton doctor` (or `~/.baton/bin/baton doctor`): it lists problems and fixes; `--fix` repairs install issues |
+| anything | first run `baton doctor` (or `~/.baton/bin/baton doctor`): it lists problems and fixes; `--fix` repairs install issues. Use `baton doctor --json` for scripts and read the checks even on exit code 1 |
 | `baton` not recognized | open a new terminal; else run `~/.baton/bin/baton install` again |
 | Windows: "running scripts is disabled" | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (ask the user first) |
 | no account tag in the status bar | `~/.baton/bin/baton install`, then restart Claude |

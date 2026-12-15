@@ -260,6 +260,34 @@ func TestFindJSON(t *testing.T) {
 	}
 }
 
+func TestFindJSONLiteralAndPromptFallback(t *testing.T) {
+	uh := sandbox(t)
+	d := filepath.Join(uh, ".claude", "projects", "C--app")
+	if err := os.MkdirAll(d, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	chat := `{"type":"user","cwd":"C:/app","message":{"content":"parse --json output"}}` + "\n" +
+		`{"type":"last-prompt","lastPrompt":"private   prompt"}`
+	if err := os.WriteFile(filepath.Join(d, "c1.jsonl"), []byte(chat), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"find", "--json", "--", "--json"}, {"find", "parse", "--json"}} {
+		var out, errOut bytes.Buffer
+		var hits []map[string]any
+		code := run(args, &out, &errOut)
+		if code != 0 || json.Unmarshal(out.Bytes(), &hits) != nil || len(hits) != 1 ||
+			hits[0]["id"] != "c1" || hits[0]["title"] != "" {
+			t.Errorf("%v: code %d, out %q, err %q", args, code, out.String(), errOut.String())
+		}
+	}
+	for _, args := range [][]string{{"find", "--", "--json"}, {"find", "parse", "--json", "output"}} {
+		var out, errOut bytes.Buffer
+		if code := run(args, &out, &errOut); code != 0 || !strings.Contains(out.String(), "private prompt") {
+			t.Errorf("%v: code %d, out %q, err %q", args, code, out.String(), errOut.String())
+		}
+	}
+}
+
 func TestFindCommand(t *testing.T) {
 	uh := sandbox(t)
 	d := uh + "/.claude/projects/C--app"

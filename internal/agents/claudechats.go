@@ -68,8 +68,9 @@ func ClaudeChats(p paths.Paths, limit int) []ChatSummary {
 		if len(asks) == 0 {
 			continue // no message: nothing to find
 		}
-		out = append(out, ChatSummary{ID: strings.TrimSuffix(filepath.Base(f.path), ".jsonl"), Title: claude.ChatTitle(string(data)),
-			Asks: asks, Folder: cwd, MTime: f.mtime})
+		title, fromPrompt := claude.ChatTitle(string(data))
+		out = append(out, ChatSummary{ID: strings.TrimSuffix(filepath.Base(f.path), ".jsonl"), Title: title,
+			TitleFromPrompt: fromPrompt, Asks: asks, Folder: cwd, MTime: f.mtime})
 	}
 	return out
 }

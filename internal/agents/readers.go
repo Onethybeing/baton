@@ -23,6 +23,8 @@ type ChatSummary struct {
 	Reply     string
 	Folder    string // the folder the chat ran in
 	MTime     int64  // last change, ms
+
+	TitleFromPrompt bool `json:"-"` // Claude can use the last prompt as a display title.
 }
 
 func summary(id, title string, asks []string, reply string) ChatSummary {

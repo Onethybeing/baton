@@ -103,7 +103,7 @@ later you can just ask Claude to add an account or fix baton.
 | `baton memory` / `memory sync --write` | Keep CLAUDE.md, AGENTS.md, GEMINI.md and Copilot's instructions in step (dry run without `--write`) |
 | `baton note [decision\|todo\|gotcha] <text>`, `baton note done <n>` | Shared project memory: facts every account and tool sees (also `/note` inside Claude) |
 | `baton context` | Show it: decisions, open todos, gotchas and the chain of handoffs. Every handoff note includes it, and Claude loads it when it starts, after `/clear` and after compaction |
-| `baton find <text> [--json]` | Search chats of every tool, folder and account (titles and your requests; OpenCode: titles of the current folder); pick one to reopen it. `--json` prints an array of matches with agent, account, id, title, folder and time (Unix milliseconds) |
+| `baton find <text> [--json]` | Search chats of every tool, folder and account (titles and your requests; OpenCode: titles of the current folder); pick one to reopen it. `--json` prints an array of matches with agent, account, id, title, folder and time (Unix milliseconds). Claude titles taken from a prompt are blank in JSON. Use `baton find -- --json` to search for the literal flag. |
 | `baton usage --history` | Daily usage peaks of the last 7 days per account |
 | `baton budget` | This account's usage. Claude also gets it on each prompt from 50% on (a hook `baton install` adds), so it can finish cleanly instead of stopping mid-task |
 | `--json` on `baton find`, `baton accounts list`, `baton usage`, `baton fan list` | Machine-readable output for scripts |

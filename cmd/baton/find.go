@@ -34,8 +34,12 @@ func ago(ms int64) string {
 func cmdFind(args []string, out, errOut io.Writer) int {
 	var words []string
 	jsonOutput := false
-	for _, arg := range args {
-		if arg == "--json" {
+	for i, arg := range args {
+		if arg == "--" {
+			words = append(words, args[i+1:]...)
+			break
+		}
+		if arg == "--json" && (i == 0 || i == len(args)-1) {
 			jsonOutput = true
 		} else {
 			words = append(words, arg)
@@ -51,9 +55,13 @@ func cmdFind(args []string, out, errOut io.Writer) int {
 		hits := search.Search(p, q, 20)
 		rows := make([]map[string]any, 0, len(hits))
 		for _, h := range hits {
+			title := h.Title
+			if h.TitleFromPrompt {
+				title = ""
+			}
 			rows = append(rows, map[string]any{
 				"agent": h.Agent, "account": h.Account, "id": h.ID,
-				"title": h.Title, "folder": h.Folder, "time": h.MTime,
+				"title": title, "folder": h.Folder, "time": h.MTime,
 			})
 		}
 		return printJSON(out, rows)

@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 	"text/tabwriter"
+	"unicode"
 
 	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/claude"
@@ -20,6 +22,21 @@ const accountsUsage = `usage: baton accounts list [--json|--table]
        baton accounts bind <name> <folder> | unbind <folder>
        baton accounts defaults <name> <model|=|-> <effort|=|->     (= keeps, - clears)
        baton accounts separate <name> on|off     (on: shares no chats, skills, settings or MCP servers)`
+
+// tableCell keeps control characters from introducing rows, columns or
+// terminal escapes. Ordinary path separators stay readable.
+func tableCell(value string) string {
+	var cell strings.Builder
+	for _, r := range value {
+		if unicode.IsControl(r) {
+			quoted := strconv.QuoteRune(r)
+			cell.WriteString(quoted[1 : len(quoted)-1])
+		} else {
+			cell.WriteRune(r)
+		}
+	}
+	return cell.String()
+}
 
 // baton accounts ...: the account list for scripts and agents (the menus do the same things).
 // list: one line per account, fields split by \x1f: name dir model effort email folders('|') agent.
@@ -53,7 +70,7 @@ func cmdAccounts(args []string, out, errOut io.Writer) int {
 				if folders == "" {
 					folders = "-"
 				}
-				fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", a.Name, a.Agent, email, folders)
+				fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", tableCell(a.Name), tableCell(a.Agent), tableCell(email), tableCell(folders))
 			}
 			if err := table.Flush(); err != nil {
 				return fail(err)

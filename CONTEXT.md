@@ -2,7 +2,7 @@
 
 Living context for any agent (Claude, Codex, Gemini, Cursor). Read first, update with every change.
 
-Account listing: `baton accounts list --table` is the human-readable view. The unflagged field separator and `--json` output stay stable for scripts.
+Account listing: `baton accounts list --table` escapes control characters so each account takes one row. The unflagged field separator and `--json` output stay stable for scripts.
 
 ## Goal
 Run several Claude Code accounts on one computer and switch between them fast, without

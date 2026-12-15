@@ -525,3 +525,25 @@ func TestContextHookStaysUnderClaudesLimit(t *testing.T) {
 		t.Fatalf("hook output is %d chars; Claude Code truncates hook output over 10,000", n)
 	}
 }
+
+func TestAccountsTable(t *testing.T) {
+	uh := sandbox(t)
+	dir := filepath.Join(uh, ".baton")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data := `[{"name":"main","agent":"claude","folders":["D:/a","D:/b"]},{"name":"personal","agent":"codex"}]`
+	if err := os.WriteFile(filepath.Join(dir, "accounts.json"), []byte(data), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := run([]string{"accounts", "list", "--table"}, &out, &errOut); code != 0 {
+		t.Fatalf("code %d: %s", code, errOut.String())
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	if len(lines) != 3 || !strings.Contains(lines[0], "Email") || !strings.Contains(lines[1], "D:/a, D:/b") ||
+		strings.Index(lines[0], "Tool") != strings.Index(lines[1], "claude") || strings.Index(lines[1], "claude") != strings.Index(lines[2], "codex") ||
+		strings.ContainsAny(out.String(), "\x1f\t") || !strings.HasSuffix(lines[2], "-") {
+		t.Fatalf("table = %q", out.String())
+	}
+}

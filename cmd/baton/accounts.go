@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"text/tabwriter"
 
 	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/claude"
@@ -12,7 +13,7 @@ import (
 	"github.com/Onethybeing/baton/internal/share"
 )
 
-const accountsUsage = `usage: baton accounts list [--json]
+const accountsUsage = `usage: baton accounts list [--json|--table]
        baton accounts add <name> [claude|codex|copilot|gemini|opencode]
        baton accounts rename <old> <new>
        baton accounts remove <name> --yes        (logs it out on this PC; a tool's own folder is kept)
@@ -39,6 +40,25 @@ func cmdAccounts(args []string, out, errOut io.Writer) int {
 		list, err := accounts.Load(p)
 		if err != nil {
 			return fail(err)
+		}
+		if arg(1) == "--table" {
+			table := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+			fmt.Fprintln(table, "Name\tTool\tEmail\tFolders")
+			for _, a := range list {
+				email := accounts.Email(p, a)
+				if email == "" || email == a.Agent {
+					email = "-"
+				}
+				folders := strings.Join(a.Folders, ", ")
+				if folders == "" {
+					folders = "-"
+				}
+				fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", a.Name, a.Agent, email, folders)
+			}
+			if err := table.Flush(); err != nil {
+				return fail(err)
+			}
+			return 0
 		}
 		if arg(1) == "--json" {
 			rows := []map[string]any{}

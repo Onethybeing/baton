@@ -48,21 +48,20 @@ func lastValue(text, typ, key string) string {
 	return ""
 }
 
-// ChatTitle: a chat's title from its transcript (custom title, else AI title, else last prompt).
-func ChatTitle(text string) string { return title(text) }
-
-func title(text string) string {
+// ChatTitle returns the display title and whether it came from the user's last prompt.
+func ChatTitle(text string) (string, bool) {
 	t := lastValue(text, "custom-title", "customTitle")
 	if t == "" {
 		t = lastValue(text, "ai-title", "aiTitle")
 	}
-	if t == "" {
+	fromPrompt := t == ""
+	if fromPrompt {
 		t = lastValue(text, "last-prompt", "lastPrompt")
 	}
 	if t = strings.Join(strings.Fields(t), " "); t == "" {
-		return "(untitled)"
+		return "(untitled)", false
 	}
-	return t
+	return t, fromPrompt
 }
 
 // RecentChats lists the folder's chats newest first (at most limit, only those changed after
@@ -105,7 +104,8 @@ func RecentChats(p paths.Paths, folder string, limit int, sinceMs int64) []Chat 
 		if !strings.Contains(text, `"type":"user"`) {
 			continue
 		}
-		out = append(out, Chat{ID: strings.TrimSuffix(f.name, ".jsonl"), MTime: f.mtime, Title: title(text)})
+		title, _ := ChatTitle(text)
+		out = append(out, Chat{ID: strings.TrimSuffix(f.name, ".jsonl"), MTime: f.mtime, Title: title})
 	}
 	return out
 }

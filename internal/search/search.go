@@ -17,6 +17,7 @@ type Hit struct {
 	ID, Title       string
 	Folder, Snippet string
 	MTime           int64
+	TitleFromPrompt bool `json:"-"`
 }
 
 // how many chats per source are read: plenty for "find that chat", bounded for big histories.
@@ -60,7 +61,8 @@ func Search(p paths.Paths, query string, limit int) []Hit {
 	add := func(agent, account string, chats []agents.ChatSummary) {
 		for _, c := range chats {
 			if snip, ok := match(c, q); ok {
-				hits = append(hits, Hit{Agent: agent, Account: account, ID: c.ID, Title: c.Title, Folder: c.Folder, Snippet: short(snip, 100), MTime: c.MTime})
+				hits = append(hits, Hit{Agent: agent, Account: account, ID: c.ID, Title: c.Title,
+					TitleFromPrompt: c.TitleFromPrompt, Folder: c.Folder, Snippet: short(snip, 100), MTime: c.MTime})
 			}
 		}
 	}

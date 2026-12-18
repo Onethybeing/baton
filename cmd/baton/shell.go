@@ -36,23 +36,45 @@ func cmdInstall(out, errOut io.Writer) int {
 	return 0
 }
 
-// baton doctor [--fix]: check the install; --fix runs `baton install` when something failed.
-func cmdDoctor(args []string, out io.Writer) int {
+// baton doctor [--fix] [--json]: check the install and optionally repair it.
+func cmdDoctor(args []string, out, errOut io.Writer) int {
+	var fix, asJSON bool
+	for _, arg := range args {
+		switch arg {
+		case "--json":
+			asJSON = true
+		case "--fix":
+			fix = true
+		default:
+			fmt.Fprintln(errOut, "usage: baton doctor [--fix] [--json]")
+			return 2
+		}
+	}
 	p := paths.FromEnv()
 	o := shell.DefaultOptions(p)
 	checks := doctor.Run(p, o)
-	if len(args) > 0 && args[0] == "--fix" && doctor.NeedsInstall(checks) {
+	if fix && doctor.NeedsInstall(checks) {
+		log := out
+		if asJSON {
+			log = errOut
+		}
 		notes, err := shell.Install(p, o)
 		for _, n := range notes {
-			fmt.Fprintln(out, n)
+			fmt.Fprintln(log, n)
 		}
 		if err != nil {
-			fmt.Fprintln(out, err)
+			fmt.Fprintln(log, err)
 		}
-		fmt.Fprintln(out)
+		fmt.Fprintln(log)
 		checks = doctor.Run(p, o)
 	}
-	doctor.Print(out, checks)
+	if asJSON {
+		if code := printJSON(out, doctor.JSONRows(checks)); code != 0 {
+			return code
+		}
+	} else {
+		doctor.Print(out, checks)
+	}
 	if doctor.Failed(checks) {
 		return 1
 	}

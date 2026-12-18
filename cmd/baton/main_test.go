@@ -607,3 +607,68 @@ func TestFindKeepsLiteralDashes(t *testing.T) {
 		}
 	}
 }
+
+func TestDoctorJSON(t *testing.T) {
+	for _, args := range [][]string{{"--json"}, {"--json", "--fix"}, {"--fix", "--json"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			sandbox(t)
+			var out, errOut bytes.Buffer
+			code := run(append([]string{"doctor"}, args...), &out, &errOut)
+			var rows []map[string]string
+			if err := json.Unmarshal(out.Bytes(), &rows); err != nil {
+				t.Fatal(err)
+			}
+			want := "fail"
+			if len(args) == 2 {
+				want = "ok"
+				if errOut.Len() == 0 {
+					t.Error("missing repair notes on stderr")
+				}
+			} else if code != 1 {
+				t.Errorf("exit code %d for failed checks", code)
+			}
+			for _, row := range rows {
+				if row["name"] == "Status line" {
+					if row["status"] != want || row["detail"] == "" || len(row) != 3 {
+						t.Fatalf("want %s status line, got %v", want, row)
+					}
+					return
+				}
+			}
+			t.Fatal("no status line check")
+		})
+	}
+}
+
+func TestDoctorInvalidFlagDoesNotInstall(t *testing.T) {
+	uh := sandbox(t)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"doctor", "--fix", "--typo"}, &out, &errOut); code != 2 {
+		t.Fatalf("code %d", code)
+	}
+	if _, err := os.Stat(filepath.Join(uh, ".claude", "settings.json")); !os.IsNotExist(err) {
+		t.Error("unexpected install")
+	}
+}
+
+func TestAccountsTable(t *testing.T) {
+	uh := sandbox(t)
+	dir := filepath.Join(uh, ".baton")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data := `[{"name":"main","agent":"claude","folders":["D:/a","D:/b","dir\nwith\ttabs\f\r\u001b"]},{"name":"personal","agent":"codex"}]`
+	if err := os.WriteFile(filepath.Join(dir, "accounts.json"), []byte(data), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := run([]string{"accounts", "list", "--table"}, &out, &errOut); code != 0 {
+		t.Fatalf("code %d: %s", code, errOut.String())
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	if len(lines) != 3 || !strings.Contains(lines[0], "Email") || !strings.Contains(lines[1], `D:/a, D:/b, dir\nwith\ttabs\f\r\x1b`) ||
+		strings.Index(lines[0], "Tool") != strings.Index(lines[1], "claude") || strings.Index(lines[1], "claude") != strings.Index(lines[2], "codex") ||
+		strings.ContainsAny(out.String(), "\x1f\t") || !strings.HasSuffix(lines[2], "-") {
+		t.Fatalf("table = %q", out.String())
+	}
+}

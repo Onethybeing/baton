@@ -106,12 +106,13 @@ later you can just ask Claude to add an account or fix baton.
 | `baton find <text> [--json]` | Search chats of every tool, folder and account (titles and your requests; OpenCode: titles of the current folder); pick one to reopen it. `--json` prints an array of matches with agent, account, id, title, folder and time (Unix milliseconds). Claude titles taken from a prompt are blank in JSON. Use `baton find -- --json` to search for the literal flag. |
 | `baton usage --history` | Daily usage peaks of the last 7 days per account |
 | `baton budget` | This account's usage. Claude also gets it on each prompt from 50% on (a hook `baton install` adds), so it can finish cleanly instead of stopping mid-task |
+| `baton accounts list --table` | Show aligned account names, tools, login emails and folder rules |
 | `--json` on `baton find`, `baton accounts list`, `baton usage`, `baton fan list` | Machine-readable output for scripts |
 | `baton completion powershell\|bash\|zsh` | Tab completion (already loaded by the profile line from `baton install`) |
 | `NO_COLOR=1` | Turns off colors everywhere (bold and the selected row stay) |
 | `BATON_NO_ANIMATION=1` | Turns off the start screen and the relay handoff animation |
 | `baton notify on` / `off` / `test` | Desktop notification when a fan-out worker finishes or fails (off by default) |
-| `baton doctor` | Checks the install, logins and links; `--fix` repairs what `baton install` can |
+| `baton doctor` | Checks the install, logins and links. `--fix` repairs install issues. `--json` returns an array of checks with name, status (ok/warn/fail) and detail. Repair notes go to stderr in JSON mode. |
 
 <p align="center"><img src="docs/manage.svg" alt="Manage accounts menu" width="520"></p>
 

@@ -59,7 +59,7 @@ share chat history, memory, skills, plugins, commands and agents with the main o
 | Task | Command |
 |---|---|
 | find chats | `baton find <text> --json` returns up to 20 matches, newest first. Each result has agent, account, id, title, folder and time (Unix milliseconds). A Claude prompt used as a title is blank in JSON. Use `baton find --json -- <text>` for literal queries. |
-| list | `baton accounts list --json` (array of {name, dir, model, effort, email, folders, agent}); without `--json`, fields are separated by the `\x1f` character |
+| list | `baton accounts list --table` for people or `baton accounts list --json` (array of {name, dir, model, effort, email, folders, agent}); without flags, fields are separated by the `\x1f` character |
 | separate | `baton accounts separate <name> on\|off`: on = the account shares no chats, skills, settings or MCP servers (for work and personal kept apart) |
 | add | `baton accounts add <name> [claude\|codex\|copilot\|gemini\|opencode]` (names: lowercase letters, digits, `-`, `_`) |
 | rename | `baton accounts rename <old> <new>` |
@@ -87,7 +87,7 @@ a **Private/Incognito** window and sign in to the new account there. The other a
 
 | Problem | Fix |
 |---|---|
-| anything | first run `baton doctor` (or `~/.baton/bin/baton doctor`): it lists problems and fixes; `--fix` repairs install issues |
+| anything | first run `baton doctor` (or `~/.baton/bin/baton doctor`): it lists problems and fixes; `--fix` repairs install issues. Use `baton doctor --json` for scripts and read the checks even on exit code 1 |
 | `baton` not recognized | open a new terminal; else run `~/.baton/bin/baton install` again |
 | Windows: "running scripts is disabled" | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (ask the user first) |
 | no account tag in the status bar | `~/.baton/bin/baton install`, then restart Claude |

@@ -58,7 +58,7 @@ share chat history, memory, skills, plugins, commands and agents with the main o
 
 | Task | Command |
 |---|---|
-| list | `baton accounts list --json` (array of {name, dir, model, effort, email, folders, agent}); without `--json`, fields are separated by the `\x1f` character |
+| list | `baton accounts list --table` for people or `baton accounts list --json` (array of {name, dir, model, effort, email, folders, agent}); without flags, fields are separated by the `\x1f` character |
 | separate | `baton accounts separate <name> on\|off`: on = the account shares no chats, skills, settings or MCP servers (for work and personal kept apart) |
 | add | `baton accounts add <name> [claude\|codex\|copilot\|gemini\|opencode]` (names: lowercase letters, digits, `-`, `_`) |
 | rename | `baton accounts rename <old> <new>` |

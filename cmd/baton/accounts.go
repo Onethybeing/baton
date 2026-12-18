@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
+	"text/tabwriter"
+	"unicode"
 
 	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/claude"
@@ -12,13 +15,28 @@ import (
 	"github.com/Onethybeing/baton/internal/share"
 )
 
-const accountsUsage = `usage: baton accounts list [--json]
+const accountsUsage = `usage: baton accounts list [--json|--table]
        baton accounts add <name> [claude|codex|copilot|gemini|opencode]
        baton accounts rename <old> <new>
        baton accounts remove <name> --yes        (logs it out on this PC; a tool's own folder is kept)
        baton accounts bind <name> <folder> | unbind <folder>
        baton accounts defaults <name> <model|=|-> <effort|=|->     (= keeps, - clears)
        baton accounts separate <name> on|off     (on: shares no chats, skills, settings or MCP servers)`
+
+// tableCell keeps control characters from introducing rows, columns or
+// terminal escapes. Ordinary path separators stay readable.
+func tableCell(value string) string {
+	var cell strings.Builder
+	for _, r := range value {
+		if unicode.IsControl(r) {
+			quoted := strconv.QuoteRune(r)
+			cell.WriteString(quoted[1 : len(quoted)-1])
+		} else {
+			cell.WriteRune(r)
+		}
+	}
+	return cell.String()
+}
 
 // baton accounts ...: the account list for scripts and agents (the menus do the same things).
 // list: one line per account, fields split by \x1f: name dir model effort email folders('|') agent.
@@ -39,6 +57,25 @@ func cmdAccounts(args []string, out, errOut io.Writer) int {
 		list, err := accounts.Load(p)
 		if err != nil {
 			return fail(err)
+		}
+		if arg(1) == "--table" {
+			table := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+			fmt.Fprintln(table, "Name\tTool\tEmail\tFolders")
+			for _, a := range list {
+				email := accounts.Email(p, a)
+				if email == "" || email == a.Agent {
+					email = "-"
+				}
+				folders := strings.Join(a.Folders, ", ")
+				if folders == "" {
+					folders = "-"
+				}
+				fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", tableCell(a.Name), tableCell(a.Agent), tableCell(email), tableCell(folders))
+			}
+			if err := table.Flush(); err != nil {
+				return fail(err)
+			}
+			return 0
 		}
 		if arg(1) == "--json" {
 			rows := []map[string]any{}

@@ -106,3 +106,19 @@ func TestHooksMustSitUnderTheirEvent(t *testing.T) {
 		t.Fatalf("hook under the wrong event should warn: %+v", c)
 	}
 }
+
+func TestJSONRows(t *testing.T) {
+	checks := []Check{{OK, "a", "ready", ""}, {Warn, "b", "partial", "hint"}, {Fail, "c", "missing", "repair"}}
+	rows := JSONRows(checks)
+	if len(rows) != len(checks) {
+		t.Fatalf("got %d rows", len(rows))
+	}
+	for i, status := range []string{"ok", "warn", "fail"} {
+		if r := rows[i]; r.Name != checks[i].Name || r.Detail != checks[i].Detail || r.Status != status {
+			t.Fatalf("row %d: %+v", i, r)
+		}
+	}
+	if JSONRows(nil) == nil {
+		t.Fatal("empty report must encode as []")
+	}
+}

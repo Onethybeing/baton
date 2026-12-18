@@ -37,6 +37,23 @@ type Check struct {
 	Name, Detail, Fix string
 }
 
+// JSONRow is one check for editors and scripts.
+type JSONRow struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	Detail string `json:"detail"`
+}
+
+// JSONRows keeps the order of the human report without its terminal formatting.
+func JSONRows(checks []Check) []JSONRow {
+	names := map[Status]string{OK: "ok", Warn: "warn", Fail: "fail"}
+	rows := make([]JSONRow, len(checks))
+	for i, c := range checks {
+		rows[i] = JSONRow{Name: c.Name, Status: names[c.Status], Detail: c.Detail}
+	}
+	return rows
+}
+
 var lookPath = exec.LookPath
 
 const fixInstall = "run: ~/.baton/bin/baton install"

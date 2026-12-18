@@ -74,7 +74,7 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 	case "fan":
 		return cmdFan(args[1:], out, errOut)
 	case "doctor":
-		return cmdDoctor(args[1:], out)
+		return cmdDoctor(args[1:], out, errOut)
 	case "notify":
 		return cmdNotify(args[1:], out, errOut)
 	case "find":

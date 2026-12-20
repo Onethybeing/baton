@@ -204,3 +204,16 @@ func TestRemoveAccountDirRefusesOpenCodeXDGFolder(t *testing.T) {
 		t.Fatal("data gone")
 	}
 }
+
+func TestSyncLinksRulesAndOutputStyles(t *testing.T) {
+	// Claude Code 2.1.339: with CLAUDE_CONFIG_DIR set, ~/.claude/rules stops loading unless linked.
+	p, dir := setup(t, t.TempDir())
+	if _, err := Sync(p, dir); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{"rules", "output-styles"} {
+		if !IsLink(filepath.Join(dir, d)) {
+			t.Errorf("%s is not shared", d)
+		}
+	}
+}

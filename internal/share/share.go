@@ -15,7 +15,7 @@ import (
 
 // Dirs are linked to the main account's folders; Files are copied, newest wins.
 var (
-	Dirs  = []string{"projects", "file-history", "skills", "plugins", "commands", "agents"}
+	Dirs  = []string{"projects", "file-history", "skills", "plugins", "commands", "agents", "rules", "output-styles"}
 	Files = []string{"settings.json", "CLAUDE.md"}
 )
 

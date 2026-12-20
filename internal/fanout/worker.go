@@ -72,6 +72,7 @@ func WorkerCommand(p paths.Paths, r *Run, t Task, interactive, resume bool, sid 
 	var args []string
 	if acc.Agent == "claude" {
 		set["CLAUDE_CONFIG_DIR"] = acc.Dir
+		set["CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG"] = "1" // shared chats belong to every account; without this `claude -p` stops (Claude Code 2.1.341+)
 		name = "claude"
 		auto := []string{"--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits", "--allowedTools", "Bash"}
 		switch {

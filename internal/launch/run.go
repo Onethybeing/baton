@@ -114,7 +114,8 @@ func (r Real) Claude(acc accounts.Account, args []string, runID string) {
 			"   3. If Claude asks for a code, paste it back here.\n"+
 			" Your other accounts stay logged in.%s\n\n", yellow, acc.Name, reset)
 	}
-	env := childEnv(os.Environ(), map[string]string{"CLAUDE_CONFIG_DIR": acc.Dir, "BATON_RUN_ID": runID})
+	// The "session belongs to another account" dialog would interrupt every switch (Claude Code 2.1.333+).
+	env := childEnv(os.Environ(), map[string]string{"CLAUDE_CONFIG_DIR": acc.Dir, "BATON_RUN_ID": runID, "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG": "1"})
 	r.title("Claude - " + acc.Name)
 	fmt.Fprintf(r.Out, "%s Starting Claude as '%s'...%s\n", green, acc.Name, reset)
 	r.run("claude", args, env)

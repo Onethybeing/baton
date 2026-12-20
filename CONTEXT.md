@@ -68,7 +68,7 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
   the real PowerShell profiles. Full list of rulings: the plan ledger and the PR description.
 - Name: **baton** ("pass the baton" between accounts, later agents). Install folder `~/.baton`; repo renamed from `cc-account-switcher`.
 - Separate config dir per account (official approach), not `setup-token` tokens: tokens are inference-only (no Remote Control).
-- Share `projects`, `file-history`, `skills`, `plugins`, `commands`, `agents` with links (junctions on Windows, no admin; symlinks on Unix); settings and `CLAUDE.md` are copied newest-wins at each launch (Claude writes them atomically, which would break links).
+- Share `projects`, `file-history`, `skills`, `plugins`, `commands`, `agents`, `rules`, `output-styles` with links (junctions on Windows, no admin; symlinks on Unix); settings and `CLAUDE.md` are copied newest-wins at each launch (Claude writes them atomically, which would break links).
 - Windows account JSON is written by hand: `ConvertTo-Json` on arrays is broken in PowerShell 5.1. The loader repairs the old `{"value":[...]}` shape and recovers damaged files (backup kept).
 - Switching resumes by exact session ID (`--session-id` for new chats, `--resume <id>` for chosen ones), never `--continue`, which can pick another terminal's chat. Non-chat flags survive a switch.
 - MCP sharing is union-only so nothing is lost when a running Claude rewrites its `.claude.json`; removal is an explicit menu action.
@@ -180,3 +180,4 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 
 ## Maintenance contract
 Update this file in the same commit as any change to behaviour, files, decisions or status.
+- 2026-12-20: Claude Code 2.1.333+ asks "This session belongs to another account" when a chat is resumed under another login, and from 2.1.341 `claude -p` stops there. baton sets `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` for every Claude it starts (launch and fan-out). Since 2.1.339, `~/.claude/rules` no longer loads under `CLAUDE_CONFIG_DIR`, so `rules` and `output-styles` are shared links too.

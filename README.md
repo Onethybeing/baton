@@ -225,8 +225,8 @@ sequenceDiagram
 ```
 
 Claude Code keeps one login per config folder (`CLAUDE_CONFIG_DIR`). The first account uses `~/.claude`; each
-other account gets `~/.claude-<name>`, whose `projects`, `file-history`, `skills`, `plugins`, `commands` and
-`agents` folders are links (junctions on Windows, symlinks elsewhere) to `~/.claude`. So every account sees the
+other account gets `~/.claude-<name>`, whose `projects`, `file-history`, `skills`, `plugins`, `commands`,
+`agents`, `rules` and `output-styles` folders are links (junctions on Windows, symlinks elsewhere) to `~/.claude`. So every account sees the
 same chats and memory, and `--resume <id>` works across accounts. The account list is `accounts.json` in
 `~/.baton` (not committed).
 

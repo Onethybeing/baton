@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -346,5 +347,17 @@ func TestGeminiUntrustedFolderNote(t *testing.T) {
 	st := e.run.State("1")
 	if st.Status != "failed" || !strings.Contains(st.Note, "trust") || !strings.Contains(st.Note, "fanout") {
 		t.Fatalf("want a trust hint, got %+v", st)
+	}
+}
+
+func TestClaudeWorkerSkipsAccountDialog(t *testing.T) {
+	// Claude Code 2.1.341+: `claude -p` stops before continuing another account's chat unless told not to.
+	e := setup(t, `{"tasks":[{"id":1,"title":"C","owns":["c/**"],"account":"main"}]}`, map[string]string{"1": "task"})
+	cmd, _, err := WorkerCommand(e.p, e.run, e.run.Tasks[0], false, true, "sid-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(cmd.Env, "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1") {
+		t.Fatal("claude worker env lacks CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1")
 	}
 }

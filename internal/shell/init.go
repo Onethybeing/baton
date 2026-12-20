@@ -38,7 +38,7 @@ func ShellInit(p paths.Paths, shell, exe string) string {
 			if a.Dir != "" {
 				set = "$env:CLAUDE_CONFIG_DIR = " + psQuote(a.Dir)
 			}
-			fmt.Fprintf(&b, "function global:claude-%s { $old = $env:CLAUDE_CONFIG_DIR; try { %s; claude @args } finally { if ($old) { $env:CLAUDE_CONFIG_DIR = $old } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue } } }\n", a.Name, set)
+			fmt.Fprintf(&b, "function global:claude-%s { $old = $env:CLAUDE_CONFIG_DIR; $od = $env:CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG; try { %s; $env:CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG = '1'; claude @args } finally { if ($old) { $env:CLAUDE_CONFIG_DIR = $old } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue }; $env:CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG = $od } }\n", a.Name, set)
 		}
 		c, _ := Completion("powershell")
 		return b.String() + c
@@ -50,9 +50,9 @@ func ShellInit(p paths.Paths, shell, exe string) string {
 			continue
 		}
 		if a.Dir == "" {
-			fmt.Fprintf(&b, "claude-%s() { (unset CLAUDE_CONFIG_DIR; claude \"$@\"); }\n", a.Name)
+			fmt.Fprintf(&b, "claude-%s() { (unset CLAUDE_CONFIG_DIR; CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1 claude \"$@\"); }\n", a.Name)
 		} else {
-			fmt.Fprintf(&b, "claude-%s() { CLAUDE_CONFIG_DIR=%s claude \"$@\"; }\n", a.Name, shQuote(a.Dir))
+			fmt.Fprintf(&b, "claude-%s() { CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1 CLAUDE_CONFIG_DIR=%s claude \"$@\"; }\n", a.Name, shQuote(a.Dir))
 		}
 	}
 	c, _ := Completion(shell)

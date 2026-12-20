@@ -211,9 +211,34 @@ func TestSyncLinksRulesAndOutputStyles(t *testing.T) {
 	if _, err := Sync(p, dir); err != nil {
 		t.Fatal(err)
 	}
-	for _, d := range []string{"rules", "output-styles"} {
-		if !IsLink(filepath.Join(dir, d)) {
-			t.Errorf("%s is not shared", d)
+	for _, d := range Dirs { // each link must lead to the main account's folder, not just exist
+		if err := os.WriteFile(filepath.Join(dir, d, "probe.md"), []byte("x"), 0o644); err != nil {
+			t.Fatalf("%s: %v", d, err)
 		}
+		if _, err := os.Stat(filepath.Join(p.ClaudeMain, d, "probe.md")); err != nil {
+			t.Errorf("%s is not shared with the main account", d)
+		}
+	}
+}
+
+func TestUnlinkKeepsLinksThatPointElsewhere(t *testing.T) {
+	p, dir := setup(t, t.TempDir())
+	own := filepath.Join(t.TempDir(), "my-rules")
+	os.MkdirAll(own, 0o755)
+	os.MkdirAll(dir, 0o755)
+	if err := link(own, filepath.Join(dir, "rules")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Sync(p, dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := Unlink(p, dir); err != nil {
+		t.Fatal(err)
+	}
+	if !IsLink(filepath.Join(dir, "rules")) {
+		t.Error("separating removed the user's own rules link")
+	}
+	if IsLink(filepath.Join(dir, "projects")) {
+		t.Error("shared projects link was not removed")
 	}
 }

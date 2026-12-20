@@ -18,6 +18,7 @@ import (
 	"github.com/Onethybeing/baton/internal/launch"
 	"github.com/Onethybeing/baton/internal/notify"
 	"github.com/Onethybeing/baton/internal/paths"
+	"github.com/Onethybeing/baton/internal/share"
 )
 
 // SelfExe is the baton binary that runs the worker wrappers (`baton fan run ...`); tests point it
@@ -217,6 +218,11 @@ func RunWorker(p paths.Paths, runID, id string, interactive, resume bool, out io
 		return fmt.Errorf("no task %s", id)
 	}
 	acc, _ := account(p, t.Account)
+	if acc.Agent == "claude" && acc.Dir != "" { // links added by a newer baton (e.g. rules) before the first launch
+		if _, err := share.Sync(p, acc.Dir); err != nil {
+			fmt.Fprintf(out, "note: %v\n", err)
+		}
+	}
 	st := r.State(t.ID)
 	sid := st.SessionID
 	if acc.Agent == "claude" && sid == "" {

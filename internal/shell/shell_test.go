@@ -23,8 +23,8 @@ func TestShellInitPowerShellGolden(t *testing.T) {
 	want := strings.Join([]string{
 		`if (-not (($env:PATH -split ';') -contains 'C:\U\O''B\.baton\bin')) { $env:PATH = 'C:\U\O''B\.baton\bin;' + $env:PATH }`,
 		`function global:cc { & 'C:\U\O''B\.baton\bin\baton.exe' @args }`,
-		`function global:claude-main { $old = $env:CLAUDE_CONFIG_DIR; try { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue; claude @args } finally { if ($old) { $env:CLAUDE_CONFIG_DIR = $old } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue } } }`,
-		`function global:claude-o-b { $old = $env:CLAUDE_CONFIG_DIR; try { $env:CLAUDE_CONFIG_DIR = 'C:\U\O''B\.claude-o-b'; claude @args } finally { if ($old) { $env:CLAUDE_CONFIG_DIR = $old } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue } } }`,
+		`function global:claude-main { $old = $env:CLAUDE_CONFIG_DIR; $od = $env:CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG; try { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue; $env:CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG = '1'; claude @args } finally { if ($old) { $env:CLAUDE_CONFIG_DIR = $old } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue }; $env:CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG = $od } }`,
+		`function global:claude-o-b { $old = $env:CLAUDE_CONFIG_DIR; $od = $env:CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG; try { $env:CLAUDE_CONFIG_DIR = 'C:\U\O''B\.claude-o-b'; $env:CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG = '1'; claude @args } finally { if ($old) { $env:CLAUDE_CONFIG_DIR = $old } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue }; $env:CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG = $od } }`,
 		""}, "\n")
 	want += mustCompletion(t, "powershell") // the completion itself is checked in completion_test.go
 	if got != want {
@@ -38,8 +38,8 @@ func TestShellInitBash(t *testing.T) {
 	got := ShellInit(p, "bash", "/h/it's/.baton/bin/baton")
 	for _, want := range []string{
 		`case ":$PATH:" in *':/h/it'\''s/.baton/bin:'*) ;; *) export PATH='/h/it'\''s/.baton/bin':"$PATH" ;; esac`,
-		`claude-main() { (unset CLAUDE_CONFIG_DIR; claude "$@"); }`,
-		`claude-work() { CLAUDE_CONFIG_DIR='/h/it'\''s/.claude-work' claude "$@"; }`,
+		`claude-main() { (unset CLAUDE_CONFIG_DIR; CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1 claude "$@"); }`,
+		`claude-work() { CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1 CLAUDE_CONFIG_DIR='/h/it'\''s/.claude-work' claude "$@"; }`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)

@@ -109,13 +109,22 @@ func Unlink(p paths.Paths, dir string) error {
 		return fmt.Errorf("refusing to unlink the main account")
 	}
 	for _, name := range Dirs {
-		if f := filepath.Join(dir, name); IsLink(f) {
-			if err := os.Remove(f); err != nil {
-				return fmt.Errorf("could not unlink %s: %w", f, err)
-			}
+		f := filepath.Join(dir, name)
+		if !IsLink(f) || !sameDir(f, filepath.Join(p.ClaudeMain, name)) { // keep links the user pointed elsewhere
+			continue
+		}
+		if err := os.Remove(f); err != nil {
+			return fmt.Errorf("could not unlink %s: %w", f, err)
 		}
 	}
 	return nil
+}
+
+// sameDir: a and b lead to the same folder (links followed).
+func sameDir(a, b string) bool {
+	sa, ea := os.Stat(a)
+	sb, eb := os.Stat(b)
+	return ea == nil && eb == nil && os.SameFile(sa, sb)
 }
 
 func empty(dir string) bool {

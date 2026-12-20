@@ -174,8 +174,7 @@ func account(p paths.Paths, name string) (accounts.Account, bool) {
 
 // git runs git in dir: trimmed-at-the-end output (leading spaces matter for porcelain).
 func git(dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = dir
+	cmd := gitCommand(dir, args...)
 	var out, errb strings.Builder
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	err := cmd.Run()
@@ -183,6 +182,13 @@ func git(dir string, args ...string) (string, error) {
 		return strings.TrimRight(out.String(), "\r\n "), fmt.Errorf("%s", strings.TrimSpace(errb.String()))
 	}
 	return strings.TrimRight(out.String(), "\r\n "), nil
+}
+
+func gitCommand(dir string, args ...string) *exec.Cmd {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	hideWindow(cmd)
+	return cmd
 }
 
 var reSlug = regexp.MustCompile(`[^a-z0-9]+`)

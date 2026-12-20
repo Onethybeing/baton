@@ -46,7 +46,9 @@ func hideWindow(cmd *exec.Cmd) {
 
 func killTree(pid int) {
 	if pid > 0 {
-		exec.Command("taskkill", "/PID", strconv.Itoa(pid), "/T", "/F").Run()
+		cmd := exec.Command("taskkill", "/PID", strconv.Itoa(pid), "/T", "/F")
+		hideWindow(cmd)
+		cmd.Run()
 	}
 }
 

@@ -67,16 +67,31 @@ func TestUsageTableGolden(t *testing.T) {
 		`{"five_hour":{"used_percentage":99,"resets_at":`+itoa(sec-60)+`},"seven_day":{"used_percentage":null},"updatedAt":`+itoa(ms-3*86400000)+`}`, time.Time{})
 	got := UsageTable(p, filepath.Join(p.UserHome, ".claude-work"), now)
 	want := strings.Join([]string{
-		"Account  5h used                               5h resets in  7d used  7d resets in  Data from",
-		"-------  ------------------------------------  ------------  -------  ------------  ---------",
-		"  main   43%                                   3h 10m        10%      3d 2h         5m ago",
-		"* work   0% (reset)                            -             -        -             3d ago",
+		"Account  5h used                               5h resets in  5h pace  7d used  7d resets in  7d pace  Data from",
+		"-------  ------------------------------------  ------------  -------  -------  ------------  -------  ---------",
+		"  main   43%                                   3h 10m        -        10%      3d 2h         -        5m ago",
+		"* work   0% (reset)                            -             -        -        -             -        3d ago",
 		"  new    no data yet - open this account once",
 		"",
 		"* = account of this session. Numbers update while an account is in use.",
 		""}, "\n")
 	if got != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestUsageTableIncludesPace(t *testing.T) {
+	p := tp(t)
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	accounts.Save(p, []accounts.Account{{Name: "main", Agent: "claude"}})
+	put(t, filepath.Join(p.BatonHome, "usage", "main.json"), `{"five_hour":{"used_percentage":80,"resets_at":`+itoa(now.Add(time.Hour).Unix())+`},"updatedAt":`+itoa(now.UnixMilli())+`}`, time.Time{})
+	history := `{"t":` + itoa(now.Add(-20*time.Minute).UnixMilli()) + `,"f":70,"s":-1}
+{"t":` + itoa(now.Add(-10*time.Minute).UnixMilli()) + `,"f":75,"s":-1}
+`
+	put(t, filepath.Join(p.BatonHome, "usage", "main.history.jsonl"), history, time.Time{})
+	got := UsageTable(p, p.ClaudeMain, now)
+	if !strings.Contains(got, "5h pace") || !strings.Contains(got, "at 30.0%/h, limit in 50m") {
+		t.Fatalf("usage table = %s", got)
 	}
 }
 

@@ -181,3 +181,4 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
 ## Maintenance contract
 Update this file in the same commit as any change to behaviour, files, decisions or status.
 - 2026-12-20: Claude Code 2.1.333+ asks "This session belongs to another account" when a chat is resumed under another login, and from 2.1.341 `claude -p` stops there. baton sets `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` for every Claude it starts (launch and fan-out). Since 2.1.339, `~/.claude/rules` no longer loads under `CLAUDE_CONFIG_DIR`, so `rules` and `output-styles` are shared links too.
+- 2026-12-20: Usage snapshots now use recent history to show an informational burn rate and estimated time to 100% in `baton budget`, the warning status-line segment, and `/usage-all`; forecasts require a positive multi-point trend and never switch accounts.

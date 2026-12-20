@@ -11,6 +11,11 @@ import (
 // from 50%, plus advice from 80%. Repeated reminders work better than one stated budget (BudgetThinker,
 // arXiv:2508.17196). It never suggests another account: the point is finishing well, not more usage.
 func Budget(name string, s Snapshot, ok bool, now time.Time, hook bool) string {
+	return BudgetWithHistory(name, s, nil, ok, now, hook)
+}
+
+// BudgetWithHistory formats a budget and, when the trend is usable, its burn rate.
+func BudgetWithHistory(name string, s Snapshot, history []Point, ok bool, now time.Time, hook bool) string {
 	type part struct {
 		label string
 		w     *Window
@@ -29,7 +34,13 @@ func Budget(name string, s Snapshot, ok bool, now time.Time, hook bool) string {
 			reset = ", resets in " + Until(x.w.ResetsAt, now)
 		}
 		worst = max(worst, used)
-		parts = append(parts, fmt.Sprintf("%s %d%% used%s", x.label, jsRound(used), reset))
+		partText := fmt.Sprintf("%s %d%% used%s", x.label, jsRound(used), reset)
+		if x.w.ResetsAt == 0 || x.w.ResetsAt*1000 > float64(now.UnixMilli()) {
+			if pace, found := Predict(history, x.label, x.w.ResetsAt, now); found {
+				partText += ", " + PaceText(pace)
+			}
+		}
+		parts = append(parts, partText)
 	}
 	if !ok || len(parts) == 0 {
 		if hook {

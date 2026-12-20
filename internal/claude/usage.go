@@ -137,7 +137,7 @@ func sameAccountDir(p paths.Paths, accDir, configDir string) bool {
 // UsageTable is the /usage-all table (Claude accounts only); currentDir marks this session's account.
 func UsageTable(p paths.Paths, currentDir string, now time.Time) string {
 	list, _ := accounts.Load(p)
-	rows := [][]string{{"Account", "5h used", "5h resets in", "7d used", "7d resets in", "Data from"}}
+	rows := [][]string{{"Account", "5h used", "5h resets in", "5h pace", "7d used", "7d resets in", "7d pace", "Data from"}}
 	for _, a := range list {
 		if a.Agent != "claude" {
 			continue
@@ -153,7 +153,19 @@ func UsageTable(p paths.Paths, currentDir string, now time.Time) string {
 		}
 		u5, r5 := cell(s.FiveHour, now)
 		u7, r7 := cell(s.SevenDay, now)
-		rows = append(rows, []string{tag, u5, r5, u7, r7, ago(now.UnixMilli() - s.UpdatedAt)})
+		p5, p7 := "-", "-"
+		history := ReadHistory(p, a.Name)
+		if s.FiveHour != nil && (s.FiveHour.ResetsAt == 0 || s.FiveHour.ResetsAt*1000 > float64(now.UnixMilli())) {
+			if pace, found := Predict(history, "5h", s.FiveHour.ResetsAt, now); found {
+				p5 = PaceText(pace)
+			}
+		}
+		if s.SevenDay != nil && (s.SevenDay.ResetsAt == 0 || s.SevenDay.ResetsAt*1000 > float64(now.UnixMilli())) {
+			if pace, found := Predict(history, "7d", s.SevenDay.ResetsAt, now); found {
+				p7 = PaceText(pace)
+			}
+		}
+		rows = append(rows, []string{tag, u5, r5, p5, u7, r7, p7, ago(now.UnixMilli() - s.UpdatedAt)})
 	}
 	widths := make([]int, len(rows[0]))
 	for _, r := range rows {

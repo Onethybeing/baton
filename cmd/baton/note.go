@@ -83,7 +83,7 @@ func cmdBudget(args []string, out io.Writer) int {
 		return 0
 	}
 	s, ok := claude.ReadSnapshot(p, name)
-	fmt.Fprint(out, claude.Budget(name, s, ok, time.Now(), hook))
+	fmt.Fprint(out, claude.BudgetWithHistory(name, s, claude.ReadHistory(p, name), ok, time.Now(), hook))
 	return 0
 }
 

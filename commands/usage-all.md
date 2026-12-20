@@ -1,5 +1,5 @@
 ---
-description: Show 5h and 7d usage of all Claude accounts
+description: Show 5h and 7d usage, burn rate and estimated time to limit for all Claude accounts
 allowed-tools: Bash(~/.baton/bin/baton:*)
 ---
 

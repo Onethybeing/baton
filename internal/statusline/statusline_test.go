@@ -98,6 +98,23 @@ func TestWarningIsPlain(t *testing.T) {
 	}
 }
 
+func TestWarningIncludesPaceFromHistory(t *testing.T) {
+	p, work := setup(t)
+	now := time.Now()
+	history := fmt.Sprintf(`{"t":%d,"f":70,"s":-1}
+{"t":%d,"f":75,"s":-1}
+`, now.Add(-20*time.Minute).UnixMilli(), now.Add(-10*time.Minute).UnixMilli())
+	os.MkdirAll(filepath.Join(p.BatonHome, "usage"), 0o755)
+	if err := os.WriteFile(filepath.Join(p.BatonHome, "usage", "work.history.jsonl"), []byte(history), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	reset := now.Add(time.Hour).Unix()
+	got := runSL(t, p, fmt.Sprintf(`{"rate_limits":{"five_hour":{"used_percentage":80,"resets_at":%d}}}`, reset), map[string]string{"CLAUDE_CONFIG_DIR": work, "NO_COLOR": "1", "BATON_WARN": "70"})
+	if !strings.Contains(got, "at 30.0%/h") || !strings.Contains(got, "limit in 40m") {
+		t.Fatalf("pace warning = %q", got)
+	}
+}
+
 func TestInnerCommandAndTimeout(t *testing.T) {
 	p, _ := setup(t)
 	os.WriteFile(filepath.Join(p.BatonHome, "statusline-inner.txt"), []byte("read x; echo \"got:$x\"\n"), 0o644)

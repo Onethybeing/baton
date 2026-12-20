@@ -110,7 +110,7 @@ func TestWarningIncludesPaceFromHistory(t *testing.T) {
 	}
 	reset := now.Add(time.Hour).Unix()
 	got := runSL(t, p, fmt.Sprintf(`{"rate_limits":{"five_hour":{"used_percentage":80,"resets_at":%d}}}`, reset), map[string]string{"CLAUDE_CONFIG_DIR": work, "NO_COLOR": "1", "BATON_WARN": "70"})
-	if !strings.Contains(got, "at 30.0%/h") || !strings.Contains(got, "limit in 40m") {
+	if !strings.Contains(got, "5h at 30.0%/h") || !strings.Contains(got, "limit in 40m") {
 		t.Fatalf("pace warning = %q", got)
 	}
 }

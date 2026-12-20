@@ -183,7 +183,7 @@ func warning(p paths.Paths, name string, five, seven *window, warnEnv string) (s
 	}{{"5h", five}, {"7d", seven}} {
 		if item.w != nil {
 			if pace, found := claude.Predict(history, item.label, item.w.UsedPercentage, item.w.ResetsAt, time.Now()); found {
-				seg += " · " + claude.PaceText(pace)
+				seg += " · " + item.label + " " + claude.PaceText(pace)
 			}
 		}
 	}

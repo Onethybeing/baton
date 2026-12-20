@@ -1,9 +1,7 @@
 package shell
 
 import (
-	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -52,9 +50,10 @@ func TestCompletionScriptsParse(t *testing.T) { // runs where the shell exists (
 		if err != nil {
 			continue
 		}
-		f := filepath.Join(t.TempDir(), "c."+sh)
-		os.WriteFile(f, []byte(mustCompletion(t, sh)), 0o644)
-		if out, err := exec.Command(bin, "-n", f).CombinedOutput(); err != nil {
+		// The script goes in on stdin: a Windows temp path means nothing to WSL's bash.exe.
+		cmd := exec.Command(bin, "-n")
+		cmd.Stdin = strings.NewReader(mustCompletion(t, sh))
+		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Errorf("%s: %v %s", sh, err, out)
 		}
 	}

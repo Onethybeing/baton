@@ -181,8 +181,8 @@ func warning(p paths.Paths, name string, five, seven *window, warnEnv string) (s
 		label string
 		w     *window
 	}{{"5h", five}, {"7d", seven}} {
-		if item.w != nil && (item.w.ResetsAt == 0 || item.w.ResetsAt > float64(time.Now().Unix())) {
-			if pace, found := claude.Predict(history, item.label, item.w.ResetsAt, time.Now()); found {
+		if item.w != nil {
+			if pace, found := claude.Predict(history, item.label, item.w.UsedPercentage, item.w.ResetsAt, time.Now()); found {
 				seg += " · " + claude.PaceText(pace)
 			}
 		}

@@ -148,20 +148,20 @@ func UsageTable(p paths.Paths, currentDir string, now time.Time) string {
 		}
 		s, ok := ReadSnapshot(p, a.Name)
 		if !ok {
-			rows = append(rows, []string{tag, "no data yet - open this account once", "", "", "", ""})
+			rows = append(rows, []string{tag, "no data yet - open this account once", "", "", "", "", "", ""})
 			continue
 		}
 		u5, r5 := cell(s.FiveHour, now)
 		u7, r7 := cell(s.SevenDay, now)
 		p5, p7 := "-", "-"
 		history := ReadHistory(p, a.Name)
-		if s.FiveHour != nil && (s.FiveHour.ResetsAt == 0 || s.FiveHour.ResetsAt*1000 > float64(now.UnixMilli())) {
-			if pace, found := Predict(history, "5h", s.FiveHour.ResetsAt, now); found {
+		if s.FiveHour != nil {
+			if pace, found := Predict(history, "5h", s.FiveHour.UsedPercentage, s.FiveHour.ResetsAt, now); found {
 				p5 = PaceText(pace)
 			}
 		}
-		if s.SevenDay != nil && (s.SevenDay.ResetsAt == 0 || s.SevenDay.ResetsAt*1000 > float64(now.UnixMilli())) {
-			if pace, found := Predict(history, "7d", s.SevenDay.ResetsAt, now); found {
+		if s.SevenDay != nil {
+			if pace, found := Predict(history, "7d", s.SevenDay.UsedPercentage, s.SevenDay.ResetsAt, now); found {
 				p7 = PaceText(pace)
 			}
 		}

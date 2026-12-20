@@ -90,7 +90,7 @@ func TestUsageTableIncludesPace(t *testing.T) {
 `
 	put(t, filepath.Join(p.BatonHome, "usage", "main.history.jsonl"), history, time.Time{})
 	got := UsageTable(p, p.ClaudeMain, now)
-	if !strings.Contains(got, "5h pace") || !strings.Contains(got, "at 30.0%/h, limit in 50m") {
+	if !strings.Contains(got, "5h pace") || !strings.Contains(got, "at 30.0%/h, limit in 40m") {
 		t.Fatalf("usage table = %s", got)
 	}
 }

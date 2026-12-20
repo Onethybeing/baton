@@ -13,48 +13,53 @@ type Pace struct {
 	ToLimit time.Duration
 }
 
-// Predict estimates when a usage window reaches 100%. It uses at most the last six points of
-// the current window (resetsAt in Unix seconds, 0 = unknown) and refuses to predict from a
-// falling or nearly flat series, or when the window resets before the limit is reached.
-func Predict(points []Point, window string, resetsAt float64, now time.Time) (Pace, bool) {
-	if len(points) < 2 {
+// Predict estimates when a usage window reaches 100%. used is the current level (nil = unknown:
+// no forecast); resetsAt is in Unix seconds (0 = unknown). Only samples of the current window
+// count: those after its start, or after the last drop when the reset time is unknown. It stays
+// silent for a flat, falling or exhausted series, and when the window resets before the limit.
+func Predict(points []Point, window string, used *float64, resetsAt float64, now time.Time) (Pace, bool) {
+	nowMs := now.UnixMilli()
+	if used == nil || *used >= 100 || (resetsAt > 0 && int64(resetsAt*1000) <= nowMs) {
 		return Pace{}, false
 	}
-	valid := make([]Point, 0, len(points))
+	type sample struct {
+		t int64
+		v float64
+	}
+	var xs []sample
 	for _, p := range points {
 		v := p.Five
 		if window == "7d" {
 			v = p.Seven
 		}
-		if p.T > 0 && v >= 0 && v < 100 && (resetsAt == 0 || p.T >= windowStart(window, resetsAt)) {
-			valid = append(valid, p)
+		if p.T > 0 && p.T <= nowMs && v >= 0 && (resetsAt == 0 || p.T >= windowStart(window, resetsAt)) {
+			xs = append(xs, sample{p.T, v})
 		}
 	}
-	if len(valid) < 2 {
+	sort.Slice(xs, func(i, j int) bool { return xs[i].t < xs[j].t })
+	for i := len(xs) - 1; i > 0; i-- {
+		if xs[i].v < xs[i-1].v { // a reset we could not date: keep only what follows it
+			xs = xs[i:]
+			break
+		}
+	}
+	if len(xs) > 6 {
+		xs = xs[len(xs)-6:]
+	}
+	if len(xs) < 2 || xs[len(xs)-1].v >= 100 {
 		return Pace{}, false
 	}
-	sort.Slice(valid, func(i, j int) bool { return valid[i].T < valid[j].T })
-	if len(valid) > 6 {
-		valid = valid[len(valid)-6:]
-	}
-	first, last := valid[0], valid[len(valid)-1]
-	firstValue, lastValue := first.Five, last.Five
-	if window == "7d" {
-		firstValue, lastValue = first.Seven, last.Seven
-	}
-	span := time.Duration(last.T-first.T) * time.Millisecond
-	if span < 10*time.Minute || lastValue-firstValue < 0.5 {
+	first, last := xs[0], xs[len(xs)-1]
+	span := time.Duration(last.t-first.t) * time.Millisecond
+	if span < 10*time.Minute || last.v-first.v < 0.5 {
 		return Pace{}, false
 	}
-	rate := (lastValue - firstValue) / span.Hours()
+	rate := (last.v - first.v) / span.Hours()
 	if rate <= 0 || math.IsNaN(rate) || math.IsInf(rate, 0) {
 		return Pace{}, false
 	}
-	toLimit := time.Duration((100 - lastValue) / rate * float64(time.Hour))
-	if toLimit <= 0 || last.T > now.UnixMilli()+int64(24*time.Hour/time.Millisecond) {
-		return Pace{}, false
-	}
-	if resetsAt > 0 && now.Add(toLimit).Unix() >= int64(resetsAt) {
+	toLimit := time.Duration((100 - max(*used, last.v)) / rate * float64(time.Hour))
+	if toLimit <= 0 || (resetsAt > 0 && now.Add(toLimit).Unix() >= int64(resetsAt)) {
 		return Pace{}, false // the window resets first: no limit to warn about
 	}
 	return Pace{PerHour: rate, ToLimit: toLimit}, true

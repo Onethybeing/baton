@@ -35,10 +35,8 @@ func BudgetWithHistory(name string, s Snapshot, history []Point, ok bool, now ti
 		}
 		worst = max(worst, used)
 		partText := fmt.Sprintf("%s %d%% used%s", x.label, jsRound(used), reset)
-		if x.w.ResetsAt == 0 || x.w.ResetsAt*1000 > float64(now.UnixMilli()) {
-			if pace, found := Predict(history, x.label, x.w.ResetsAt, now); found {
-				partText += ", " + PaceText(pace)
-			}
+		if pace, found := Predict(history, x.label, x.w.UsedPercentage, x.w.ResetsAt, now); found {
+			partText += ", " + PaceText(pace)
 		}
 		parts = append(parts, partText)
 	}

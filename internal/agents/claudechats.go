@@ -11,8 +11,8 @@ import (
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
-// ClaudeChats: up to limit Claude chats in every folder (shared by all accounts), newest first,
-// with all requests and the folder they ran in (the "cwd" Claude Code records).
+// ClaudeChats: up to limit Claude chats in every folder (all if limit <= 0; shared by all accounts),
+// newest first, with all requests and the folder they ran in (the "cwd" Claude Code records).
 func ClaudeChats(p paths.Paths, limit int) []ChatSummary {
 	type file struct {
 		path  string
@@ -34,7 +34,7 @@ func ClaudeChats(p paths.Paths, limit int) []ChatSummary {
 	sort.SliceStable(files, func(i, j int) bool { return files[i].mtime > files[j].mtime })
 	var out []ChatSummary
 	for _, f := range files {
-		if len(out) >= limit {
+		if limit > 0 && len(out) >= limit {
 			break
 		}
 		data, err := fsx.ReadFile(f.path)

@@ -42,6 +42,33 @@ func summaryToHit(agent, account, home string, c agents.ChatSummary, snippet str
 	}
 }
 
+type agentSource struct {
+	agent   string
+	account string
+	home    string
+}
+
+func nonClaudeSources(p paths.Paths, list []accounts.Account) []agentSource {
+	var out []agentSource
+	seen := map[string]bool{}
+	for _, a := range list {
+		if a.Agent == "" || a.Agent == "claude" {
+			continue
+		}
+		home := a.Dir
+		if home == "" {
+			home = agents.DefaultHome(a.Agent, p.UserHome)
+		}
+		key := a.Agent + "\x00" + accounts.Norm(home)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, agentSource{agent: a.Agent, account: a.Name, home: home})
+	}
+	return out
+}
+
 // Resolve finds the single chat matching query (exact chat ID, or search text matching a chat's
 // title or requests across Claude, Codex, Copilot, Gemini and OpenCode).
 // Exact ID matches are located directly without loading other conversations.
@@ -55,8 +82,10 @@ func Resolve(p paths.Paths, query string) (Hit, error) {
 		return Hit{}, err
 	}
 	cSources := claudeSources(p, list)
+	otherSources := nonClaudeSources(p, list)
+	openCodeChats := make([][]agents.ChatSummary, len(otherSources))
 
-	// Phase 1: direct exact-ID lookup across every configured source (avoids reading unrelated chats).
+	// Phase 1: direct exact-ID lookup across every configured source (avoids reading unrelated chat bodies).
 	var exact []Hit
 	addExact := func(agent, account, home string, chats []agents.ChatSummary) {
 		for _, c := range chats {
@@ -66,20 +95,25 @@ func Resolve(p paths.Paths, query string) (Hit, error) {
 	for _, src := range cSources {
 		addExact("claude", src.account, src.paths.ClaudeMain, agents.FindClaudeByID(src.paths, q))
 	}
-	for _, a := range list {
-		home := a.Dir
-		if home == "" && a.Agent != "claude" {
-			home = agents.DefaultHome(a.Agent, p.UserHome)
-		}
-		switch a.Agent {
+	for i, src := range otherSources {
+		switch src.agent {
 		case "codex":
-			addExact("codex", a.Name, home, agents.FindCodexByID(home, q))
+			addExact("codex", src.account, src.home, agents.FindCodexByID(src.home, q))
 		case "copilot":
-			addExact("copilot", a.Name, home, agents.FindCopilotByID(home, q))
+			addExact("copilot", src.account, src.home, agents.FindCopilotByID(src.home, q))
 		case "gemini":
-			addExact("gemini", a.Name, home, agents.FindGeminiByID(home, q))
+			addExact("gemini", src.account, src.home, agents.FindGeminiByID(src.home, q))
 		case "opencode":
-			addExact("opencode", a.Name, home, agents.FindOpenCodeByID(home, q, scanPerSource))
+			chats, err := agents.ListOpenCodeChats(src.home, 0)
+			if err != nil {
+				return Hit{}, fmt.Errorf("opencode account %q: %w", src.account, err)
+			}
+			openCodeChats[i] = chats
+			for _, c := range chats {
+				if c.ID == q {
+					exact = append(exact, summaryToHit("opencode", src.account, src.home, c, ""))
+				}
+			}
 		}
 	}
 	if len(exact) == 1 {
@@ -93,7 +127,7 @@ func Resolve(p paths.Paths, query string) (Hit, error) {
 		return Hit{}, &AmbiguousError{Query: q, ExactID: true, Hits: exact}
 	}
 
-	// Phase 2: summary search across sources (OpenCode still uses `session list` only, never export).
+	// Phase 2: unbounded summary search across all eligible chats (OpenCode reuses Phase 1's list).
 	lowerQ := strings.ToLower(q)
 	var idHits, textHits []Hit
 	scan := func(agent, account, home string, chats []agents.ChatSummary) {
@@ -108,22 +142,18 @@ func Resolve(p paths.Paths, query string) (Hit, error) {
 		}
 	}
 	for _, src := range cSources {
-		scan("claude", src.account, src.paths.ClaudeMain, agents.ClaudeChats(src.paths, scanPerSource))
+		scan("claude", src.account, src.paths.ClaudeMain, agents.ClaudeChats(src.paths, 0))
 	}
-	for _, a := range list {
-		home := a.Dir
-		if home == "" && a.Agent != "claude" {
-			home = agents.DefaultHome(a.Agent, p.UserHome)
-		}
-		switch a.Agent {
+	for i, src := range otherSources {
+		switch src.agent {
 		case "codex":
-			scan("codex", a.Name, home, agents.CodexChats(home, scanPerSource))
+			scan("codex", src.account, src.home, agents.CodexChats(src.home, 0))
 		case "copilot":
-			scan("copilot", a.Name, home, agents.CopilotChats(home, scanPerSource))
+			scan("copilot", src.account, src.home, agents.CopilotChats(src.home, 0))
 		case "gemini":
-			scan("gemini", a.Name, home, agents.GeminiChats(home, scanPerSource))
+			scan("gemini", src.account, src.home, agents.GeminiChats(src.home, 0))
 		case "opencode":
-			scan("opencode", a.Name, home, agents.OpenCodeChats(home, scanPerSource))
+			scan("opencode", src.account, src.home, openCodeChats[i])
 		}
 	}
 	if len(idHits) == 1 {

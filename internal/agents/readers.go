@@ -213,12 +213,12 @@ func codexTitles(home string) map[string]string {
 	return titles
 }
 
-// CodexChats: up to limit Codex chats of an account home, newest first, with all requests.
+// CodexChats: up to limit Codex chats of an account home (all if limit <= 0), newest first, with all requests.
 func CodexChats(home string, limit int) []ChatSummary {
 	titles := codexTitles(home)
 	var out []ChatSummary
 	for _, f := range codexFiles(home) {
-		if len(out) >= limit {
+		if limit > 0 && len(out) >= limit {
 			break
 		}
 		if c, ok := parseCodex(home, f, titles); ok {
@@ -318,11 +318,11 @@ func copilotTitle(eventsFile string) string {
 	return ""
 }
 
-// CopilotChats: up to limit Copilot chats of an account home, newest first, with all requests.
+// CopilotChats: up to limit Copilot chats of an account home (all if limit <= 0), newest first, with all requests.
 func CopilotChats(home string, limit int) []ChatSummary {
 	var out []ChatSummary
 	for _, f := range copilotFiles(home) {
-		if len(out) >= limit {
+		if limit > 0 && len(out) >= limit {
 			break
 		}
 		if c, ok := parseCopilot(f); ok {

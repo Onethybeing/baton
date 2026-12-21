@@ -304,13 +304,14 @@ func GeminiChat(home, folder string) (ChatSummary, bool) {
 	return ChatSummary{}, false
 }
 
-// GeminiChats: up to limit Gemini chats of an account home, newest first, with all requests. The
-// folder comes from projects.json; chats stored under a hash (older releases) have no folder.
+// GeminiChats: up to limit Gemini chats of an account home (all if limit <= 0), newest first, with
+// all requests. The folder comes from projects.json; chats stored under a hash (older releases)
+// have no folder.
 func GeminiChats(home string, limit int) []ChatSummary {
 	folders := geminiFolders(home)
 	var out []ChatSummary
 	for _, f := range geminiAllChatFiles(home) {
-		if len(out) >= limit {
+		if limit > 0 && len(out) >= limit {
 			break
 		}
 		if c, ok := parseGemini(f); ok {

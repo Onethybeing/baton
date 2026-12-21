@@ -450,3 +450,30 @@ func TestMarkdownEscapesDisplayControls(t *testing.T) {
 		t.Errorf("unsafe or missing output: %q", got)
 	}
 }
+
+func TestFindCodexByIDNonStandardFilenameAndHeaderOnly(t *testing.T) {
+	cx := t.TempDir()
+	enc, _ := zstd.NewWriter(nil)
+
+	// Non-standard .zst filename (ID omitted from filename) + large body that should not break lookup.
+	nonStdZst := filepath.Join(cx, "sessions", "2026", "12", "01", "rollout-2026-12-01.jsonl.zst")
+	write(t, nonStdZst, enc.EncodeAll([]byte(
+		`{"type":"session_meta","payload":{"id":"dup1","cwd":"/api"}}`+"\n"+strings.Repeat("x", 100000),
+	), nil), time.Time{})
+
+	// Non-standard plain .jsonl filename with a different suffix.
+	nonStdPlain := filepath.Join(cx, "sessions", "2026", "12", "02", "rollout-2026-12-02T10-00-00-renamed.jsonl")
+	write(t, nonStdPlain, []byte(
+		`{"type":"session_meta","payload":{"id":"plain1","cwd":"/web"}}`+"\n"+strings.Repeat("y", 100000),
+	), time.Time{})
+
+	// Corrupt .zst sorting before both valid files must be skipped cleanly without breaking decoder reuse.
+	write(t, filepath.Join(cx, "sessions", "2026", "12", "09", "rollout-2026-12-09T11-00-00-corrupt.jsonl.zst"), []byte("not-zstd"), time.Time{})
+
+	if got := FindCodexByID(cx, "dup1"); len(got) != 1 || got[0].Path != nonStdZst || got[0].Folder != "/api" {
+		t.Fatalf("FindCodexByID non-standard zst: %+v", got)
+	}
+	if got := FindCodexByID(cx, "plain1"); len(got) != 1 || got[0].Path != nonStdPlain || got[0].Folder != "/web" {
+		t.Fatalf("FindCodexByID non-standard plain: %+v", got)
+	}
+}

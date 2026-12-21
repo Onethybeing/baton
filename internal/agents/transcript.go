@@ -13,6 +13,8 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/klauspost/compress/zstd"
+
 	"github.com/Onethybeing/baton/internal/fsx"
 	"github.com/Onethybeing/baton/internal/paths"
 )
@@ -305,20 +307,30 @@ func FindClaudeByID(p paths.Paths, id string) []ChatSummary {
 	return out
 }
 
-// FindCodexByID locates Codex rollout files matching id by filename suffix and verifies session_meta,
-// without reading or decompressing unrelated Codex sessions.
+// FindCodexByID locates Codex rollout files whose session_meta id matches id by reading up to
+// the session_meta record. A rollout filename need not include the session ID.
 func FindCodexByID(home, id string) []ChatSummary {
-	if !isSafeID(id) {
+	if id == "" {
 		return nil
 	}
 	var out []ChatSummary
 	var titles map[string]string
-	for _, f := range codexFiles(home) {
-		stem := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(f), ".zst"), ".jsonl")
-		if stem != id && !strings.HasSuffix(stem, "-"+id) {
-			continue
+	var dec *zstd.Decoder
+	br := bufio.NewReader(nil)
+	defer func() {
+		if dec != nil {
+			dec.Close()
 		}
-		metaID, cwd, ok := codexSessionMeta(f)
+	}()
+	for _, f := range codexFiles(home) {
+		if strings.HasSuffix(f, ".zst") && dec == nil {
+			var err error
+			dec, err = zstd.NewReader(nil, zstd.WithDecoderConcurrency(1))
+			if err != nil {
+				continue
+			}
+		}
+		metaID, cwd, ok := codexSessionMeta(f, dec, br)
 		if !ok || metaID != id {
 			continue
 		}
@@ -334,24 +346,45 @@ func FindCodexByID(home, id string) []ChatSummary {
 	return out
 }
 
-func codexSessionMeta(f string) (id, cwd string, ok bool) {
-	data, err := readLog(f)
+func codexSessionMeta(f string, dec *zstd.Decoder, br *bufio.Reader) (id, cwd string, ok bool) {
+	fh, err := os.Open(f)
 	if err != nil {
 		return "", "", false
 	}
-	jsonLines(data, func(o map[string]any) {
-		if s(o["type"]) != "session_meta" {
-			return
+	defer fh.Close()
+	var src io.Reader = fh
+	if strings.HasSuffix(f, ".zst") {
+		if err := dec.Reset(fh); err != nil {
+			return "", "", false
 		}
-		pl := m(o["payload"])
-		if c := s(pl["cwd"]); c != "" {
-			cwd = c
+		src = dec
+	}
+	br.Reset(src)
+	for {
+		line, err := br.ReadBytes('\n')
+		trimmed := bytes.TrimSpace(line)
+		if len(trimmed) > 0 && bytes.Contains(trimmed, []byte(`"session_meta"`)) {
+			var rec struct {
+				Type    string `json:"type"`
+				Payload struct {
+					ID        string `json:"id"`
+					SessionID string `json:"session_id"`
+					CWD       string `json:"cwd"`
+				} `json:"payload"`
+			}
+			if json.Unmarshal(trimmed, &rec) == nil && rec.Type == "session_meta" {
+				if rec.Payload.CWD != "" {
+					cwd = rec.Payload.CWD
+				}
+				if x := firstNonEmpty(rec.Payload.ID, rec.Payload.SessionID); x != "" {
+					return x, cwd, true
+				}
+			}
 		}
-		if x := firstNonEmpty(s(pl["id"]), s(pl["session_id"])); x != "" {
-			id = x
+		if err != nil {
+			return "", "", false
 		}
-	})
-	return id, cwd, id != ""
+	}
 }
 
 // FindCopilotByID locates a Copilot chat under <home>/session-state/<id>/events.jsonl without

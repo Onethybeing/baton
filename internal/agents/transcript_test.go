@@ -378,3 +378,75 @@ func TestDirectIDFindersAvoidReadingOtherConversations(t *testing.T) {
 		t.Fatalf("FindGeminiByID: %+v", got)
 	}
 }
+
+func TestTranscriptMarkupAndInternalWrappers(t *testing.T) {
+	const html = "<div>fix this</div>"
+	parts := []any{map[string]any{"type": "text", "text": html}}
+	for name, got := range map[string]string{
+		"parts":         askParts(parts, "text"),
+		"gemini string": geminiAskParts(html),
+		"gemini parts":  geminiAskParts(parts),
+	} {
+		if got != html {
+			t.Errorf("%s: got %q, want %q", name, got, html)
+		}
+	}
+	if got, ok := codexUserEventText(map[string]any{"type": "user_message", "message": html}); !ok || got != html {
+		t.Errorf("Codex user event: got %q, %v", got, ok)
+	}
+	var tb transcriptBuilder
+	tb.addUser("<environment_context>ignored</environment_context>")
+	tb.addUser("<system-reminder>ignored</system-reminder>\n" + html)
+	tb.addUser("< 10 items")
+	if len(tb.turns) != 2 || tb.turns[0].Blocks[0].Text != html || tb.turns[1].Blocks[0].Text != "< 10 items" {
+		t.Fatalf("unexpected turns: %+v", tb.turns)
+	}
+}
+
+func TestTranscriptRefusesChangedSession(t *testing.T) {
+	dir := t.TempDir()
+	for _, tc := range []struct{ agent, file, body string }{
+		{"gemini", "session.json", `{"sessionId":"other","messages":[{"id":"a","type":"user","content":"other text"}]}`},
+		{"codex", "rollout.jsonl", `{"type":"session_meta","payload":{"id":"other"}}`},
+	} {
+		path := filepath.Join(dir, tc.file)
+		write(t, path, []byte(tc.body), time.Time{})
+		tr, err := ReadTranscript(ChatRef{Agent: tc.agent, Path: path, ID: "original"})
+		if err == nil || tr.ID != "" || len(tr.Turns) != 0 {
+			t.Errorf("%s: unexpected transcript after ID changed: %+v, %v", tc.agent, tr, err)
+		}
+	}
+}
+
+func TestGeminiLinkedProjectAndSession(t *testing.T) {
+	root := t.TempDir()
+	home, project := filepath.Join(root, "home[1]"), filepath.Join(root, "project")
+	chats := filepath.Join(project, "chats")
+	for _, dir := range []string{filepath.Join(home, "tmp"), chats} {
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := filepath.Join(root, "original.json")
+	write(t, path, []byte(`{"sessionId":"linked","messages":[{"id":"m","type":"user","content":"linked chat"}]}`), time.Time{})
+	if err := os.Symlink(project, filepath.Join(home, "tmp", "project")); err != nil {
+		t.Skip(err)
+	}
+	if err := os.Symlink(path, filepath.Join(chats, "session-linked.json")); err != nil {
+		t.Skip(err)
+	}
+	if chats := GeminiChats(home, 1); len(chats) != 1 || chats[0].ID != "linked" {
+		t.Errorf("list: %+v", chats)
+	}
+	if hits := FindGeminiByID(home, "linked"); len(hits) != 1 || hits[0].ID != "linked" {
+		t.Errorf("exact matches: %+v", hits)
+	}
+}
+
+func TestMarkdownEscapesDisplayControls(t *testing.T) {
+	tr := Transcript{Title: "heading\a", Turns: []Turn{{Role: "user", Blocks: []Block{{Text: "hello\x1b\u009b\n\t世界"}}}}}
+	got := tr.Markdown()
+	if strings.ContainsAny(got, "\a\x1b\u009b") || !strings.Contains(got, "\n\t世界") {
+		t.Errorf("unsafe or missing output: %q", got)
+	}
+}

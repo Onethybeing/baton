@@ -64,11 +64,9 @@ func writeNewFile(path string, data []byte) error {
 	_, werr := f.Write(data)
 	cerr := f.Close()
 	if werr != nil || cerr != nil {
-		os.Remove(path)
-		if werr != nil {
-			return werr
-		}
-		return cerr
+		// This name could already refer to another file. Never remove an
+		// entry by path after the exclusive handle has been closed.
+		return fmt.Errorf("export incomplete, a partial file may remain at %q: %w", path, errors.Join(werr, cerr))
 	}
 	return nil
 }

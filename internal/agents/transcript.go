@@ -9,7 +9,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/Onethybeing/baton/internal/fsx"
 	"github.com/Onethybeing/baton/internal/paths"
@@ -132,6 +134,26 @@ func formatToolLine(tools []string) string {
 	return "> " + label + ": " + strings.Join(parts, ", ")
 }
 
+// Keep printable text and Markdown whitespace, but show terminal controls literally.
+func displayMarkdown(text string) string {
+	var out strings.Builder
+	start := 0
+	for i, r := range text {
+		if r == '\n' || r == '\t' || !unicode.IsControl(r) {
+			continue
+		}
+		out.WriteString(text[start:i])
+		q := strconv.QuoteRune(r)
+		out.WriteString(q[1 : len(q)-1])
+		start = i + len(string(r))
+	}
+	if start == 0 {
+		return text
+	}
+	out.WriteString(text[start:])
+	return out.String()
+}
+
 // Markdown formats t as readable, deterministic Markdown: user and assistant turns, with tool
 // calls collapsed to one line (tool names only; no arguments, outputs or reasoning).
 func (t Transcript) Markdown() string {
@@ -161,7 +183,7 @@ func (t Transcript) Markdown() string {
 	}
 	if len(t.Turns) == 0 {
 		b.WriteString("\n_No messages._\n")
-		return b.String()
+		return displayMarkdown(b.String())
 	}
 
 	for _, turn := range t.Turns {
@@ -187,16 +209,40 @@ func (t Transcript) Markdown() string {
 			}
 		}
 	}
-	return b.String()
+	return displayMarkdown(b.String())
 }
 
 type transcriptBuilder struct {
 	turns []Turn
 }
 
-func (tb *transcriptBuilder) addUser(text string) {
+// Search excludes markup-like prompts from summaries. Full transcripts must
+// preserve them, stripping only recognized leading context or command records.
+func userTurnText(text string) string {
 	text = normalizeText(text)
-	if !isAsk(text) {
+	for strings.HasPrefix(text, "<") {
+		tag, _, ok := strings.Cut(text[1:], ">")
+		if !ok {
+			break
+		}
+		switch tag {
+		case "system-reminder", "environment_context", "command-name", "command-message",
+			"command-args", "local-command-caveat", "local-command-stdout", "local-command-stderr":
+			_, tail, closed := strings.Cut(text, "</"+tag+">")
+			if !closed {
+				return ""
+			}
+			text = strings.TrimSpace(tail)
+		default:
+			return text
+		}
+	}
+	return text
+}
+
+func (tb *transcriptBuilder) addUser(text string) {
+	text = userTurnText(text)
+	if text == "" {
 		return
 	}
 	tb.turns = append(tb.turns, Turn{Role: "user", Blocks: []Block{{Text: text}}})
@@ -452,6 +498,9 @@ func ReadTranscript(ref ChatRef) (Transcript, error) {
 	if err != nil {
 		return Transcript{}, err
 	}
+	if ref.ID != "" && tr.ID != "" && ref.ID != tr.ID {
+		return Transcript{}, fmt.Errorf("%s session changed since selection, refusing to export %q", ref.Agent, ref.ID)
+	}
 	tr.Agent = ref.Agent
 	tr.Account = ref.Account
 	if tr.ID == "" {
@@ -474,7 +523,7 @@ func askParts(v any, typ string) string {
 		if pm == nil || s(pm["type"]) != typ {
 			continue
 		}
-		if t := normalizeText(s(pm["text"])); isAsk(t) {
+		if t := userTurnText(s(pm["text"])); t != "" {
 			out = append(out, t)
 		}
 	}
@@ -483,10 +532,7 @@ func askParts(v any, typ string) string {
 
 func geminiAskParts(v any) string {
 	if str, ok := v.(string); ok {
-		if t := normalizeText(str); isAsk(t) {
-			return t
-		}
-		return ""
+		return userTurnText(str)
 	}
 	arr, _ := v.([]any)
 	var out []string
@@ -501,7 +547,7 @@ func geminiAskParts(v any) string {
 		if typ := s(pm["type"]); typ != "" && typ != "text" {
 			continue
 		}
-		if t := normalizeText(s(pm["text"])); isAsk(t) {
+		if t := userTurnText(s(pm["text"])); t != "" {
 			out = append(out, t)
 		}
 	}
@@ -611,8 +657,8 @@ func codexUserEventText(pl map[string]any) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	t = normalizeText(t)
-	return t, isAsk(t)
+	t = userTurnText(t)
+	return t, t != ""
 }
 
 func codexRespUserText(pl map[string]any) (string, bool) {

@@ -203,8 +203,9 @@ func geminiAllChatFiles(home string) []string {
 	entries, _ := os.ReadDir(root)
 	var dirs []string
 	for _, e := range entries {
-		if e.IsDir() {
-			dirs = append(dirs, filepath.Join(root, e.Name(), "chats"))
+		path := filepath.Join(root, e.Name())
+		if st, err := os.Stat(path); err == nil && st.IsDir() {
+			dirs = append(dirs, filepath.Join(path, "chats"))
 		}
 	}
 	return geminiChatFiles(dirs...)
@@ -219,11 +220,12 @@ func geminiChatFiles(dirs ...string) []string {
 	for _, dir := range dirs {
 		entries, _ := os.ReadDir(dir)
 		for _, e := range entries {
-			if e.IsDir() || (!strings.HasSuffix(e.Name(), ".json") && !strings.HasSuffix(e.Name(), ".jsonl")) {
+			if !strings.HasSuffix(e.Name(), ".json") && !strings.HasSuffix(e.Name(), ".jsonl") {
 				continue
 			}
-			if st, err := e.Info(); err == nil && st.Mode().IsRegular() {
-				fs = append(fs, file{filepath.Join(dir, e.Name()), st.ModTime().UnixNano()})
+			path := filepath.Join(dir, e.Name())
+			if st, err := os.Stat(path); err == nil && st.Mode().IsRegular() {
+				fs = append(fs, file{path, st.ModTime().UnixNano()})
 			}
 		}
 	}

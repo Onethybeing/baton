@@ -16,13 +16,18 @@ import (
 
 // git runs git in dir; trimmed stdout, or empty on failure (as agents.js).
 func git(dir string, args ...string) string {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = dir
-	out, err := cmd.Output()
+	out, err := gitCmd(dir, args...).Output()
 	if err != nil {
 		return ""
 	}
 	return strings.TrimSpace(string(out))
+}
+
+func gitCmd(dir string, args ...string) *exec.Cmd {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	hide(cmd)
+	return cmd
 }
 
 var (

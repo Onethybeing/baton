@@ -24,13 +24,24 @@ var openCodeRun = runOpenCode
 func runOpenCode(dataHome, dir string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	c, err := openCodeCmd(ctx, dataHome, dir, args...)
+	if err != nil {
+		return nil, err
+	}
+	return c.Output()
+}
+
+// openCodeCmd builds the hidden `opencode <args>` command (keeping Command's cmd.exe line).
+func openCodeCmd(ctx context.Context, dataHome, dir string, args ...string) (*exec.Cmd, error) {
 	cmd, err := Command("opencode", args)
 	if err != nil {
 		return nil, err
 	}
 	c := exec.CommandContext(ctx, cmd.Path, cmd.Args[1:]...)
+	c.SysProcAttr = cmd.SysProcAttr
 	c.Env, c.Dir = append(os.Environ(), "XDG_DATA_HOME="+dataHome), dir
-	return c.Output()
+	hide(c)
+	return c, nil
 }
 
 type openCodeSession struct {

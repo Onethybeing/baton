@@ -723,3 +723,31 @@ func TestPs(t *testing.T) {
 		t.Fatalf("an unreadable accounts.json must fail, not list main only: code %d err %q", code, errOut.String())
 	}
 }
+
+func TestVSCodeCommand(t *testing.T) {
+	uh := sandbox(t)
+	t.Setenv("APPDATA", filepath.Join(uh, "AppData"))
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(uh, ".config"))
+	os.MkdirAll(filepath.Join(uh, ".baton"), 0o755)
+	os.WriteFile(filepath.Join(uh, ".baton", "accounts.json"), []byte(`[{"name":"main","agent":"claude"},{"name":"work","dir":"`+filepath.ToSlash(filepath.Join(uh, ".claude-work"))+`","agent":"claude"},{"name":"cx","agent":"codex"}]`), 0o644)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"vscode", "work"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "work") {
+		t.Fatalf("set: code %d out %q err %q", code, out.String(), errOut.String())
+	}
+	out.Reset()
+	if code := run([]string{"vscode"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "'work'") {
+		t.Fatalf("show: %q", out.String())
+	}
+	if code := run([]string{"vscode", "cx"}, &out, &errOut); code != 1 {
+		t.Fatalf("a Codex account cannot drive the Claude extension: code %d", code)
+	}
+	out.Reset()
+	if code := run([]string{"vscode", "off"}, &out, &errOut); code != 0 {
+		t.Fatalf("off: code %d %q", code, errOut.String())
+	}
+	out.Reset()
+	run([]string{"vscode"}, &out, &errOut)
+	if !strings.Contains(out.String(), "'main'") {
+		t.Fatalf("after off: %q", out.String())
+	}
+}

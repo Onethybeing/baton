@@ -21,6 +21,7 @@ var completionTree = map[string][]string{
 	"notify":        {"on", "off", "test"},
 	"shell-init":    {"powershell", "bash", "zsh"},
 	"usage":         {"--history", "--json"},
+	"context":       {"--json"},
 	"accounts list": {"--json"},
 	"fan list":      {"--json"},
 }

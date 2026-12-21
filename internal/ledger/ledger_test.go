@@ -126,3 +126,25 @@ func TestConcurrentNotesAreAllKept(t *testing.T) {
 		t.Fatalf("kept %d of 20 notes", n)
 	}
 }
+
+func TestSections(t *testing.T) {
+	p, dir := tp(t), t.TempDir()
+	now := time.Now()
+	decision, _ := Add(p, dir, "decision", "Use Go", "you", now)
+	todo, _ := Add(p, dir, "todo", "Write docs", "claude (work)", now)
+	open, _ := Add(p, dir, "todo", "Add tests", "codex", now)
+	Add(p, dir, "gotcha", "Windows paths", "you", now)
+	if _, err := Done(p, dir, todo, "you", now); err != nil {
+		t.Fatal(err)
+	}
+	s := Sections(p, dir)
+	if len(s.Decisions) != 1 || s.Decisions[0].ID != decision || s.Decisions[0].Text != "Use Go" {
+		t.Fatalf("decisions %+v", s.Decisions)
+	}
+	if len(s.OpenTodos) != 1 || s.OpenTodos[0].ID != open || s.OpenTodos[0].By != "codex" {
+		t.Fatalf("closed todo must drop out: %+v", s.OpenTodos)
+	}
+	if len(s.Gotchas) != 1 || s.Notes == nil || s.Handoffs == nil {
+		t.Fatalf("%+v", s)
+	}
+}

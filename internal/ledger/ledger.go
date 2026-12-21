@@ -242,3 +242,48 @@ func Render(p paths.Paths, dir string) string {
 	}
 	return strings.TrimRight(b.String(), "\n") + "\n"
 }
+
+// Item is an entry as `baton context --json` shows it, with its number.
+type Item struct {
+	ID   int    `json:"id"`
+	T    int64  `json:"t"`
+	By   string `json:"by,omitempty"`
+	Text string `json:"text,omitempty"`
+}
+
+// Current is the project's memory by section, oldest first, without Render's caps.
+type Current struct {
+	Decisions []Item `json:"decisions"`
+	OpenTodos []Item `json:"open_todos"`
+	Gotchas   []Item `json:"gotchas"`
+	Notes     []Item `json:"notes"`
+	Handoffs  []Item `json:"handoffs"`
+}
+
+// Sections: dir's decisions, open todos (closed ones left out), gotchas, notes and handoffs.
+func Sections(p paths.Paths, dir string) Current {
+	c := Current{Decisions: []Item{}, OpenTodos: []Item{}, Gotchas: []Item{}, Notes: []Item{}, Handoffs: []Item{}}
+	all := Load(p, dir)
+	closed := map[int]bool{}
+	for _, e := range all {
+		if e.Kind == "done" {
+			closed[e.Ref] = true
+		}
+	}
+	for _, e := range all {
+		it := Item{ID: e.ID, T: e.T, By: e.By, Text: e.Text}
+		switch {
+		case e.Kind == "decision":
+			c.Decisions = append(c.Decisions, it)
+		case e.Kind == "todo" && !closed[e.ID]:
+			c.OpenTodos = append(c.OpenTodos, it)
+		case e.Kind == "gotcha":
+			c.Gotchas = append(c.Gotchas, it)
+		case e.Kind == "note":
+			c.Notes = append(c.Notes, it)
+		case e.Kind == "handoff":
+			c.Handoffs = append(c.Handoffs, it)
+		}
+	}
+	return c
+}

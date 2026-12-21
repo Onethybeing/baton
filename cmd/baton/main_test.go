@@ -672,3 +672,18 @@ func TestAccountsTable(t *testing.T) {
 		t.Fatalf("table = %q", out.String())
 	}
 }
+
+func TestContextJSON(t *testing.T) {
+	sandbox(t)
+	t.Chdir(t.TempDir())
+	var out, errOut bytes.Buffer
+	run([]string{"note", "todo", "ship", "it"}, &out, &errOut)
+	out.Reset()
+	var v map[string][]map[string]any
+	if code := run([]string{"context", "--json"}, &out, &errOut); code != 0 || json.Unmarshal(out.Bytes(), &v) != nil {
+		t.Fatalf("code %d out %q", code, out.String())
+	}
+	if len(v["open_todos"]) != 1 || v["open_todos"][0]["text"] != "ship it" || v["open_todos"][0]["id"] != float64(1) || v["decisions"] == nil {
+		t.Fatalf("%v", v)
+	}
+}

@@ -41,6 +41,7 @@ baton note todo "add pagination"
 baton note gotcha "run the tests with -count=1"
 baton note done 2          # close todo #2
 baton context              # show everything
+baton context --json       # every live entry by section, with its number (for scripts)
 ```
 
 - Every account and tool sees the same entries; the author is recorded (`you`, or the tool and account that wrote it).
@@ -49,7 +50,10 @@ baton context              # show everything
   and after compaction, the moments when earlier context is lost. Projects without notes add nothing.
 - Every handoff adds one line to the chain, and every handoff note includes the whole context.
 - `baton context` shows the newest entries of each kind (decisions, open todos, gotchas, notes, handoffs), capped per
-  section, long entries shortened, so it stays cheap to read for an agent.
+  section, long entries shortened, so it stays cheap to read for an agent. `baton context --json` gives every live
+  entry instead: `decisions`, `open_todos`, `gotchas`, `notes`, `handoffs`, each `{id, t, by, text}`.
+- Old entries are never removed: an entry's number is its line in the file, and `baton note done <n>` points at it.
+  Entries are small (about 150 bytes), so even years of notes stay a few megabytes.
 
 Stored in `~/.baton/context/<project>.jsonl` on your PC, outside the repository. All folders inside one git repository
 share it. Safe with several terminals at once (writes are locked), and an unreadable file is never overwritten.

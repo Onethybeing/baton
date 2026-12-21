@@ -696,4 +696,15 @@ func TestPs(t *testing.T) {
 	if code := run([]string{"ps", "--bogus"}, &out, &errOut); code != 2 {
 		t.Fatalf("bad flag: code %d", code)
 	}
+	acc := filepath.Join(uh, ".baton", "accounts.json") // the runs above saved the default list
+	if err := os.Remove(acc); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(acc, 0o755); err != nil { // unreadable (a damaged file is repaired by Load)
+		t.Fatal(err)
+	}
+	errOut.Reset()
+	if code := run([]string{"ps"}, &out, &errOut); code != 1 || errOut.Len() == 0 {
+		t.Fatalf("an unreadable accounts.json must fail, not list main only: code %d err %q", code, errOut.String())
+	}
 }

@@ -48,9 +48,25 @@ func TestRead(t *testing.T) {
 
 func TestAnsweredQuestion(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "x.jsonl")
-	os.WriteFile(p, []byte(`{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"AskUserQuestion"}]}}`+"\n"+
-		`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"yes"}]}}`+"\n"), 0o600)
+	if err := os.WriteFile(p, []byte(`{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"AskUserQuestion"}]}}`+"\n"+
+		`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"yes"}]}}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if pendingQuestion(p) {
 		t.Fatal("answered question counted as pending")
+	}
+}
+
+func TestReadFolderWithGlobCharacters(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "home[work]") // [ ] mean "one of" to filepath.Glob
+	session(t, dir, 1, "idle", "/src/x", "s1", time.Now())
+	proj := filepath.Join(dir, "projects", "-src-x")
+	os.MkdirAll(proj, 0o755)
+	if err := os.WriteFile(filepath.Join(proj, "s1.jsonl"), []byte(`{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"AskUserQuestion"}]}}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got := Read(map[string]string{"work": dir}, func(int) bool { return true })
+	if len(got) != 1 || got[0].State != "asked you" {
+		t.Fatalf("got %+v", got)
 	}
 }

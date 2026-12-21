@@ -20,7 +20,11 @@ func cmdPs(args []string, out, errOut io.Writer) int {
 		return 2
 	}
 	p := paths.FromEnv()
-	list, _ := accounts.Load(p)
+	list, err := accounts.Load(p)
+	if err != nil { // listing main only would hide other accounts' sessions
+		fmt.Fprintln(errOut, err)
+		return 1
+	}
 	dirs := map[string]string{}
 	for _, a := range list {
 		if a.Agent != "" && a.Agent != "claude" {
@@ -55,14 +59,18 @@ func cmdPs(args []string, out, errOut io.Writer) int {
 		}
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", tableCell(r.Account), r.State, tableCell(clip(r.Name, 40)), tableCell(r.Folder), sinceText(time.Since(r.Updated)))
 	}
-	tw.Flush()
+	summary := fmt.Sprintf("\n%d running, %d need you.\n", len(rows), needs)
 	switch needs {
 	case 0:
-		fmt.Fprintf(out, "\n%d running, none needs you.\n", len(rows))
+		summary = fmt.Sprintf("\n%d running, none needs you.\n", len(rows))
 	case 1:
-		fmt.Fprintf(out, "\n%d running, 1 needs you.\n", len(rows))
-	default:
-		fmt.Fprintf(out, "\n%d running, %d need you.\n", len(rows), needs)
+		summary = fmt.Sprintf("\n%d running, 1 needs you.\n", len(rows))
+	}
+	if err := tw.Flush(); err != nil {
+		return 1
+	}
+	if _, err := fmt.Fprint(out, summary); err != nil {
+		return 1
 	}
 	return 0
 }

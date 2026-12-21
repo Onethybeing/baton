@@ -31,8 +31,7 @@ type Session struct {
 func Read(dirs map[string]string, alive func(int) bool) []Session {
 	var out []Session
 	for acc, dir := range dirs {
-		files, _ := filepath.Glob(filepath.Join(dir, "sessions", "*.json"))
-		for _, f := range files {
+		for _, f := range listFiles(filepath.Join(dir, "sessions"), ".json") {
 			var s struct {
 				PID       int    `json:"pid"`
 				SessionID string `json:"sessionId"`
@@ -57,7 +56,7 @@ func Read(dirs map[string]string, alive func(int) bool) []Session {
 				x.State = "idle"
 			}
 			if !x.NeedsYou && s.SessionID != "" {
-				if t, _ := filepath.Glob(filepath.Join(dir, "projects", "*", s.SessionID+".jsonl")); len(t) > 0 && pendingQuestion(t[0]) {
+				if t := transcript(dir, s.SessionID); t != "" && pendingQuestion(t) {
 					x.State, x.NeedsYou = "asked you", true
 				}
 			}
@@ -71,6 +70,31 @@ func Read(dirs map[string]string, alive func(int) bool) []Session {
 		return out[i].Updated.After(out[j].Updated)
 	})
 	return out
+}
+
+// listFiles: files in dir ending in ext. os.ReadDir, not filepath.Glob: account folders may hold
+// characters such as [ ] that Glob reads as a pattern.
+func listFiles(dir, ext string) []string {
+	entries, _ := os.ReadDir(dir)
+	var out []string
+	for _, e := range entries {
+		if !e.IsDir() && filepath.Ext(e.Name()) == ext {
+			out = append(out, filepath.Join(dir, e.Name()))
+		}
+	}
+	return out
+}
+
+// transcript: the chat file of session id under <dir>/projects/<any project>/, or "".
+func transcript(dir, id string) string {
+	projects, _ := os.ReadDir(filepath.Join(dir, "projects"))
+	for _, p := range projects {
+		f := filepath.Join(dir, "projects", p.Name(), id+".jsonl")
+		if _, err := os.Stat(f); p.IsDir() && err == nil {
+			return f
+		}
+	}
+	return ""
 }
 
 // pendingQuestion: the chat's last AskUserQuestion has no answer yet. Only the file's tail is read.

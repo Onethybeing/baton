@@ -105,6 +105,7 @@ later you can just ask Claude to add an account or fix baton.
 | `baton context [--json]` | Show it: decisions, open todos, gotchas and the chain of handoffs. Every handoff note includes it, and Claude loads it when it starts, after `/clear` and after compaction |
 | `baton find <text> [--json]` | Search chats of every tool, folder and account (titles and your requests; OpenCode: titles of the current folder); pick one to reopen it. `--json` prints an array of matches with agent, account, id, title, folder and time (Unix milliseconds). Claude titles taken from a prompt are blank in JSON. Use `baton find -- --json` to search for the literal flag. |
 | `baton usage --history` | Daily usage peaks of the last 7 days per account |
+| `baton vscode <account>` | Use that account in the Claude Code VS Code extension (`off` = main). VS Code applies it to every window |
 | `baton ps` | Every running Claude Code session across accounts, the ones that need you (permission or a question) first |
 | `baton budget` | This account's usage. Claude also gets it on each prompt from 50% on (a hook `baton install` adds), so it can finish cleanly instead of stopping mid-task |
 | `baton accounts list --table` | Show aligned account names, tools, login emails and folder rules |

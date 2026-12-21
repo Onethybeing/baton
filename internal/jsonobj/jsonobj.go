@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 )
 
 // KV is one key of a JSON object; objects are kept as ordered lists so .claude.json keeps its key
@@ -40,7 +41,7 @@ func Parse(raw []byte) ([]KV, error) {
 	if _, err := dec.Token(); err != nil { // closing brace
 		return nil, err
 	}
-	if dec.More() {
+	if _, err := dec.Token(); err != io.EOF { // dec.More misses a stray "}", which a rewrite would drop
 		return nil, errors.New("trailing data")
 	}
 	return out, nil

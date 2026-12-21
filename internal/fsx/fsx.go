@@ -29,7 +29,15 @@ func WriteAtomic(path string, data []byte) error {
 	b := make([]byte, 4)
 	rand.Read(b)
 	tmp := fmt.Sprintf("%s.%d.%s.tmp", path, os.Getpid(), hex.EncodeToString(b))
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	mode := os.FileMode(0o644)
+	if st, err := os.Stat(path); err == nil {
+		mode = st.Mode().Perm() // a private file (e.g. 0600 settings) stays private after the rewrite
+	}
+	if err := os.WriteFile(tmp, data, mode); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp, mode); err != nil { // WriteFile's mode is reduced by the umask
+		os.Remove(tmp)
 		return err
 	}
 	// Windows: rename fails ("Access is denied") while another process has the target open or is

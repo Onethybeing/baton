@@ -6,8 +6,6 @@ import (
 	"os/exec"
 	"strconv"
 	"syscall"
-
-	"golang.org/x/sys/windows"
 )
 
 const (
@@ -50,20 +48,4 @@ func killTree(pid int) {
 		hideWindow(cmd)
 		cmd.Run()
 	}
-}
-
-func alive(pid int) bool {
-	if pid <= 0 {
-		return false
-	}
-	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
-	if err != nil {
-		return err == windows.ERROR_ACCESS_DENIED
-	}
-	defer windows.CloseHandle(h)
-	var code uint32
-	if windows.GetExitCodeProcess(h, &code) != nil {
-		return false
-	}
-	return code == 259 // STILL_ACTIVE
 }

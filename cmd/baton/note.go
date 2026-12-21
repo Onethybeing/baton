@@ -131,10 +131,15 @@ func cmdNote(args []string, out, errOut io.Writer) int {
 
 // baton context [--hook|--json]: print the project's shared memory (--json: every live entry, by section). --hook is the session-start hook
 // `baton install` registers: it prints nothing for a project without notes, so no tokens are spent.
-func cmdContext(args []string, out io.Writer) int {
+func cmdContext(args []string, out, errOut io.Writer) int {
 	cwd, _ := os.Getwd()
 	if len(args) > 0 && args[0] == "--json" {
-		return printJSON(out, ledger.Sections(paths.FromEnv(), cwd))
+		c, err := ledger.Sections(paths.FromEnv(), cwd)
+		if err != nil {
+			fmt.Fprintln(errOut, err)
+			return 1
+		}
+		return printJSON(out, c)
 	}
 	c := ledger.Render(paths.FromEnv(), cwd)
 	switch {

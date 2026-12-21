@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -137,7 +138,10 @@ func TestSections(t *testing.T) {
 	if _, err := Done(p, dir, todo, "you", now); err != nil {
 		t.Fatal(err)
 	}
-	s := Sections(p, dir)
+	s, err := Sections(p, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(s.Decisions) != 1 || s.Decisions[0].ID != decision || s.Decisions[0].Text != "Use Go" {
 		t.Fatalf("decisions %+v", s.Decisions)
 	}
@@ -146,5 +150,25 @@ func TestSections(t *testing.T) {
 	}
 	if len(s.Gotchas) != 1 || s.Notes == nil || s.Handoffs == nil {
 		t.Fatalf("%+v", s)
+	}
+}
+
+func TestSectionsUnreadable(t *testing.T) {
+	p, dir := tp(t), t.TempDir()
+	if err := os.MkdirAll(File(p, dir), 0o755); err != nil { // a folder where the notes file should be
+		t.Fatal(err)
+	}
+	if _, err := Sections(p, dir); err == nil {
+		t.Fatal("unreadable notes must be an error, not empty sections")
+	}
+	if _, err := Sections(p, t.TempDir()); err != nil {
+		t.Fatalf("no notes yet is not an error: %v", err)
+	}
+}
+
+func TestItemKeepsEveryKey(t *testing.T) {
+	b, _ := json.Marshal(Item{ID: 1, T: 2})
+	if !strings.Contains(string(b), `"by":""`) || !strings.Contains(string(b), `"text":""`) {
+		t.Fatalf("documented shape is {id, t, by, text}: %s", b)
 	}
 }

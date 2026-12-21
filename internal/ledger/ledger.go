@@ -247,8 +247,8 @@ func Render(p paths.Paths, dir string) string {
 type Item struct {
 	ID   int    `json:"id"`
 	T    int64  `json:"t"`
-	By   string `json:"by,omitempty"`
-	Text string `json:"text,omitempty"`
+	By   string `json:"by"` // always present: the documented shape is {id, t, by, text}
+	Text string `json:"text"`
 }
 
 // Current is the project's memory by section, oldest first, without Render's caps.
@@ -261,8 +261,12 @@ type Current struct {
 }
 
 // Sections: dir's decisions, open todos (closed ones left out), gotchas, notes and handoffs.
-func Sections(p paths.Paths, dir string) Current {
+// A notes file that exists but cannot be read is an error, not an empty memory.
+func Sections(p paths.Paths, dir string) (Current, error) {
 	c := Current{Decisions: []Item{}, OpenTodos: []Item{}, Gotchas: []Item{}, Notes: []Item{}, Handoffs: []Item{}}
+	if _, err := fsx.ReadFile(File(p, dir)); err != nil && !os.IsNotExist(err) {
+		return c, fmt.Errorf("could not read %s: %w", File(p, dir), err)
+	}
 	all := Load(p, dir)
 	closed := map[int]bool{}
 	for _, e := range all {
@@ -285,5 +289,5 @@ func Sections(p paths.Paths, dir string) Current {
 			c.Handoffs = append(c.Handoffs, it)
 		}
 	}
-	return c
+	return c, nil
 }

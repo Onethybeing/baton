@@ -84,7 +84,7 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 	case "note":
 		return cmdNote(args[1:], out, errOut)
 	case "context":
-		return cmdContext(args[1:], out)
+		return cmdContext(args[1:], out, errOut)
 	case "budget":
 		return cmdBudget(args[1:], out)
 	case "memory":

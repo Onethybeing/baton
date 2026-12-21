@@ -18,6 +18,7 @@ import (
 	"github.com/Onethybeing/baton/internal/launch"
 	"github.com/Onethybeing/baton/internal/notify"
 	"github.com/Onethybeing/baton/internal/paths"
+	"github.com/Onethybeing/baton/internal/proc"
 	"github.com/Onethybeing/baton/internal/share"
 )
 
@@ -396,7 +397,7 @@ func Stop(r *Run, id ID) {
 // LiveState: the saved state, but an active worker whose process is gone shows as failed.
 func LiveState(r *Run, id ID) State {
 	s := r.State(id)
-	if Active[s.Status] && s.Pid != 0 && !alive(s.Pid) && time.Now().UnixMilli()-s.StartedAt > 5000 {
+	if Active[s.Status] && s.Pid != 0 && !proc.Alive(s.Pid) && time.Now().UnixMilli()-s.StartedAt > 5000 {
 		s.Status, s.Note = "failed", "worker process ended unexpectedly"
 	}
 	return s

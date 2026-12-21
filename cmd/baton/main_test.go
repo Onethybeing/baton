@@ -12,6 +12,7 @@ import (
 	"github.com/Onethybeing/baton/internal/search"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestVersionCommand(t *testing.T) {
@@ -670,5 +671,29 @@ func TestAccountsTable(t *testing.T) {
 		strings.Index(lines[0], "Tool") != strings.Index(lines[1], "claude") || strings.Index(lines[1], "claude") != strings.Index(lines[2], "codex") ||
 		strings.ContainsAny(out.String(), "\x1f\t") || !strings.HasSuffix(lines[2], "-") {
 		t.Fatalf("table = %q", out.String())
+	}
+}
+
+func TestPs(t *testing.T) {
+	uh := sandbox(t)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"ps"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "No Claude Code sessions are running") {
+		t.Fatalf("empty: code %d out %q err %q", code, out.String(), errOut.String())
+	}
+	dir := filepath.Join(uh, ".claude", "sessions")
+	os.MkdirAll(dir, 0o755)
+	s := fmt.Sprintf(`{"pid":%d,"sessionId":"s1","cwd":"/src/api","status":"waiting","name":"fix login","updatedAt":%d}`, os.Getpid(), time.Now().UnixMilli())
+	os.WriteFile(filepath.Join(dir, "s1.json"), []byte(s), 0o600)
+	out.Reset()
+	if code := run([]string{"ps"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "needs permission") || !strings.Contains(out.String(), "fix login") || !strings.Contains(out.String(), "1 needs you") {
+		t.Fatalf("table: code %d out %q", code, out.String())
+	}
+	out.Reset()
+	var rows []map[string]any
+	if code := run([]string{"ps", "--json"}, &out, &errOut); code != 0 || json.Unmarshal(out.Bytes(), &rows) != nil || len(rows) != 1 || rows[0]["needs_you"] != true || rows[0]["account"] != "main" {
+		t.Fatalf("json: code %d out %q", code, out.String())
+	}
+	if code := run([]string{"ps", "--bogus"}, &out, &errOut); code != 2 {
+		t.Fatalf("bad flag: code %d", code)
 	}
 }

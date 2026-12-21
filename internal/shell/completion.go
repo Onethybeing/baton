@@ -8,7 +8,7 @@ import (
 
 // Words offered by tab completion: subcommands, then the words after each one.
 var completionTree = map[string][]string{
-	"":              {"accounts", "agents", "budget", "completion", "context", "doctor", "export", "fan", "find", "handoff", "install", "mcp", "memory", "note", "notify", "ps", "sessions", "shell-init", "statusline", "usage", "version"},
+	"":              {"accounts", "agents", "budget", "completion", "context", "doctor", "export", "fan", "find", "handoff", "install", "mcp", "memory", "note", "notify", "ps", "sessions", "shell-init", "statusline", "usage", "version", "vscode"},
 	"accounts":      {"list", "add", "rename", "remove", "bind", "unbind", "defaults", "separate"},
 	"agents":        {"installed", "--fresh"},
 	"completion":    {"powershell", "bash", "zsh"},
@@ -24,6 +24,7 @@ var completionTree = map[string][]string{
 	"usage":         {"--history", "--json"},
 	"context":       {"--json"},
 	"ps":            {"--json"},
+	"vscode":        {"off"},
 	"accounts list": {"--json"},
 	"fan list":      {"--json"},
 }

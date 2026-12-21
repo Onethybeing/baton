@@ -42,6 +42,7 @@ See [Handoff and shared memory](handoff-and-memory.md).
 |---|---|
 | `baton usage [--json]` | 5-hour and 7-day usage of every Claude account (`/usage-all` inside Claude). |
 | `baton usage --history` | Daily peaks of the last 7 days per account. |
+| `baton vscode [<account>\|off]` | Which Claude account the VS Code extension uses, or set it. baton writes `CLAUDE_CONFIG_DIR` into `claudeCode.environmentVariables` in VS Code's **user** settings (the extension's setting is machine-scoped, so a folder's `.vscode/settings.json` is ignored; one account for every window). Other variables and settings stay; a settings file with comments is not edited, baton prints the line to paste instead. Reload VS Code after switching. |
 | `baton ps [--json]` | Running Claude Code sessions of every account: working, running a command, needs permission, asked you, idle. Sessions that need you come first. Read from the files Claude Code keeps itself (`sessions/*.json` in each account folder), so it needs no hooks. |
 | `baton budget` | This Claude account's usage and reset times. `baton install` also runs `baton budget --hook` on every prompt, so Claude sees its own usage from 50% on and plans to finish cleanly (silent below 50%). |
 

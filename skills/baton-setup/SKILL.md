@@ -61,6 +61,7 @@ share chat history, memory, skills, plugins, commands and agents with the main o
 | find chats | `baton find <text> --json` returns up to 20 matches, newest first. Each result has agent, account, id, title, folder and time (Unix milliseconds). A Claude prompt used as a title is blank in JSON. Use `baton find --json -- <text>` for literal queries. |
 | export chat | `baton export <id or search text> [--md] [-o file]` writes one chat as Markdown with user and assistant turns and one line per group of tool calls. Supports Claude, Codex, Copilot, Gemini and OpenCode in the current folder. Use an exact ID for ambiguous matches. `-o` creates a new file. Review the text before sharing. |
 | running sessions | `baton ps` lists every running Claude Code session across accounts (needs permission / asked you first); `baton ps --json` gives account, id, name, folder, state, needs_you, pid, updated. |
+| VS Code extension | `baton vscode <account>` makes the Claude Code extension use that account in every VS Code window (`baton vscode off` = main); the user reloads VS Code. Per-folder accounts are not possible (the setting is machine-scoped). |
 | list | `baton accounts list --table` for people or `baton accounts list --json` (array of {name, dir, model, effort, email, folders, agent}); without flags, fields are separated by the `\x1f` character |
 | separate | `baton accounts separate <name> on\|off`: on = the account shares no chats, skills, settings or MCP servers (for work and personal kept apart) |
 | add | `baton accounts add <name> [claude\|codex\|copilot\|gemini\|opencode]` (names: lowercase letters, digits, `-`, `_`) |
@@ -104,4 +105,5 @@ a **Private/Incognito** window and sign in to the new account there. The other a
    and remove the `baton budget --hook` (`UserPromptSubmit`) and `baton context --hook` (`SessionStart`) entries under `hooks`.
 3. Delete `~/.claude/commands/usage-all.md`, `~/.claude/commands/fanout.md` and `~/.claude/skills/baton-setup/`.
    If baton was installed as a Claude Code plugin, remove it too: `claude plugin uninstall baton`.
-4. Remove extra accounts with `baton accounts remove <name> --yes` first (unlinks shared folders safely), then delete `~/.baton`.
+4. Run `baton vscode off` so the VS Code extension goes back to `~/.claude` (if it says it cannot edit the settings file, remove the `CLAUDE_CONFIG_DIR` entry from `claudeCode.environmentVariables` by hand).
+5. Remove extra accounts with `baton accounts remove <name> --yes` first (unlinks shared folders safely), then delete `~/.baton`.

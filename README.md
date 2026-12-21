@@ -106,6 +106,7 @@ later you can just ask Claude to add an account or fix baton.
 | `baton find <text> [--json]` | Search chats of every tool, folder and account (titles and your requests; OpenCode: titles of the current folder); pick one to reopen it. `--json` prints an array of matches with agent, account, id, title, folder and time (Unix milliseconds). Claude titles taken from a prompt are blank in JSON. Use `baton find -- --json` to search for the literal flag. |
 | `baton export <id or search text> [--md] [-o file]` | Write one chat as Markdown with user and assistant turns and one line per group of tool calls. Supports Claude, Codex, Copilot, Gemini and OpenCode in the current folder. Use an exact ID for ambiguous matches. `-o` creates a new file. Review the text before sharing. |
 | `baton usage --history` | Daily usage peaks of the last 7 days per account |
+| `baton vscode <account>` | Use that account in the Claude Code VS Code extension (`off` = main). VS Code applies it to every window |
 | `baton ps` | Every running Claude Code session across accounts, the ones that need you (permission or a question) first |
 | `baton budget` | This account's usage. Claude also gets it on each prompt from 50% on (a hook `baton install` adds), so it can finish cleanly instead of stopping mid-task |
 | `baton accounts list --table` | Show aligned account names, tools, login emails and folder rules |

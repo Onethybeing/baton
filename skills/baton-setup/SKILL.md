@@ -95,6 +95,7 @@ a **Private/Incognito** window and sign in to the new account there. The other a
 | no account tag in the status bar | `~/.baton/bin/baton install`, then restart Claude |
 | account shows "(not logged in)" | the user logs in as in step 4 |
 | `accounts.json` damaged | run `baton` once: it keeps a copy (`accounts.broken-*.json`) and recovers the accounts |
+| chats or memory disappeared after `claude purge` or short `cleanupPeriodDays` | sharing Claude accounts link `projects/`; raise `cleanupPeriodDays` in each sharing account's `settings.json` to match main (`baton doctor` flags lower values), or isolate an account with `baton accounts separate <name> on` |
 | Codex worker fails in `/fanout` with a model error | set a model Codex accepts: `baton accounts defaults <codex account> <model> =` |
 
 ## Uninstall (only when asked)

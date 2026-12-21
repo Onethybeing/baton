@@ -242,3 +242,24 @@ func TestUnlinkKeepsLinksThatPointElsewhere(t *testing.T) {
 		t.Error("shared projects link was not removed")
 	}
 }
+
+func TestChatPathsFollowsWhereProjectsLeads(t *testing.T) {
+	p, dir := setup(t, t.TempDir())
+	acc := accounts.Account{Name: "work", Dir: dir}
+	if _, err := Sync(p, dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := ChatPaths(p, acc).ClaudeMain; got != p.ClaudeMain {
+		t.Fatalf("linked to main: chats are main's, got %s", got)
+	}
+	// the user pointed projects at a folder of their own: those chats are not main's
+	own := filepath.Join(t.TempDir(), "my-projects")
+	os.MkdirAll(own, 0o755)
+	os.Remove(filepath.Join(dir, "projects"))
+	if err := link(own, filepath.Join(dir, "projects")); err != nil {
+		t.Fatal(err)
+	}
+	if got := ChatPaths(p, acc).ClaudeMain; got != dir {
+		t.Fatalf("projects links elsewhere: chats are the account's own, got %s", got)
+	}
+}

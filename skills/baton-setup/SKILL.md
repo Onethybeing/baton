@@ -104,4 +104,5 @@ a **Private/Incognito** window and sign in to the new account there. The other a
    and remove the `baton budget --hook` (`UserPromptSubmit`) and `baton context --hook` (`SessionStart`) entries under `hooks`.
 3. Delete `~/.claude/commands/usage-all.md`, `~/.claude/commands/fanout.md` and `~/.claude/skills/baton-setup/`.
    If baton was installed as a Claude Code plugin, remove it too: `claude plugin uninstall baton`.
-4. Remove extra accounts with `baton accounts remove <name> --yes` first (unlinks shared folders safely), then delete `~/.baton`.
+4. Run `baton vscode off` so the VS Code extension goes back to `~/.claude` (if it says it cannot edit the settings file, remove the `CLAUDE_CONFIG_DIR` entry from `claudeCode.environmentVariables` by hand).
+5. Remove extra accounts with `baton accounts remove <name> --yes` first (unlinks shared folders safely), then delete `~/.baton`.

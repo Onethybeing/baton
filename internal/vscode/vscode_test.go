@@ -77,3 +77,23 @@ func TestSetSameValueInPlace(t *testing.T) {
 		t.Fatalf("the variable keeps its place:\n%s", out)
 	}
 }
+
+func TestOtherEntriesKeptByteForByte(t *testing.T) {
+	raw := []byte(`{"claudeCode.environmentVariables": [{"name": "A", "value": 42, "note": "x"}]}`)
+	out, _, err := Set(raw, "/w")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(out), `"value": 42`) || !strings.Contains(string(out), `"note": "x"`) {
+		t.Fatalf("an unrelated entry was changed:\n%s", out)
+	}
+}
+
+func TestManualStepKeepsOtherVariables(t *testing.T) {
+	if s := ManualStep("/w"); !strings.Contains(s, "only") || !strings.Contains(s, `"CLAUDE_CONFIG_DIR"`) {
+		t.Fatalf("%s", s)
+	}
+	if s := ManualStep(""); !strings.Contains(s, "Remove only") {
+		t.Fatalf("off: %s", s)
+	}
+}

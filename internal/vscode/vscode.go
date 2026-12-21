@@ -47,9 +47,9 @@ func Current(raw []byte) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for _, v := range vars(obj) {
-		if v.Name == env {
-			return v.Value, nil
+	for _, raw := range vars(obj) {
+		if nameOf(raw) == env {
+			return valueOf(raw), nil
 		}
 	}
 	return "", nil
@@ -64,20 +64,27 @@ func Set(raw []byte, dir string) (out []byte, changed bool, err error) {
 		return nil, false, err
 	}
 	old := vars(obj)
-	var next []variable
+	var next []json.RawMessage
 	found := false
-	for _, v := range old {
-		if v.Name == env { // replaced in place (or dropped for ""), so its position is kept
-			found = true
-			if dir == "" {
-				continue
-			}
-			v.Value = dir
+	for _, raw := range old {
+		if nameOf(raw) != env {
+			next = append(next, raw) // other entries stay exactly as written
+			continue
 		}
+		found = true
+		if dir == "" {
+			continue
+		}
+		if valueOf(raw) == dir {
+			next = append(next, raw)
+			continue
+		}
+		v, _ := json.Marshal(variable{env, dir}) // replaced in place, so its position is kept
 		next = append(next, v)
 	}
 	if dir != "" && !found {
-		next = append(next, variable{env, dir})
+		v, _ := json.Marshal(variable{env, dir})
+		next = append(next, v)
 	}
 	if same(old, next) {
 		return raw, false, nil
@@ -96,7 +103,16 @@ func Set(raw []byte, dir string) (out []byte, changed bool, err error) {
 	return b.Bytes(), true, nil
 }
 
-// Snippet is the setting to paste by hand when Set refuses a file.
+// ManualStep tells the user how to change the setting by hand without losing other variables.
+func ManualStep(dir string) string {
+	if dir == "" {
+		return `Remove only the {"name": "CLAUDE_CONFIG_DIR", ...} entry from "` + key + `"; keep the others.`
+	}
+	v, _ := json.Marshal(variable{env, dir})
+	return `In "` + key + `", add (or replace only the existing CLAUDE_CONFIG_DIR entry with) ` + string(v) + `; keep the others. If the setting is missing: ` + Snippet(dir)
+}
+
+// Snippet is the whole setting with only CLAUDE_CONFIG_DIR, for a file that does not have it yet.
 func Snippet(dir string) string {
 	v, _ := json.Marshal([]variable{{env, dir}})
 	k, _ := json.Marshal(key)
@@ -114,20 +130,32 @@ func parse(raw []byte) ([]jsonobj.KV, error) {
 	return obj, nil
 }
 
-func vars(obj []jsonobj.KV) []variable {
-	var out []variable
+func vars(obj []jsonobj.KV) []json.RawMessage {
+	var out []json.RawMessage
 	if v, ok := jsonobj.Get(obj, key); ok {
 		_ = json.Unmarshal(v, &out)
 	}
 	return out
 }
 
-func same(a, b []variable) bool {
+func nameOf(raw json.RawMessage) string {
+	var v struct{ Name string }
+	_ = json.Unmarshal(raw, &v)
+	return v.Name
+}
+
+func valueOf(raw json.RawMessage) string {
+	var v struct{ Value string }
+	_ = json.Unmarshal(raw, &v)
+	return v.Value
+}
+
+func same(a, b []json.RawMessage) bool {
 	if len(a) != len(b) {
 		return false
 	}
 	for i := range a {
-		if a[i] != b[i] {
+		if string(a[i]) != string(b[i]) {
 			return false
 		}
 	}

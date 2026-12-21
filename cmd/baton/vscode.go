@@ -63,7 +63,7 @@ func cmdVSCode(args []string, out, errOut io.Writer) int {
 	}
 	next, changed, err := vscode.Set(raw, dir)
 	if err != nil {
-		fmt.Fprintf(errOut, "%v\nAdd this to %s yourself (or remove it for the main account):\n  %s\n", err, file, vscode.Snippet(dir))
+		fmt.Fprintf(errOut, "%v\nChange %s yourself:\n  %s\n", err, file, vscode.ManualStep(dir))
 		return 1
 	}
 	if changed {

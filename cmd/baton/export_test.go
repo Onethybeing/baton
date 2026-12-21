@@ -43,9 +43,9 @@ func installFakeOpenCode(t *testing.T, dataDir, logFile string) {
 	t.Setenv("FAKE_OC_LOG", logFile)
 	if runtime.GOOS == "windows" {
 		cmd := "@echo off\r\n" +
-			"echo %*>>\"%FAKE_OC_LOG%\"\r\n" +
-			"if \"%2\"==\"list\" (type \"%FAKE_OC_DIR%\\list.json\" & exit /b 0)\r\n" +
-			"if \"%2\"==\"export\" (type \"%FAKE_OC_DIR%\\export-%3.json\" & exit /b 0)\r\n" +
+			"echo %~1 %~2 %~3>>\"%FAKE_OC_LOG%\"\r\n" +
+			"if \"%~2\"==\"list\" (type \"%FAKE_OC_DIR%\\list.json\" & exit /b 0)\r\n" +
+			"if \"%~2\"==\"export\" (type \"%FAKE_OC_DIR%\\export-%~3.json\" & exit /b 0)\r\n" +
 			"exit /b 1\r\n"
 		writeFixture(t, filepath.Join(bin, "opencode.cmd"), []byte(cmd), time.Time{})
 	} else {

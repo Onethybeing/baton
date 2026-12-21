@@ -24,7 +24,7 @@ func ClaudeChats(p paths.Paths, limit int) []ChatSummary {
 		dir := filepath.Join(p.ClaudeMain, "projects", d.Name())
 		entries, _ := os.ReadDir(dir)
 		for _, e := range entries {
-			if strings.HasSuffix(e.Name(), ".jsonl") {
+			if !e.IsDir() && strings.HasSuffix(e.Name(), ".jsonl") {
 				if info, err := e.Info(); err == nil {
 					files = append(files, file{filepath.Join(dir, e.Name()), info.ModTime().UnixMilli()})
 				}
@@ -70,7 +70,7 @@ func ClaudeChats(p paths.Paths, limit int) []ChatSummary {
 		}
 		title, fromPrompt := claude.ChatTitle(string(data))
 		out = append(out, ChatSummary{ID: strings.TrimSuffix(filepath.Base(f.path), ".jsonl"), Title: title,
-			TitleFromPrompt: fromPrompt, Asks: asks, Folder: cwd, MTime: f.mtime})
+			TitleFromPrompt: fromPrompt, Asks: asks, Folder: cwd, MTime: f.mtime, Path: f.path})
 	}
 	return out
 }

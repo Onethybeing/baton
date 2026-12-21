@@ -106,3 +106,18 @@ func OpenCodeChats(home string, limit int) []ChatSummary {
 	}
 	return out
 }
+
+// FindOpenCodeByID finds OpenCode sessions in the current folder matching id exactly,
+// using only `session list` so no conversations are exported during lookup.
+func FindOpenCodeByID(home, id string, limit int) []ChatSummary {
+	if id == "" {
+		return nil
+	}
+	var out []ChatSummary
+	for _, ses := range openCodeSessions(home, "", limit) {
+		if ses.ID == id {
+			out = append(out, ChatSummary{ID: ses.ID, Title: ses.Title, Folder: ses.Directory, MTime: ses.Updated})
+		}
+	}
+	return out
+}

@@ -26,7 +26,24 @@ func geminiText(v any) string {
 	if str, ok := v.(string); ok {
 		return str
 	}
-	return textParts(v, "") // parts are {text: ...} without a type
+	arr, _ := v.([]any)
+	var out []string
+	for _, p := range arr {
+		pm := m(p)
+		if pm == nil {
+			continue
+		}
+		if thought, _ := pm["thought"].(bool); thought {
+			continue
+		}
+		if typ := s(pm["type"]); typ != "" && typ != "text" {
+			continue
+		}
+		if t := s(pm["text"]); t != "" {
+			out = append(out, t)
+		}
+	}
+	return strings.Join(out, "\n")
 }
 
 // geminiLog replays the records of one chat like Gemini's own loader.
@@ -81,18 +98,17 @@ func (g *geminiLog) patch(p map[string]any) {
 	}
 }
 
-// parseGemini reads one chat file (both formats).
-func parseGemini(f string) (ChatSummary, bool) {
+// replayGemini loads and replays one Gemini chat file (both .json and .jsonl formats).
+func replayGemini(f string) (id, title string, g *geminiLog, ok bool) {
 	data, err := fsx.ReadFile(f)
 	if err != nil {
-		return ChatSummary{}, false
+		return "", "", nil, false
 	}
-	g := &geminiLog{msgs: map[string]map[string]any{}}
-	id, title := "", ""
+	g = &geminiLog{msgs: map[string]map[string]any{}}
 	if strings.HasSuffix(f, ".json") {
 		var rec map[string]any
 		if json.Unmarshal(data, &rec) != nil {
-			return ChatSummary{}, false
+			return "", "", nil, false
 		}
 		id, title = s(rec["sessionId"]), s(rec["summary"])
 		arr, _ := rec["messages"].([]any)
@@ -147,6 +163,15 @@ func parseGemini(f string) (ChatSummary, bool) {
 		})
 	}
 	if id == "" {
+		return "", "", nil, false
+	}
+	return id, title, g, true
+}
+
+// parseGemini reads one chat file (both formats).
+func parseGemini(f string) (ChatSummary, bool) {
+	id, title, g, ok := replayGemini(f)
+	if !ok {
 		return ChatSummary{}, false
 	}
 	var asks []string
@@ -169,31 +194,60 @@ func parseGemini(f string) (ChatSummary, bool) {
 	if st, err := os.Stat(f); err == nil {
 		mt = st.ModTime().UnixMilli()
 	}
-	return ChatSummary{ID: id, Title: title, Asks: asks, Reply: reply, MTime: mt}, true
+	return ChatSummary{ID: id, Title: title, Asks: asks, Reply: reply, MTime: mt, Path: f}, true
 }
 
-// geminiFiles: chat files matching pattern, newest first.
-func geminiFiles(pattern string) []string {
-	files, _ := filepath.Glob(pattern)
+// Use directory entries so brackets in home paths stay literal.
+func geminiAllChatFiles(home string) []string {
+	root := filepath.Join(home, "tmp")
+	entries, _ := os.ReadDir(root)
+	var dirs []string
+	for _, e := range entries {
+		if e.IsDir() {
+			dirs = append(dirs, filepath.Join(root, e.Name(), "chats"))
+		}
+	}
+	return geminiChatFiles(dirs...)
+}
+
+func geminiChatFiles(dirs ...string) []string {
 	type file struct {
 		path  string
 		mtime int64
 	}
 	var fs []file
-	for _, f := range files {
-		if !strings.HasSuffix(f, ".json") && !strings.HasSuffix(f, ".jsonl") {
-			continue
-		}
-		if st, err := os.Stat(f); err == nil && !st.IsDir() {
-			fs = append(fs, file{f, st.ModTime().UnixNano()})
+	for _, dir := range dirs {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			if e.IsDir() || (!strings.HasSuffix(e.Name(), ".json") && !strings.HasSuffix(e.Name(), ".jsonl")) {
+				continue
+			}
+			if st, err := e.Info(); err == nil && st.Mode().IsRegular() {
+				fs = append(fs, file{filepath.Join(dir, e.Name()), st.ModTime().UnixNano()})
+			}
 		}
 	}
+	// ReadDir is sorted by name. Keep that order for equal timestamps.
 	sort.SliceStable(fs, func(i, j int) bool { return fs[i].mtime > fs[j].mtime })
 	out := make([]string, len(fs))
 	for i, f := range fs {
 		out[i] = f.path
 	}
 	return out
+}
+
+func geminiFolders(home string) map[string]string {
+	reg := geminiRegistry(home)
+	paths := make([]string, 0, len(reg))
+	for p := range reg {
+		paths = append(paths, p)
+	}
+	sort.Strings(paths)
+	folders := make(map[string]string, len(reg))
+	for _, p := range paths {
+		folders[reg[p]] = p
+	}
+	return folders
 }
 
 // geminiKey is how projects.json stores a project root (resolved; lowercase on Windows).
@@ -237,10 +291,10 @@ func projectDirs(home, folder string) []string {
 // GeminiChat: the newest Gemini chat of folder (last 5 requests, reply shortened).
 func GeminiChat(home, folder string) (ChatSummary, bool) {
 	for _, id := range projectDirs(home, folder) {
-		for _, f := range geminiFiles(filepath.Join(home, "tmp", id, "chats", "*")) {
+		for _, f := range geminiChatFiles(filepath.Join(home, "tmp", id, "chats")) {
 			if c, ok := parseGemini(f); ok {
 				sum := summary(c.ID, c.Title, c.Asks, c.Reply)
-				sum.Folder, sum.MTime = folder, c.MTime
+				sum.Folder, sum.MTime, sum.Path = folder, c.MTime, c.Path
 				return sum, true
 			}
 		}
@@ -251,12 +305,9 @@ func GeminiChat(home, folder string) (ChatSummary, bool) {
 // GeminiChats: up to limit Gemini chats of an account home, newest first, with all requests. The
 // folder comes from projects.json; chats stored under a hash (older releases) have no folder.
 func GeminiChats(home string, limit int) []ChatSummary {
-	folders := map[string]string{}
-	for path, slug := range geminiRegistry(home) {
-		folders[slug] = path
-	}
+	folders := geminiFolders(home)
 	var out []ChatSummary
-	for _, f := range geminiFiles(filepath.Join(home, "tmp", "*", "chats", "*")) {
+	for _, f := range geminiAllChatFiles(home) {
 		if len(out) >= limit {
 			break
 		}

@@ -68,6 +68,7 @@ See the [README](../README.md#fan-out) for how a run works.
 | `baton handoff --export [file]` | One zip with the handoff notes, uncommitted changes and new files. |
 | `baton handoff --import <file>` | Apply such a zip in this repo and print the prompt for the next tool. |
 | `baton find <text>` | Search chat titles and your requests across tools, folders and accounts; pick one to reopen it. |
+| `baton export <id or search text> [--md] [-o file]` | Write one chat as Markdown with user and assistant turns and one line per group of tool calls. Supports Claude, Codex, Copilot, Gemini and OpenCode in the current folder. Ambiguous matches list candidate IDs on stderr. Use `--` before a query that starts with `-`. File output requires a new path. The export omits tool arguments, tool results and model reasoning. Check messages and titles for sensitive content before sharing. |
 | `baton memory` / `baton memory sync [--from <file>] [--write]` | Keep CLAUDE.md, AGENTS.md, GEMINI.md and Copilot's instructions in step (dry run without `--write`). |
 | `baton mcp [--list \| --remove <name>]` | Share user-level MCP servers across Claude accounts / remove one everywhere. |
 | `baton agents installed [--fresh]` | Coding tools found on PATH. |

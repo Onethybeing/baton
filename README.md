@@ -113,7 +113,7 @@ later you can just ask Claude to add an account or fix baton.
 | `baton completion powershell\|bash\|zsh` | Tab completion (already loaded by the profile line from `baton install`) |
 | `NO_COLOR=1` | Turns off colors everywhere (bold and the selected row stay) |
 | `BATON_NO_ANIMATION=1` | Turns off the start screen and the relay handoff animation |
-| `baton notify on` / `off` / `test` | Desktop notification when a fan-out worker finishes or fails (off by default) |
+| `baton notify on` / `off` / `test` | Desktop notification when Claude waits for you (a permission or a question) or a fan-out worker finishes or fails (off by default) |
 | `baton doctor` | Checks the install, logins and links. `--fix` repairs install issues. `--json` returns an array of checks with name, status (ok/warn/fail) and detail. Repair notes go to stderr in JSON mode. |
 
 <p align="center"><img src="docs/manage.svg" alt="Manage accounts menu" width="520"></p>

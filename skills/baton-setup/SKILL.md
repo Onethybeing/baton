@@ -59,6 +59,7 @@ share chat history, memory, skills, plugins, commands and agents with the main o
 | Task | Command |
 |---|---|
 | find chats | `baton find <text> --json` returns up to 20 matches, newest first. Each result has agent, account, id, title, folder and time (Unix milliseconds). A Claude prompt used as a title is blank in JSON. Use `baton find --json -- <text>` for literal queries. |
+| export chat | `baton export <id or search text> [--md] [-o file]` writes one chat as Markdown with user and assistant turns and one line per group of tool calls. Supports Claude, Codex, Copilot, Gemini and OpenCode in the current folder. Use an exact ID for ambiguous matches. `-o` creates a new file. Review the text before sharing. |
 | running sessions | `baton ps` lists every running Claude Code session across accounts (needs permission / asked you first); `baton ps --json` gives account, id, name, folder, state, needs_you, pid, updated. |
 | VS Code extension | `baton vscode <account>` makes the Claude Code extension use that account in every VS Code window (`baton vscode off` = main); the user reloads VS Code. Per-folder accounts are not possible (the setting is machine-scoped). |
 | list | `baton accounts list --table` for people or `baton accounts list --json` (array of {name, dir, model, effort, email, folders, agent}); without flags, fields are separated by the `\x1f` character |

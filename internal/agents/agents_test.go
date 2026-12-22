@@ -1,9 +1,11 @@
 package agents
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -344,4 +346,133 @@ func TestHandoffPutsWhatMattersFirstAndLast(t *testing.T) {
 	if !strings.Contains(note[top:context], "1 open todo") || !strings.Contains(note[end:], "add pagination") {
 		t.Fatalf("summary or recap misses the open todo:\n%s", note)
 	}
+}
+
+func TestChatsUnboundedWhenLimitNonPositive(t *testing.T) {
+	now := time.Now()
+
+	// Claude: 3 chats, limit 2 caps at 2, limit 0 returns all 3.
+	p := tp(t)
+	for i, id := range []string{"c1", "c2", "c3"} {
+		write(t, filepath.Join(p.ClaudeMain, "projects", "app", id+".jsonl"),
+			[]byte(`{"type":"user","cwd":"/app","message":{"content":"ask `+id+`"}}`),
+			now.Add(time.Duration(i)*time.Minute))
+	}
+	if got := ClaudeChats(p, 2); len(got) != 2 {
+		t.Fatalf("ClaudeChats(2): got %d", len(got))
+	}
+	if got := ClaudeChats(p, 0); len(got) != 3 {
+		t.Fatalf("ClaudeChats(0): got %d, want 3", len(got))
+	}
+
+	// Codex: 3 chats, limit 2 caps at 2, limit 0 returns all 3.
+	cx := t.TempDir()
+	for i, id := range []string{"x1", "x2", "x3"} {
+		write(t, filepath.Join(cx, "sessions", "2026", "12", "01", "rollout-2026-12-01T10-0"+string(rune('0'+i))+"-00-"+id+".jsonl"),
+			[]byte(`{"type":"session_meta","payload":{"id":"`+id+`","cwd":"/api"}}`+"\n"+
+				`{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"UserMessage","content":[{"type":"text","text":"ask `+id+`"}]}}}`),
+			now.Add(time.Duration(i)*time.Minute))
+	}
+	if got := CodexChats(cx, 2); len(got) != 2 {
+		t.Fatalf("CodexChats(2): got %d", len(got))
+	}
+	if got := CodexChats(cx, 0); len(got) != 3 {
+		t.Fatalf("CodexChats(0): got %d, want 3", len(got))
+	}
+
+	// Copilot: 3 chats, limit 2 caps at 2, limit 0 returns all 3.
+	cp := t.TempDir()
+	for i, id := range []string{"s1", "s2", "s3"} {
+		write(t, filepath.Join(cp, "session-state", id, "events.jsonl"),
+			[]byte(`{"type":"session.start","data":{"context":{"cwd":"/web"}}}`+"\n"+`{"type":"user.message","data":{"content":"ask `+id+`"}}`),
+			now.Add(time.Duration(i)*time.Minute))
+	}
+	if got := CopilotChats(cp, 2); len(got) != 2 {
+		t.Fatalf("CopilotChats(2): got %d", len(got))
+	}
+	if got := CopilotChats(cp, 0); len(got) != 3 {
+		t.Fatalf("CopilotChats(0): got %d, want 3", len(got))
+	}
+
+	// Gemini: 3 chats, limit 2 caps at 2, limit 0 returns all 3.
+	gm := t.TempDir()
+	for i, id := range []string{"g1", "g2", "g3"} {
+		write(t, filepath.Join(gm, "tmp", "p1", "chats", "session-"+id+".jsonl"),
+			[]byte(`{"sessionId":"`+id+`","projectHash":"p1"}`+"\n"+`{"id":"1","type":"user","content":"ask `+id+`"}`),
+			now.Add(time.Duration(i)*time.Minute))
+	}
+	if got := GeminiChats(gm, 2); len(got) != 2 {
+		t.Fatalf("GeminiChats(2): got %d", len(got))
+	}
+	if got := GeminiChats(gm, 0); len(got) != 3 {
+		t.Fatalf("GeminiChats(0): got %d, want 3", len(got))
+	}
+
+	// OpenCode: limit 2 passes -n 2; limit 0 omits -n.
+	var seenArgs [][]string
+	old := openCodeRun
+	openCodeRun = func(dataHome, dir string, args ...string) ([]byte, error) {
+		seenArgs = append(seenArgs, append([]string{}, args...))
+		return []byte(`[{"id":"o1","title":"One","updated":100,"directory":"/app"}]`), nil
+	}
+	defer func() { openCodeRun = old }()
+	home := filepath.Join(t.TempDir(), ".opencode", "opencode")
+	if got := OpenCodeChats(home, 2); len(got) != 1 {
+		t.Fatalf("OpenCodeChats(2): %+v", got)
+	}
+	if got := OpenCodeChats(home, 0); len(got) != 1 {
+		t.Fatalf("OpenCodeChats(0): %+v", got)
+	}
+	if !strings.Contains(strings.Join(seenArgs[0], " "), "-n 2") {
+		t.Fatalf("bounded OpenCodeChats must pass -n 2, got %q", seenArgs[0])
+	}
+	if strings.Contains(strings.Join(seenArgs[1], " "), "-n") {
+		t.Fatalf("unbounded OpenCodeChats must omit -n, got %q", seenArgs[1])
+	}
+}
+
+func TestListOpenCodeChatsErrorsTimeoutAndIncomplete(t *testing.T) {
+	home := filepath.Join(t.TempDir(), ".opencode", "opencode")
+
+	t.Run("bounded limit hit is rejected as potentially incomplete", func(t *testing.T) {
+		old := openCodeRun
+		openCodeRun = func(dataHome, dir string, args ...string) ([]byte, error) {
+			return []byte(`[{"id":"o1","title":"One","updated":200,"directory":"/app"},{"id":"o2","title":"Two","updated":100,"directory":"/app"}]`), nil
+		}
+		t.Cleanup(func() { openCodeRun = old })
+
+		if _, err := ListOpenCodeChats(home, 2); err == nil || !strings.Contains(err.Error(), "incomplete") {
+			t.Fatalf("expected incomplete list error when hitting positive limit, got %v", err)
+		}
+		// Unbounded (limit 0) accepts the full list cleanly.
+		if got, err := ListOpenCodeChats(home, 0); err != nil || len(got) != 2 {
+			t.Fatalf("ListOpenCodeChats(0): got=%+v err=%v", got, err)
+		}
+		// Ordinary OpenCodeChats (used by Find) still allows len == limit.
+		if got := OpenCodeChats(home, 2); len(got) != 2 {
+			t.Fatalf("OpenCodeChats(2): got %d", len(got))
+		}
+	})
+
+	t.Run("fake opencode timeout surfaces DeadlineExceeded while OpenCodeChats returns nil", func(t *testing.T) {
+		old := openCodeRun
+		openCodeRun = func(dataHome, dir string, args ...string) ([]byte, error) {
+			return nil, context.DeadlineExceeded
+		}
+		t.Cleanup(func() { openCodeRun = old })
+
+		if _, err := ListOpenCodeChats(home, 0); !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("expected DeadlineExceeded on timeout, got %v", err)
+		}
+		if got := OpenCodeChats(home, 10); len(got) != 0 {
+			t.Fatalf("expected OpenCodeChats to return nil on timeout, got %+v", got)
+		}
+	})
+
+	t.Run("missing opencode binary wraps exec.ErrNotFound", func(t *testing.T) {
+		t.Setenv("PATH", t.TempDir())
+		if _, err := ListOpenCodeChats(home, 0); !errors.Is(err, exec.ErrNotFound) {
+			t.Fatalf("expected exec.ErrNotFound, got %v", err)
+		}
+	})
 }

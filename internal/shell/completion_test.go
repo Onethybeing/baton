@@ -12,7 +12,7 @@ func TestCompletionScripts(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s: not supported", sh)
 		}
-		for _, w := range []string{"fan", "accounts", "usage", "find", "memory", "doctor", "notify", "completion", "collect", "rename", "--json", "--history"} {
+		for _, w := range []string{"fan", "accounts", "usage", "find", "export", "--md", "-o", "memory", "doctor", "notify", "completion", "collect", "rename", "--json", "--history"} {
 			if !strings.Contains(s, w) {
 				t.Errorf("%s script misses %q", sh, w)
 			}

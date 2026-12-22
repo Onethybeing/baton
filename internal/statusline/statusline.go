@@ -1,6 +1,6 @@
 // Package statusline is Claude Code's status line command: it prefixes the active account's name to
 // the user's own status line, tells the launcher which chat is running, saves usage snapshots for
-// /usage-all, and warns near the limit. Same output as the old statusline.js.
+// /usage-all, and warns near the usage limit or context compaction.
 package statusline
 
 import (
@@ -37,7 +37,8 @@ type payload struct {
 	Model     struct {
 		DisplayName string `json:"display_name"`
 	} `json:"model"`
-	RateLimits struct {
+	ContextWindow json.RawMessage `json:"context_window"`
+	RateLimits    struct {
 		FiveHour json.RawMessage `json:"five_hour"`
 		SevenDay json.RawMessage `json:"seven_day"`
 	} `json:"rate_limits"`
@@ -124,6 +125,13 @@ func Run(p paths.Paths, in []byte, getenv func(string) string, out io.Writer) er
 
 	noColor := getenv("NO_COLOR") != "" || getenv("FORCE_COLOR") == "0"
 	label := "● " + name
+	if w := parseWindow(pl.ContextWindow); w != nil && w.UsedPercentage != nil {
+		used := *w.UsedPercentage
+		label += fmt.Sprintf(" · context %g%%", used)
+		if used >= 80 {
+			label += " · /note or hand off before compaction"
+		}
+	}
 	prefix := fmt.Sprintf("\x1b[1;%sm%s\x1b[0m \x1b[2m|\x1b[0m ", color, label)
 	if noColor {
 		prefix = label + " | "

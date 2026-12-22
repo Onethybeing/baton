@@ -50,6 +50,7 @@ An existing `~/.baton` (accounts, folder rules, usage) keeps working; nothing ne
 - The user opens a **new** terminal and runs `baton`: an account menu appears (old terminals don't have the command).
 - `~/.baton/bin/baton version` prints a version, and `baton doctor` shows no ✖.
 - `~/.claude/settings.json` has `"statusLine"` with the command `~/.baton/bin/baton statusline`.
+- The account tag shows the context percentage when Claude Code supplies it. At 80% or higher it suggests saving a `/note` or handing off before compaction.
 
 ## 4. Accounts
 

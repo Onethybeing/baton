@@ -431,17 +431,19 @@ func TestResolveOpenCodeErrorsAndUnboundedList(t *testing.T) {
 		t.Setenv("FAKE_OC_DIR", dir)
 		t.Setenv("FAKE_OC_LOG", logFile)
 
+		// The Windows launcher quotes each argument. Compare the flag and
+		// limit individually, without the surrounding cmd.exe quotes.
 		installFakeOpenCodeCmd(t,
 			"#!/bin/sh\n"+
 				"printf '%s\\n' \"$*\" >> \"$FAKE_OC_LOG\"\n"+
-				"case \" $* \" in\n"+
-				"  *\" -n \"*) cat \"$FAKE_OC_DIR/cap.json\" ;;\n"+
-				"  *) cat \"$FAKE_OC_DIR/all.json\" ;;\n"+
-				"esac\n",
+				"if [ \"$5\" = -n ] && [ \"$6\" = 400 ]; then\n"+
+				"  cat \"$FAKE_OC_DIR/cap.json\"\n"+
+				"else\n"+
+				"  cat \"$FAKE_OC_DIR/all.json\"\n"+
+				"fi\n",
 			"@echo off\r\n"+
-				"echo %*>>\"%FAKE_OC_LOG%\"\r\n"+
-				"echo %* | findstr /C:\" -n \" >nul\r\n"+
-				"if %errorlevel%==0 (type \"%FAKE_OC_DIR%\\cap.json\") else (type \"%FAKE_OC_DIR%\\all.json\")\r\n",
+				"echo %~1 %~2 %~3 %~4 %~5 %~6 %~7 >>\"%FAKE_OC_LOG%\"\r\n"+
+				"if \"%~5 %~6\"==\"-n 400\" (type \"%FAKE_OC_DIR%\\cap.json\") else (type \"%FAKE_OC_DIR%\\all.json\")\r\n",
 		)
 
 		// Resolve must omit -n, see both ses_000 and ses_400, and call `session list` only once.

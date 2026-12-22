@@ -107,6 +107,12 @@ func Install(p paths.Paths, o Options) ([]string, error) {
 	}
 	n, err = addHook(p, "SessionStart", "startup|clear|compact", ContextHookCommand, "baton context --hook",
 		"Claude now starts with the project's shared memory, also after /clear and compaction.")
+	notes = append(notes, n...)
+	if err != nil {
+		return notes, err
+	}
+	n, err = addHook(p, "Notification", "", NotifyHookCommand, "baton notify --hook",
+		"A desktop alert when Claude waits for you (after: baton notify on).")
 	return append(notes, n...), err
 }
 
@@ -117,6 +123,9 @@ const (
 	// ContextHookCommand loads the project's shared memory when a session starts, after /clear and
 	// after compaction (where earlier context is lost), like claude-mem's session-start index.
 	ContextHookCommand = "~/.baton/bin/baton context --hook"
+	// NotifyHookCommand alerts the desktop when Claude waits for a permission or an answer;
+	// it does nothing while notifications are off.
+	NotifyHookCommand = "~/.baton/bin/baton notify --hook"
 )
 
 // addHook registers command for a Claude Code hook event (with matcher, if not "") in the main

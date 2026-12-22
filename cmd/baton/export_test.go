@@ -98,9 +98,12 @@ func exportSandbox(t *testing.T) (paths.Paths, string, string) {
 	// Claude chat (c1)
 	claudeLog := strings.Join([]string{
 		`{"type":"user","cwd":"` + jsonEscapePath(proj) + `","message":{"content":"fix login redirect"}}`,
+		`{"type":"user","message":{"content":"<system-reminder>SECRET_CLAUDE_CONTEXT</system-reminder>"}}`,
 		`{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"SECRET_CLAUDE_THINK"},{"type":"text","text":"Checking routes."},{"type":"tool_use","id":"t1","name":"Read","input":{"file_path":"SECRET_CLAUDE_ARG"}}]}}`,
 		`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"SECRET_CLAUDE_OUT"}]}}`,
 		`{"type":"assistant","message":{"content":[{"type":"text","text":"Fixed redirect."}]}}`,
+		`{"type":"user","message":{"content":"fix this"}}`,
+		`{"type":"user","message":{"content":"<div>fix this</div>"}}`,
 		`{"type":"ai-title","aiTitle":"Claude Login Fix"}`,
 	}, "\n")
 	writeFixture(t, filepath.Join(claude.ProjectDir(p, proj), "c1.jsonl"), []byte(claudeLog), now)
@@ -177,8 +180,8 @@ func TestExportAllBackends(t *testing.T) {
 		{
 			name:      "claude by id",
 			args:      []string{"export", "c1", "--md"},
-			want:      []string{"# Claude Login Fix", "- Tool: claude", "- Session: c1", "fix login redirect", "> Tool: `Read`", "Fixed redirect."},
-			forbidden: []string{"SECRET_CLAUDE_THINK", "SECRET_CLAUDE_ARG", "SECRET_CLAUDE_OUT"},
+			want:      []string{"# Claude Login Fix", "- Tool: claude", "- Session: c1", "fix login redirect", "> Tool: `Read`", "Fixed redirect.", "\n## User\n\nfix this\n", "\n## User\n\n<div>fix this</div>\n"},
+			forbidden: []string{"SECRET_CLAUDE_CONTEXT", "<system-reminder>", "SECRET_CLAUDE_THINK", "SECRET_CLAUDE_ARG", "SECRET_CLAUDE_OUT"},
 		},
 		{
 			name:      "codex by search text",

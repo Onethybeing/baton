@@ -163,3 +163,25 @@ func TestStatuslineRecordsHistory(t *testing.T) {
 		t.Fatalf("history not recorded: %q %v", b, err)
 	}
 }
+
+func TestContextWindowTag(t *testing.T) {
+	p, _ := setup(t)
+	for _, tc := range []struct{ name, context, tag string }{
+		{"unavailable", "null", ""},
+		{"no percentage", "{}", ""},
+		{"not numeric", `{"used_percentage":"unknown"}`, ""},
+		{"no API response", `{"used_percentage":null}`, ""},
+		{"zero", `{"used_percentage":0}`, " · context 0%"},
+		{"below threshold", `{"used_percentage":79.9}`, " · context 79.9%"},
+		{"at threshold", `{"used_percentage":80}`, " · context 80% · /note or hand off before compaction"},
+		{"full", `{"used_percentage":100}`, " · context 100% · /note or hand off before compaction"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			input := `{"model":{"display_name":"Opus"},"context_window":` + tc.context + `}`
+			got := runSL(t, p, input, map[string]string{"NO_COLOR": "1"})
+			if want := "● main" + tc.tag + " | Opus"; got != want {
+				t.Errorf("got %q, want %q", got, want)
+			}
+		})
+	}
+}

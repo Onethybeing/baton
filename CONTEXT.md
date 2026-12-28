@@ -48,7 +48,7 @@ Run several Claude Code accounts on one computer and switch between them fast, w
 | `internal/proc` | `Alive(pid)`, shared by fan-out and `baton ps` |
 | `internal/notify` | Desktop notifications (off by default, `~/.baton/notify.on`): Windows toast via PowerShell 5.1 WinRT, macOS osascript, Linux notify-send; text only via env/args; `BATON_NOTIFY_LOG` for tests |
 | `internal/doctor` | `baton doctor [--fix] [--json]`: profile line, status line, slash commands, skill, PATH, tools, accounts (login file exists, links), shared `cleanupPeriodDays` retention warning |
-| `internal/shell` | `baton install` (profile line, status line, slash commands) and `baton shell-init` (PATH, `cc`, `claude-<name>`) | Also `Completion(shell)`: tab completion from one word table (`completionTree`); shell-init appends it, `baton completion <shell>` prints it.
+| `internal/shell` | `baton install` (profile line, status line, slash commands) and `baton shell-init` (PATH, `cc`, `claude-<name>`) | Also `Completion(shell)`: tab completion from one word table (`completionTree`); shell-init appends it, `baton completion <shell>` prints it. For fish, `shell-init` sets PATH and loads completions only. The installer leaves `config.fish` alone.
 | `assets.go`, `commands/*.md` | `/usage-all` and `/fanout`, embedded in the binary |
 | `skills/baton-setup/SKILL.md` | Agent skill (Claude Code skill format, readable by any agent): check, install, verify, accounts, troubleshooting, uninstall; embedded and written to `~/.claude/skills/baton-setup/` by `baton install` |
 | `install.ps1`, `install.sh` | Download the release binary, check SHA-256, run `baton install` (`BATON_RELEASE_URL` overrides the URL for tests) |

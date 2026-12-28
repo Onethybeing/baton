@@ -116,7 +116,11 @@ func TestShellInitCommand(t *testing.T) {
 	if code := run([]string{"shell-init", "powershell"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "function global:cc") {
 		t.Fatalf("code %d out %q", code, out.String())
 	}
-	if code := run([]string{"shell-init", "fish"}, &out, &errOut); code != 2 {
+	out.Reset()
+	if code := run([]string{"shell-init", "fish"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "complete -c baton") {
+		t.Fatalf("fish: code %d out %q", code, out.String())
+	}
+	if code := run([]string{"shell-init", "unknown"}, &out, &errOut); code != 2 {
 		t.Fatalf("unknown shell: code %d", code)
 	}
 }

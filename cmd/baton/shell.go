@@ -13,7 +13,7 @@ import (
 // baton shell-init powershell|bash|zsh|fish: shell code for the profile line (PATH, cc, claude-<name>).
 func cmdShellInit(args []string, out, errOut io.Writer) int {
 	if len(args) != 1 || (args[0] != "powershell" && args[0] != "bash" && args[0] != "zsh" && args[0] != "fish") {
-		fmt.Fprintln(errOut, "usage: baton shell-init powershell|bash|zsh|fish")
+		fmt.Fprintln(errOut, subcommandUsage["shell-init"])
 		return 2
 	}
 	exe, _ := os.Executable()
@@ -46,7 +46,7 @@ func cmdDoctor(args []string, out, errOut io.Writer) int {
 		case "--fix":
 			fix = true
 		default:
-			fmt.Fprintln(errOut, "usage: baton doctor [--fix] [--json]")
+			fmt.Fprintln(errOut, subcommandUsage["doctor"])
 			return 2
 		}
 	}

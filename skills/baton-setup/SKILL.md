@@ -85,6 +85,7 @@ a **Private/Incognito** window and sign in to the new account there. The other a
 | Command | What it does |
 |---|---|
 | `baton` | pick an account, then a chat |
+| `baton note --help` | show usage without saving a note. Every subcommand accepts `--help` or `-h` immediately after its name. |
 | `/exit`, then **S** | pass the baton: switch account (same chat) or tool (handoff notes) |
 | `/usage-all` (in Claude) | 5-hour and 7-day usage of every account |
 | `/fanout <task>` (in Claude) | split a task across accounts/tools in parallel worktrees; `baton fan` shows the dashboard |

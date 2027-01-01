@@ -16,7 +16,7 @@ import (
 func cmdPs(args []string, out, errOut io.Writer) int {
 	asJSON := len(args) == 1 && args[0] == "--json"
 	if len(args) > 0 && !asJSON {
-		fmt.Fprintln(errOut, "usage: baton ps [--json]")
+		fmt.Fprintln(errOut, subcommandUsage["ps"])
 		return 2
 	}
 	p := paths.FromEnv()

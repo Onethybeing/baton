@@ -1,6 +1,9 @@
 # Command reference
 
-Every `baton` command. Run any of them with a wrong argument to see its usage line.
+Use `--help` or `-h` directly after a command to see its usage without running it.
+For example, `baton note --help` prints usage without saving a note.
+Use `baton find -- --help` to search for the literal text `--help`.
+
 For a first-time setup, see the [README](../README.md#install).
 
 ## Start and switch

@@ -18,7 +18,7 @@ import (
 // VS Code applies this setting in the user settings only, so it covers every window.
 func cmdVSCode(args []string, out, errOut io.Writer) int {
 	if len(args) > 1 {
-		fmt.Fprintln(errOut, "usage: baton vscode [<account>|off]")
+		fmt.Fprintln(errOut, subcommandUsage["vscode"])
 		return 2
 	}
 	p := paths.FromEnv()

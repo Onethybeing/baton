@@ -31,6 +31,7 @@ For a first-time setup, see the [README](../README.md#install).
 |---|---|
 | `baton note decision\|todo\|gotcha\|note <text>` | Record a fact for this project; every account and tool sees it. |
 | `baton note done <n>` | Close todo `#n`. |
+| `baton note drop <n>` | Hide entry #n from context, the session hook and future handoffs. Find IDs with `baton context --json`. The original text stays in the ledger and other IDs stay the same. |
 | `baton context` | Show decisions, open todos, gotchas, notes and the chain of handoffs. `baton install` also runs `baton context --hook` when Claude starts, after `/clear` and after compaction, so Claude begins with it (nothing is added for a project without notes). |
 | `/note [text]` (inside Claude) | Records the given text, or the decisions and todos from the current chat. |
 

@@ -172,3 +172,36 @@ func TestItemKeepsEveryKey(t *testing.T) {
 		t.Fatalf("documented shape is {id, t, by, text}: %s", b)
 	}
 }
+
+func TestDropHidesEntriesWithoutRenumbering(t *testing.T) {
+	p, dir, now := tp(t), t.TempDir(), time.Now()
+	for _, kind := range []string{"note", "decision", "gotcha", "todo", "handoff"} {
+		id, err := Add(p, dir, kind, "hidden "+kind, "you", now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Drop(p, dir, id, "you", now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	id, err := Add(p, dir, "todo", "keep", "you", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id != 11 || len(Load(p, dir)) != 11 {
+		t.Fatal("ledger history changed")
+	}
+	if got := Render(p, dir); strings.Contains(got, "hidden") || !strings.Contains(got, "#11 keep") {
+		t.Errorf("context: %s", got)
+	}
+	if got := OpenTodos(p, dir); len(got) != 1 || got[0].ID != 11 {
+		t.Errorf("handoff todos: %v", got)
+	}
+	c, err := Sections(p, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.Decisions)+len(c.Gotchas)+len(c.Notes)+len(c.Handoffs) != 0 || len(c.OpenTodos) != 1 || c.OpenTodos[0].ID != 11 {
+		t.Errorf("sections: %+v", c)
+	}
+}

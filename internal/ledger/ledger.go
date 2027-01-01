@@ -21,7 +21,7 @@ import (
 )
 
 // Kinds an entry can have; "done" closes a todo by its number.
-var Kinds = []string{"decision", "todo", "done", "gotcha", "note", "handoff"}
+var Kinds = []string{"decision", "todo", "done", "drop", "gotcha", "note", "handoff"}
 
 // How many entries of each section Render shows (newest first; open todos are all kept up to MaxTodos).
 const (
@@ -40,7 +40,7 @@ type Entry struct {
 	Kind string `json:"kind"`           // see Kinds
 	By   string `json:"by,omitempty"`   // "claude (work)", "you", ...
 	Text string `json:"text,omitempty"` // the fact
-	Ref  int    `json:"ref,omitempty"`  // done: the todo it closes
+	Ref  int    `json:"ref,omitempty"`  // ID of the entry closed or dropped
 }
 
 var reNotWord = regexp.MustCompile(`[^a-zA-Z0-9]+`)
@@ -132,9 +132,9 @@ func appendEntry(p paths.Paths, dir string, e Entry) (int, error) {
 	return id, fsx.WriteAtomic(f, append(append(old, line...), '\n'))
 }
 
-// Add records a fact of kind (not "done": use Done) and returns its number.
+// Add records a fact of kind (use Done or Drop for references) and returns its number.
 func Add(p paths.Paths, dir, kind, text, by string, now time.Time) (int, error) {
-	if kind == "done" || !valid(kind) {
+	if kind == "done" || kind == "drop" || !valid(kind) {
 		return 0, fmt.Errorf("unknown kind %q (use one of: decision, todo, gotcha, note)", kind)
 	}
 	text = strings.Join(strings.Fields(text), " ")
@@ -142,6 +142,24 @@ func Add(p paths.Paths, dir, kind, text, by string, now time.Time) (int, error) 
 		return 0, fmt.Errorf("nothing to note")
 	}
 	return appendEntry(p, dir, Entry{T: now.UnixMilli(), Kind: kind, By: by, Text: text})
+}
+
+// live applies reference entries without changing the line numbers returned by Load.
+func live(p paths.Paths, dir string) []Entry {
+	all := Load(p, dir)
+	hidden := make(map[int]bool)
+	for _, e := range all {
+		if e.Kind == "done" || e.Kind == "drop" {
+			hidden[e.Ref] = true
+		}
+	}
+	out := all[:0]
+	for _, e := range all {
+		if e.Kind != "done" && e.Kind != "drop" && !hidden[e.ID] {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 // Done closes todo number id.
@@ -157,18 +175,22 @@ func Done(p paths.Paths, dir string, id int, by string, now time.Time) (int, err
 	return 0, fmt.Errorf("no entry #%d", id)
 }
 
-// OpenTodos: dir's todos not closed yet, oldest first.
-func OpenTodos(p paths.Paths, dir string) []Entry {
-	all := Load(p, dir)
-	closed := map[int]bool{}
-	for _, e := range all {
-		if e.Kind == "done" {
-			closed[e.Ref] = true
+// Drop hides a live entry from future context and handoffs, keeping its history.
+func Drop(p paths.Paths, dir string, id int, by string, now time.Time) (int, error) {
+	for _, e := range live(p, dir) {
+		if e.ID == id {
+			return appendEntry(p, dir, Entry{T: now.UnixMilli(), Kind: "drop", By: by, Ref: id})
 		}
 	}
+	return 0, fmt.Errorf("no entry #%d", id)
+}
+
+// OpenTodos: dir's todos not closed yet, oldest first.
+func OpenTodos(p paths.Paths, dir string) []Entry {
+	all := live(p, dir)
 	var out []Entry
 	for _, e := range all {
-		if e.Kind == "todo" && !closed[e.ID] {
+		if e.Kind == "todo" {
 			out = append(out, e)
 		}
 	}
@@ -193,15 +215,9 @@ func short(s string) string {
 
 // Render: dir's context as compact markdown (newest first per section, capped), or "" when empty.
 func Render(p paths.Paths, dir string) string {
-	all := Load(p, dir)
+	all := live(p, dir)
 	if len(all) == 0 {
 		return ""
-	}
-	closed := map[int]bool{}
-	for _, e := range all {
-		if e.Kind == "done" {
-			closed[e.Ref] = true
-		}
 	}
 	type section struct {
 		title, kind string
@@ -214,7 +230,7 @@ func Render(p paths.Paths, dir string) string {
 		hidden := 0
 		for i := len(all) - 1; i >= 0; i-- {
 			e := all[i]
-			if e.Kind != s.kind || (s.kind == "todo" && closed[e.ID]) {
+			if e.Kind != s.kind {
 				continue
 			}
 			if len(lines) == s.max {
@@ -267,19 +283,13 @@ func Sections(p paths.Paths, dir string) (Current, error) {
 	if _, err := fsx.ReadFile(File(p, dir)); err != nil && !os.IsNotExist(err) {
 		return c, fmt.Errorf("could not read %s: %w", File(p, dir), err)
 	}
-	all := Load(p, dir)
-	closed := map[int]bool{}
-	for _, e := range all {
-		if e.Kind == "done" {
-			closed[e.Ref] = true
-		}
-	}
+	all := live(p, dir)
 	for _, e := range all {
 		it := Item{ID: e.ID, T: e.T, By: e.By, Text: e.Text}
 		switch {
 		case e.Kind == "decision":
 			c.Decisions = append(c.Decisions, it)
-		case e.Kind == "todo" && !closed[e.ID]:
+		case e.Kind == "todo":
 			c.OpenTodos = append(c.OpenTodos, it)
 		case e.Kind == "gotcha":
 			c.Gotchas = append(c.Gotchas, it)

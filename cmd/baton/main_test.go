@@ -776,7 +776,15 @@ func TestNotifyHook(t *testing.T) {
 	if b, _ := os.ReadFile(log); !strings.Contains(string(b), "permission to use Bash") || !strings.Contains(string(b), "api") {
 		t.Fatalf("alert: %q", b)
 	}
-	if code := runWithStdin([]string{"notify", "--hook"}, strings.NewReader("not json"), &out, &errOut); code != 0 {
-		t.Fatal("a hook must never fail Claude")
+	before, _ := os.ReadFile(log)
+	for _, bad := range []string{"not json", `{"message":""}`} {
+		out.Reset()
+		errOut.Reset()
+		if code := runWithStdin([]string{"notify", "--hook"}, strings.NewReader(bad), &out, &errOut); code != 0 || out.Len() != 0 || errOut.Len() != 0 {
+			t.Fatalf("%q: a hook must never fail Claude or print: code %d out %q err %q", bad, code, out.String(), errOut.String())
+		}
+		if after, _ := os.ReadFile(log); !bytes.Equal(after, before) {
+			t.Fatalf("%q sent an alert: %q", bad, after[len(before):])
+		}
 	}
 }

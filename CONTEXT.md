@@ -2,6 +2,8 @@
 
 Living context for any agent (Claude, Codex, Gemini, Cursor). Read first, update with every change.
 
+Subcommand help (#108): the dispatcher handles `--help` and `-h` immediately after a known command, before it reads input or changes files. Later arguments remain available to the command, including literal searches such as `baton find -- --help`.
+
 Account listing: `baton accounts list --table` escapes control characters so each account takes one row. The unflagged field separator and `--json` output stay stable for scripts.
 
 ## Goal

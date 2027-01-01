@@ -53,6 +53,32 @@ func sandbox(t *testing.T) string {
 	return uh
 }
 
+func TestSubcommandHelp(t *testing.T) {
+	commands := []string{
+		"find", "note", "context", "budget", "memory", "doctor", "notify", "ps", "vscode", "fan",
+		"install", "shell-init", "completion", "usage", "statusline", "sessions", "handoff",
+		"agents", "accounts", "mcp", "version",
+	}
+	for _, cmd := range commands {
+		for _, flag := range []string{"--help", "-h"} {
+			t.Run(cmd+"/"+flag, func(t *testing.T) {
+				home := sandbox(t)
+				t.Setenv("APPDATA", home)
+				t.Setenv("XDG_CONFIG_HOME", home)
+				t.Chdir(t.TempDir())
+				var out, errOut bytes.Buffer
+				code := runWithStdin([]string{cmd, flag}, strings.NewReader(""), &out, &errOut)
+				if code != 0 || errOut.Len() != 0 || !strings.HasPrefix(out.String(), "usage: baton "+cmd) {
+					t.Errorf("code %d, stdout %q, stderr %q", code, out.String(), errOut.String())
+				}
+				if entries, err := os.ReadDir(home); err != nil || len(entries) != 0 {
+					t.Errorf("expected an untouched home, got %v, err %v", entries, err)
+				}
+			})
+		}
+	}
+}
+
 func TestUsageCommand(t *testing.T) {
 	sandbox(t)
 	var out, errOut bytes.Buffer
@@ -271,12 +297,12 @@ func TestFindJSONLiteralAndPromptFallback(t *testing.T) {
 	if err := os.MkdirAll(d, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	chat := `{"type":"user","cwd":"C:/app","message":{"content":"parse --json output"}}` + "\n" +
+	chat := `{"type":"user","cwd":"C:/app","message":{"content":"parse --json output and --help"}}` + "\n" +
 		`{"type":"last-prompt","lastPrompt":"private   prompt"}`
 	if err := os.WriteFile(filepath.Join(d, "c1.jsonl"), []byte(chat), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for _, args := range [][]string{{"find", "--json", "--", "--json"}, {"find", "parse", "--json"}} {
+	for _, args := range [][]string{{"find", "--json", "--", "--json"}, {"find", "--json", "--", "--help"}, {"find", "parse", "--json"}} {
 		var out, errOut bytes.Buffer
 		var hits []map[string]any
 		code := run(args, &out, &errOut)

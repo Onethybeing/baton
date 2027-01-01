@@ -41,7 +41,7 @@ func cmdMemory(args []string, out, errOut io.Writer) int {
 		return 0
 	}
 	if args[0] != "sync" {
-		fmt.Fprintln(errOut, "usage: baton memory [sync [--from <file>] [--write]]")
+		fmt.Fprintln(errOut, subcommandUsage["memory"])
 		return 2
 	}
 	from, write := "", false

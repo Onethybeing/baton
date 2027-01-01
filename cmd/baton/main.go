@@ -19,6 +19,31 @@ func main() { os.Exit(run(os.Args[1:], nocolor.Writer(os.Stdout), nocolor.Writer
 const usage = `usage: baton [claude flags]            pick an account and a chat, then start (needs a terminal)
        baton find | note | context | budget | memory | doctor | notify | ps | vscode | fan | install | shell-init | completion | usage | statusline | sessions | handoff | agents | accounts | mcp | version`
 
+var subcommandUsage = map[string]string{
+	"accounts":   accountsUsage,
+	"agents":     "usage: baton agents installed [--fresh]",
+	"budget":     "usage: baton budget [--hook]",
+	"completion": "usage: baton completion powershell|bash|zsh|fish",
+	"context":    "usage: baton context [--hook|--json]",
+	"doctor":     "usage: baton doctor [--fix] [--json]",
+	"fan":        fanUsage,
+	"find":       "usage: baton find <text> [--json]   (searches chat titles and your requests in Claude, Codex, Copilot, Gemini and OpenCode)",
+	"handoff": `usage: baton handoff [folder [from-agent [from-account [chat-id [account-folder]]]]]
+       baton handoff --export [file] | --import <file>`,
+	"install":    "usage: baton install",
+	"mcp":        "usage: baton mcp [--list | --remove <name>]",
+	"memory":     "usage: baton memory [sync [--from <file>] [--write]]",
+	"note":       noteUsage,
+	"notify":     "usage: baton notify [on|off|test]",
+	"ps":         "usage: baton ps [--json]",
+	"sessions":   "usage: baton sessions [folder [limit [sinceMs]]] [--tsv]",
+	"shell-init": "usage: baton shell-init powershell|bash|zsh|fish",
+	"statusline": "usage: baton statusline",
+	"usage":      "usage: baton usage [--json|--history]",
+	"version":    "usage: baton version",
+	"vscode":     "usage: baton vscode [<account>|off]",
+}
+
 // printJSON writes v as indented JSON (the --json options).
 func printJSON(out io.Writer, v any) int {
 	b, err := json.MarshalIndent(v, "", "  ")
@@ -38,6 +63,13 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 	cmd := ""
 	if len(args) > 0 {
 		cmd = args[0]
+	}
+	// Only the first argument is special. Later words can be note or search text.
+	if len(args) > 1 && (args[1] == "--help" || args[1] == "-h") {
+		if text, ok := subcommandUsage[cmd]; ok {
+			fmt.Fprintln(out, text)
+			return 0
+		}
 	}
 	switch cmd {
 	case "version":
@@ -66,7 +98,7 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 		}
 		c, ok := shell.Completion(sh)
 		if !ok {
-			fmt.Fprintln(errOut, "usage: baton completion powershell|bash|zsh|fish")
+			fmt.Fprintln(errOut, subcommandUsage[cmd])
 			return 2
 		}
 		fmt.Fprint(out, c)

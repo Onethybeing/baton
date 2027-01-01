@@ -36,7 +36,7 @@ func cmdNotify(args []string, out, errOut io.Writer) int {
 		notify.Send(p, "baton", "notifications work")
 		fmt.Fprintln(out, "Sent a test notification.")
 	default:
-		fmt.Fprintln(errOut, "usage: baton notify [on|off|test]")
+		fmt.Fprintln(errOut, subcommandUsage["notify"])
 		return 2
 	}
 	return 0

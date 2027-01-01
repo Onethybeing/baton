@@ -49,7 +49,7 @@ func cmdFind(args []string, out, errOut io.Writer) int {
 	}
 	q := strings.TrimSpace(strings.Join(words, " "))
 	if q == "" {
-		fmt.Fprintln(errOut, "usage: baton find <text> [--json]   (searches chat titles and your requests in Claude, Codex, Copilot, Gemini and OpenCode)")
+		fmt.Fprintln(errOut, subcommandUsage["find"])
 		return 2
 	}
 	p := paths.FromEnv()

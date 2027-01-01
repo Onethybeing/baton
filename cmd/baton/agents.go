@@ -46,7 +46,7 @@ func cmdHandoff(args []string, out, errOut io.Writer) int {
 // baton agents installed [--fresh]: agents on PATH, one per line ("claude" first).
 func cmdAgents(args []string, out, errOut io.Writer) int {
 	if len(args) == 0 || args[0] != "installed" {
-		fmt.Fprintln(errOut, "usage: baton agents installed [--fresh]")
+		fmt.Fprintln(errOut, subcommandUsage["agents"])
 		return 2
 	}
 	fresh := len(args) > 1 && args[1] == "--fresh"

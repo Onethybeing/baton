@@ -8,6 +8,9 @@ import (
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
+// notifyUsage is the usage line `baton notify --help` prints.
+const notifyUsage = "usage: baton notify [on|off|test]"
+
 // baton notify [on|off|test]: desktop notifications when fan-out workers finish (off by default).
 func cmdNotify(args []string, out, errOut io.Writer) int {
 	p := paths.FromEnv()
@@ -36,7 +39,7 @@ func cmdNotify(args []string, out, errOut io.Writer) int {
 		notify.Send(p, "baton", "notifications work")
 		fmt.Fprintln(out, "Sent a test notification.")
 	default:
-		fmt.Fprintln(errOut, "usage: baton notify [on|off|test]")
+		fmt.Fprintln(errOut, notifyUsage)
 		return 2
 	}
 	return 0

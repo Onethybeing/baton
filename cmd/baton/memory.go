@@ -19,6 +19,9 @@ func projectRoot() string {
 	return cwd
 }
 
+// memoryUsage is the usage line `baton memory --help` prints.
+const memoryUsage = "usage: baton memory [sync [--from <file>] [--write]]"
+
 // baton memory [sync [--from <file>] [--write]]: keep CLAUDE.md, AGENTS.md, GEMINI.md and
 // .github/copilot-instructions.md in step.
 func cmdMemory(args []string, out, errOut io.Writer) int {
@@ -41,7 +44,7 @@ func cmdMemory(args []string, out, errOut io.Writer) int {
 		return 0
 	}
 	if args[0] != "sync" {
-		fmt.Fprintln(errOut, "usage: baton memory [sync [--from <file>] [--write]]")
+		fmt.Fprintln(errOut, memoryUsage)
 		return 2
 	}
 	from, write := "", false

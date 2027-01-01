@@ -70,6 +70,9 @@ func accountFor(p paths.Paths, tool, home string) string {
 	return ""
 }
 
+// budgetUsage is the usage line `baton budget --help` prints.
+const budgetUsage = "usage: baton budget [--hook]"
+
 // baton budget [--hook]: this Claude account's usage, so Claude can plan to finish cleanly. --hook is
 // the per-prompt reminder `baton install` registers: silent below 50%, never fails the prompt.
 func cmdBudget(args []string, out io.Writer) int {
@@ -128,6 +131,9 @@ func cmdNote(args []string, out, errOut io.Writer) int {
 	fmt.Fprintf(out, "Noted #%d (%s). Every tool sees it in `baton context` and in handoff notes.\n", id, kind)
 	return 0
 }
+
+// contextUsage is the usage line `baton context --help` prints.
+const contextUsage = "usage: baton context [--hook | --json]"
 
 // baton context [--hook|--json]: print the project's shared memory (--json: every live entry, by section). --hook is the session-start hook
 // `baton install` registers: it prints nothing for a project without notes, so no tokens are spent.

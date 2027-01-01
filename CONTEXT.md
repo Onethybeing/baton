@@ -109,6 +109,7 @@ Entries before the Go rewrite name the old PowerShell/Node files; the Go package
   Notes live outside the project so repos stay clean. Usage, status line, MCP sharing and `claude-<name>` are Claude-only.
   Flags typed after `baton` are Claude flags and are never passed to another tool (review of PR #3).
 - Shell-to-node calls pass `-` for empty values: Windows PowerShell 5.1 drops empty-string arguments to native programs.
+- `baton <command> --help` and `-h` are answered in the dispatcher, from one usage line per command (`commandUsage` in `cmd/baton/main.go`), before the command runs: help must never write (`baton note --help` saved "--help" as a note, and `find` searched for it). Each command prints the same line when its own arguments make no sense (#108).
 
 ## Status
 - Go rewrite (branch `plan/go-rewrite`, plan in `docs/superpowers/plans/2026-12-03-go-rewrite.md`): all packages built test-first.

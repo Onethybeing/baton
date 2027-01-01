@@ -14,11 +14,14 @@ import (
 	"github.com/Onethybeing/baton/internal/vscode"
 )
 
+// vscodeUsage is the usage line `baton vscode --help` prints.
+const vscodeUsage = "usage: baton vscode [<account>|off]"
+
 // baton vscode [<account>|main|off]: which Claude account the VS Code extension uses, or set it.
 // VS Code applies this setting in the user settings only, so it covers every window.
 func cmdVSCode(args []string, out, errOut io.Writer) int {
 	if len(args) > 1 {
-		fmt.Fprintln(errOut, "usage: baton vscode [<account>|off]")
+		fmt.Fprintln(errOut, vscodeUsage)
 		return 2
 	}
 	p := paths.FromEnv()

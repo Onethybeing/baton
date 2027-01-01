@@ -14,6 +14,9 @@ import (
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
+// usageUsage is the usage line `baton usage --help` prints.
+const usageUsage = "usage: baton usage [--history | --json]"
+
 // baton usage: usage of every Claude account (the /usage-all command).
 // baton usage --history: daily peaks of the last 7 days per account.
 func cmdUsage(args []string, out, errOut io.Writer) int {
@@ -32,6 +35,9 @@ func cmdUsage(args []string, out, errOut io.Writer) int {
 	fmt.Fprint(out, claude.UsageTable(paths.FromEnv(), os.Getenv("CLAUDE_CONFIG_DIR"), time.Now()))
 	return 0
 }
+
+// sessionsUsage is the usage line `baton sessions --help` prints.
+const sessionsUsage = "usage: baton sessions [<folder>] [limit] [sinceMs] [--tsv]"
 
 // baton sessions <folder> [limit] [sinceMs] [--tsv]: recent chats of a folder (JSON, or TSV).
 func cmdSessions(args []string, out io.Writer) int {
@@ -72,6 +78,9 @@ func cmdSessions(args []string, out io.Writer) int {
 	out.Write(bytes.TrimSuffix(b.Bytes(), []byte("\n")))
 	return 0
 }
+
+// mcpUsage is the usage line `baton mcp --help` prints.
+const mcpUsage = "usage: baton mcp [--list | --remove <name>]"
 
 // baton mcp [--list | --remove <name>]: share user-level MCP servers across Claude accounts.
 func cmdMCP(args []string, out, errOut io.Writer) int {

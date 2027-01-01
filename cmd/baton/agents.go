@@ -17,6 +17,9 @@ func undash(s string) string {
 	return s
 }
 
+// handoffUsage is the usage line `baton handoff --help` prints.
+const handoffUsage = "usage: baton handoff [<folder>] [<agent>] [<account>] [<chat>] [<home>]   (or --export [<file>] | --import <file>)"
+
 // baton handoff <folder> <from agent> <from account> [claude chat id] [from account folder]
 func cmdHandoff(args []string, out, errOut io.Writer) int {
 	if len(args) > 0 && (args[0] == "--export" || args[0] == "--import") {
@@ -43,10 +46,13 @@ func cmdHandoff(args []string, out, errOut io.Writer) int {
 	return 0
 }
 
+// agentsUsage is the usage line `baton agents --help` prints.
+const agentsUsage = "usage: baton agents installed [--fresh]"
+
 // baton agents installed [--fresh]: agents on PATH, one per line ("claude" first).
 func cmdAgents(args []string, out, errOut io.Writer) int {
 	if len(args) == 0 || args[0] != "installed" {
-		fmt.Fprintln(errOut, "usage: baton agents installed [--fresh]")
+		fmt.Fprintln(errOut, agentsUsage)
 		return 2
 	}
 	fresh := len(args) > 1 && args[1] == "--fresh"

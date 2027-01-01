@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 
 	"github.com/Onethybeing/baton/internal/paths"
 	"github.com/Onethybeing/baton/internal/search"
@@ -42,6 +44,51 @@ func TestUnknownCommandUsage(t *testing.T) {
 	var out, errOut bytes.Buffer
 	if code := run([]string{"nonsense-cmd"}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), "usage") {
 		t.Fatalf("code %d, err %q", code, errOut.String())
+	}
+}
+
+// A help request is answered before the command runs: `baton note --help` used to save "--help" as a
+// note, and `baton find --help` searched for it. Every subcommand prints its usage line on stdout,
+// exits 0, and writes nothing.
+func TestEveryCommandPrintsItsUsageForHelp(t *testing.T) {
+	names := make([]string, 0, len(commandUsage))
+	for name := range commandUsage {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	for _, name := range names {
+		for _, flag := range []string{"--help", "-h"} {
+			t.Run(name+" "+flag, func(t *testing.T) {
+				home := sandbox(t)
+				var out, errOut bytes.Buffer
+				if code := run([]string{name, flag}, &out, &errOut); code != 0 {
+					t.Fatalf("baton %s %s: code %d, stderr %q", name, flag, code, errOut.String())
+				}
+				if want := commandUsage[name] + "\n"; out.String() != want {
+					t.Fatalf("baton %s %s printed %q, want %q", name, flag, out.String(), want)
+				}
+				if errOut.Len() != 0 {
+					t.Fatalf("baton %s %s wrote to stderr: %q", name, flag, errOut.String())
+				}
+				var wrote []string
+				err := filepath.WalkDir(home, func(path string, _ fs.DirEntry, err error) error {
+					if err != nil {
+						return err
+					}
+					if path != home {
+						wrote = append(wrote, path)
+					}
+					return nil
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(wrote) != 0 {
+					t.Fatalf("baton %s %s wrote %v under the home, want nothing", name, flag, wrote)
+				}
+			})
+		}
 	}
 }
 

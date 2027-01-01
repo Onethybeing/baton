@@ -12,11 +12,14 @@ import (
 	"github.com/Onethybeing/baton/internal/proc"
 )
 
+// psUsage is the usage line `baton ps --help` prints.
+const psUsage = "usage: baton ps [--json]"
+
 // baton ps [--json]: running Claude Code sessions of every account, the ones that need you first.
 func cmdPs(args []string, out, errOut io.Writer) int {
 	asJSON := len(args) == 1 && args[0] == "--json"
 	if len(args) > 0 && !asJSON {
-		fmt.Fprintln(errOut, "usage: baton ps [--json]")
+		fmt.Fprintln(errOut, psUsage)
 		return 2
 	}
 	p := paths.FromEnv()

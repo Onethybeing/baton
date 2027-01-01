@@ -30,6 +30,9 @@ func ago(ms int64) string {
 	return fmt.Sprintf("%dd ago", int(d.Hours()/24))
 }
 
+// findUsage is the usage line `baton find --help` prints.
+const findUsage = "usage: baton find <text> [--json]   (searches chat titles and your requests in Claude, Codex, Copilot, Gemini and OpenCode)"
+
 // baton find <text>: search chats of every tool, folder and account; in a terminal, pick one to open it.
 func cmdFind(args []string, out, errOut io.Writer) int {
 	var words []string
@@ -49,7 +52,7 @@ func cmdFind(args []string, out, errOut io.Writer) int {
 	}
 	q := strings.TrimSpace(strings.Join(words, " "))
 	if q == "" {
-		fmt.Fprintln(errOut, "usage: baton find <text> [--json]   (searches chat titles and your requests in Claude, Codex, Copilot, Gemini and OpenCode)")
+		fmt.Fprintln(errOut, findUsage)
 		return 2
 	}
 	p := paths.FromEnv()

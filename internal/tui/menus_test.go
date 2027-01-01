@@ -262,6 +262,22 @@ func TestAccountUsage(t *testing.T) {
 	}
 }
 
+func TestAccountUsageOddData(t *testing.T) {
+	a, _ := app(t)
+	t0 := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+	a.Now = func() time.Time { return t0 }
+	snap(t, a, "neg", -10, time.Hour, 0) // the status line keeps what Claude sends
+	if text, _ := a.usage(accounts.Account{Name: "neg", Agent: "claude"}); text != "" {
+		t.Fatalf("negative usage shown as %q", text)
+	}
+	snap(t, a, "edge", 95, time.Minute, 0)
+	calls := 0
+	a.Now = func() time.Time { calls++; return t0.Add(time.Duration(calls-1) * 2 * time.Minute) } // the reset falls between two readings
+	if text, _ := a.usage(accounts.Account{Name: "edge", Agent: "claude"}); text != "██████  95%  resets in 1m" {
+		t.Fatalf("got %q: one row must use one clock reading", text)
+	}
+}
+
 func TestAccountMenuShowsUsage(t *testing.T) {
 	a, ft := app(t)
 	accounts.Add(a.P, "work", "claude")

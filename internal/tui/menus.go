@@ -79,19 +79,19 @@ func (a *App) labels(list []accounts.Account, rule string) []string {
 	return out
 }
 
-// passed: a reset time (Unix seconds; 0 = unknown) is behind us.
-func (a *App) passed(sec float64) bool { return sec != 0 && sec*1000 <= float64(a.Now().UnixMilli()) }
+// passed: a reset time (Unix seconds; 0 = unknown) is before now.
+func passed(sec float64, now time.Time) bool { return sec != 0 && sec*1000 <= float64(now.UnixMilli()) }
 
 // used5h: the account's 5h usage in % from its last snapshot (0 once the window has reset).
-func (a *App) used5h(acc accounts.Account) (claude.Snapshot, float64, bool) {
+func (a *App) used5h(acc accounts.Account, now time.Time) (claude.Snapshot, float64, bool) {
 	if acc.Agent != "claude" {
 		return claude.Snapshot{}, 0, false
 	}
 	s, ok := claude.ReadSnapshot(a.P, acc.Name)
-	if !ok || s.FiveHour == nil || s.FiveHour.UsedPercentage == nil {
+	if !ok || s.FiveHour == nil || s.FiveHour.UsedPercentage == nil || *s.FiveHour.UsedPercentage < 0 {
 		return s, 0, false
 	}
-	if a.passed(s.FiveHour.ResetsAt) {
+	if passed(s.FiveHour.ResetsAt, now) {
 		return s, 0, true
 	}
 	return s, *s.FiveHour.UsedPercentage, true
@@ -100,15 +100,16 @@ func (a *App) used5h(acc accounts.Account) (claude.Snapshot, float64, bool) {
 // usage: a 5h bar for the account menu and its color; "" for other agents or without data.
 // Data over an hour old is gray and says its age, so it never passes for current.
 func (a *App) usage(acc accounts.Account) (string, string) {
-	s, used, ok := a.used5h(acc)
+	now := a.Now() // one reading, so the bar and its label agree at a reset
+	s, used, ok := a.used5h(acc, now)
 	if !ok {
 		return "", ""
 	}
-	now, w := a.Now(), s.FiveHour
+	w := s.FiveHour
 	pct := int(math.Round(math.Min(used, 100)))
 	full := int(math.Round(float64(pct) / 100 * 6))
 	bar := fmt.Sprintf("%s%s %3d%%", strings.Repeat("█", full), strings.Repeat("░", 6-full), pct)
-	if a.passed(w.ResetsAt) {
+	if passed(w.ResetsAt, now) {
 		return bar + "  reset", green
 	}
 	tail := ""
@@ -187,12 +188,12 @@ func (a *App) pickAccount(title, preselect string, useFolderRule bool) (accounts
 // PickNext: "Pass the baton to", preselecting the other Claude account with the most 5h headroom
 // (without usage data: the first other account).
 func (a *App) PickNext(cur accounts.Account) (accounts.Account, bool) {
-	other, best := "", 101.0
+	other, best, now := "", 101.0, a.Now()
 	for _, acc := range a.load() {
 		if acc.Name == cur.Name {
 			continue
 		}
-		if _, used, ok := a.used5h(acc); ok && used < best {
+		if _, used, ok := a.used5h(acc, now); ok && used < best {
 			other, best = acc.Name, used
 		} else if other == "" {
 			other = acc.Name

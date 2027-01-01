@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	baton "github.com/Onethybeing/baton"
@@ -197,7 +198,103 @@ func Run(p paths.Paths, o shell.Options) []Check {
 		}
 		add(OK, name, "ready", "")
 	}
+	if c, ok := checkChatRetention(p, list); ok {
+		out = append(out, c)
+	}
 	return out
+}
+
+type cleanupState int
+
+const (
+	cleanupUnset cleanupState = iota
+	cleanupSet
+	cleanupInvalid
+)
+
+// Claude Code defaults to 30 days when cleanupPeriodDays is unset.
+const defaultCleanupPeriodDays = 30
+
+func readCleanupPeriodDays(path string) (int, cleanupState) {
+	b, err := fsx.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return 0, cleanupUnset
+		}
+		return 0, cleanupInvalid
+	}
+	var obj map[string]json.RawMessage
+	if json.Unmarshal(bytes.TrimPrefix(b, []byte("\xEF\xBB\xBF")), &obj) != nil || obj == nil {
+		return 0, cleanupInvalid
+	}
+	raw, ok := obj["cleanupPeriodDays"]
+	if !ok {
+		return 0, cleanupUnset
+	}
+	var v int
+	if json.Unmarshal(raw, &v) != nil || v < 1 {
+		return 0, cleanupInvalid
+	}
+	return v, cleanupSet
+}
+
+// checkChatRetention warns when any sharing Claude account sets cleanupPeriodDays lower than main,
+// because projects/ is linked across sharing accounts.
+func checkChatRetention(p paths.Paths, list []accounts.Account) (Check, bool) {
+	mainDays, mainState := readCleanupPeriodDays(filepath.Join(p.ClaudeMain, "settings.json"))
+	if mainState == cleanupInvalid {
+		return Check{}, false
+	}
+	mainDefault := mainState != cleanupSet
+	if mainDefault {
+		mainDays = defaultCleanupPeriodDays
+	}
+
+	type shorter struct {
+		name string
+		days int
+	}
+	var hits []shorter
+	for _, a := range list {
+		if a.Agent != "" && a.Agent != "claude" {
+			continue
+		}
+		if a.Dir == "" || accounts.Norm(a.Dir) == accounts.Norm(p.ClaudeMain) {
+			continue
+		}
+		if accounts.Norm(share.ChatPaths(p, a).ClaudeMain) != accounts.Norm(p.ClaudeMain) {
+			continue
+		}
+		days, st := readCleanupPeriodDays(filepath.Join(a.Dir, "settings.json"))
+		if st == cleanupSet && days < mainDays {
+			hits = append(hits, shorter{name: a.Name, days: days})
+		}
+	}
+	if len(hits) == 0 {
+		return Check{}, false
+	}
+
+	mainLabel := strconv.Itoa(mainDays)
+	if mainDefault {
+		mainLabel += " (default)"
+	}
+	var detail, fix string
+	if len(hits) == 1 {
+		detail = fmt.Sprintf("%s sets cleanupPeriodDays to %s (main: %s); projects/ is shared, so shorter retention can remove shared chats for all sharing accounts",
+			hits[0].name, strconv.Itoa(hits[0].days), mainLabel)
+		fix = fmt.Sprintf("raise cleanupPeriodDays in %s's settings.json to at least %s, or run: baton accounts separate %s on",
+			hits[0].name, strconv.Itoa(mainDays), hits[0].name)
+	} else {
+		parts := make([]string, len(hits))
+		for i, h := range hits {
+			parts[i] = fmt.Sprintf("%s (%s)", h.name, strconv.Itoa(h.days))
+		}
+		detail = fmt.Sprintf("%s set cleanupPeriodDays lower than main (%s); projects/ is shared, so shorter retention can remove shared chats for all sharing accounts",
+			strings.Join(parts, ", "), mainLabel)
+		fix = fmt.Sprintf("raise cleanupPeriodDays in those accounts' settings.json to at least %s, or separate them with: baton accounts separate <name> on",
+			strconv.Itoa(mainDays))
+	}
+	return Check{Status: Warn, Name: "Chat retention", Detail: detail, Fix: fix}, true
 }
 
 func orNone(s string) string {

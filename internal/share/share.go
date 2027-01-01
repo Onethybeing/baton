@@ -96,7 +96,8 @@ func ChatPaths(p paths.Paths, acc accounts.Account) paths.Paths {
 		return p
 	}
 	own := filepath.Join(acc.Dir, "projects")
-	if _, err := os.Lstat(own); acc.Separate || err == nil && !IsLink(own) {
+	// own chats: separate, a real folder, or a link the user pointed somewhere other than main's projects
+	if _, err := os.Lstat(own); acc.Separate || err == nil && (!IsLink(own) || !sameDir(own, filepath.Join(p.ClaudeMain, "projects"))) {
 		p.ClaudeMain = acc.Dir
 	}
 	return p

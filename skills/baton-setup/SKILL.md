@@ -43,6 +43,9 @@ The installer checks the binary's SHA-256 against `checksums.txt`, puts it in `~
 3. points Claude Code's status line to `~/.baton/bin/baton statusline` and keeps the old status line after the account tag
    (backup: `settings.json.bak`).
 
+For fish, the installer leaves `config.fish` alone. The user can add
+`~/.baton/bin/baton shell-init fish | source` there for PATH and tab completion.
+
 An existing `~/.baton` (accounts, folder rules, usage) keeps working; nothing needs migrating.
 
 ## 3. Verify
@@ -50,6 +53,7 @@ An existing `~/.baton` (accounts, folder rules, usage) keeps working; nothing ne
 - The user opens a **new** terminal and runs `baton`: an account menu appears (old terminals don't have the command).
 - `~/.baton/bin/baton version` prints a version, and `baton doctor` shows no ✖.
 - `~/.claude/settings.json` has `"statusLine"` with the command `~/.baton/bin/baton statusline`.
+- The account tag shows the context percentage when Claude Code supplies it. At 80% or higher it suggests saving a `/note` or handing off before compaction.
 
 ## 4. Accounts
 
@@ -95,6 +99,7 @@ a **Private/Incognito** window and sign in to the new account there. The other a
 | no account tag in the status bar | `~/.baton/bin/baton install`, then restart Claude |
 | account shows "(not logged in)" | the user logs in as in step 4 |
 | `accounts.json` damaged | run `baton` once: it keeps a copy (`accounts.broken-*.json`) and recovers the accounts |
+| chats or memory disappeared after `claude purge` or short `cleanupPeriodDays` | sharing Claude accounts link `projects/`; raise `cleanupPeriodDays` in each sharing account's `settings.json` to match main (`baton doctor` flags lower values), or isolate an account with `baton accounts separate <name> on` |
 | Codex worker fails in `/fanout` with a model error | set a model Codex accepts: `baton accounts defaults <codex account> <model> =` |
 
 ## Uninstall (only when asked)

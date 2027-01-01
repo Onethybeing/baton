@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/lipgloss"
+
 	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/agents"
 	"github.com/Onethybeing/baton/internal/claude"
@@ -61,14 +63,71 @@ func (a *App) ago(ms int64) string {
 
 func (a *App) labels(list []accounts.Account, rule string) []string {
 	out := make([]string, len(list))
+	w := 0
 	for i, acc := range list {
-		tag := ""
-		if rule != "" && acc.Name == rule {
-			tag = "  <- this folder"
+		out[i] = accounts.Label(a.P, acc, "")
+		w = max(w, len([]rune(out[i])))
+	}
+	for i, acc := range list {
+		if text, color := a.usage(acc); text != "" { // a column after the longest label
+			out[i] += strings.Repeat(" ", w-len([]rune(out[i]))) + "  " + lipgloss.NewStyle().Foreground(lipgloss.Color(color)).Render(text)
 		}
-		out[i] = accounts.Label(a.P, acc, tag)
+		if rule != "" && acc.Name == rule {
+			out[i] += "  <- this folder"
+		}
 	}
 	return out
+}
+
+// passed: a reset time (Unix seconds; 0 = unknown) is behind us.
+func (a *App) passed(sec float64) bool { return sec != 0 && sec*1000 <= float64(a.Now().UnixMilli()) }
+
+// used5h: the account's 5h usage in % from its last snapshot (0 once the window has reset).
+func (a *App) used5h(acc accounts.Account) (claude.Snapshot, float64, bool) {
+	if acc.Agent != "claude" {
+		return claude.Snapshot{}, 0, false
+	}
+	s, ok := claude.ReadSnapshot(a.P, acc.Name)
+	if !ok || s.FiveHour == nil || s.FiveHour.UsedPercentage == nil {
+		return s, 0, false
+	}
+	if a.passed(s.FiveHour.ResetsAt) {
+		return s, 0, true
+	}
+	return s, *s.FiveHour.UsedPercentage, true
+}
+
+// usage: a 5h bar for the account menu and its color; "" for other agents or without data.
+// Data over an hour old is gray and says its age, so it never passes for current.
+func (a *App) usage(acc accounts.Account) (string, string) {
+	s, used, ok := a.used5h(acc)
+	if !ok {
+		return "", ""
+	}
+	now, w := a.Now(), s.FiveHour
+	pct := int(math.Round(math.Min(used, 100)))
+	full := int(math.Round(float64(pct) / 100 * 6))
+	bar := fmt.Sprintf("%s%s %3d%%", strings.Repeat("█", full), strings.Repeat("░", 6-full), pct)
+	if a.passed(w.ResetsAt) {
+		return bar + "  reset", green
+	}
+	tail := ""
+	if w.ResetsAt != 0 {
+		tail = "  resets in " + claude.Until(w.ResetsAt, now)
+	}
+	if now.UnixMilli()-s.UpdatedAt > time.Hour.Milliseconds() {
+		return bar + tail + ", data from " + a.ago(s.UpdatedAt), gray
+	}
+	if p, found := claude.Predict(claude.ReadHistory(a.P, acc.Name), "5h", w.UsedPercentage, w.ResetsAt, now); found {
+		tail = "  limit in " + claude.Until(float64(now.Add(p.ToLimit).Unix()), now) // found only when it comes before the reset
+	}
+	switch {
+	case pct >= 80:
+		return bar + tail, red
+	case pct >= 50:
+		return bar + tail, yellow
+	}
+	return bar + tail, green
 }
 
 func (a *App) load() []accounts.Account {
@@ -125,13 +184,18 @@ func (a *App) pickAccount(title, preselect string, useFolderRule bool) (accounts
 	}
 }
 
-// PickNext: "Pass the baton to", preselecting the first other account.
+// PickNext: "Pass the baton to", preselecting the other Claude account with the most 5h headroom
+// (without usage data: the first other account).
 func (a *App) PickNext(cur accounts.Account) (accounts.Account, bool) {
-	other := ""
+	other, best := "", 101.0
 	for _, acc := range a.load() {
-		if acc.Name != cur.Name {
+		if acc.Name == cur.Name {
+			continue
+		}
+		if _, used, ok := a.used5h(acc); ok && used < best {
+			other, best = acc.Name, used
+		} else if other == "" {
 			other = acc.Name
-			break
 		}
 	}
 	return a.PickAccount("Pass the baton to", other, false)

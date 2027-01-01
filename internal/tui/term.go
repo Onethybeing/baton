@@ -49,7 +49,7 @@ type menuModel struct {
 func newMenu(title string, items []string, sel int, hint, extra string) menuModel {
 	w := 40
 	for _, it := range items {
-		if n := len([]rune(it)) + 6; n > w {
+		if n := len([]rune(stripANSI(it))) + 6; n > w {
 			w = n
 		}
 	}
@@ -105,7 +105,7 @@ func (m menuModel) View() string {
 	b.WriteString(" " + styleHint.Render("Up/Down or number, Enter = pick, Esc/q = cancel"+m.hint) + "\n")
 	for i, it := range m.items {
 		if i == m.sel {
-			line := fmt.Sprintf("  > %d. %s", i+1, it)
+			line := fmt.Sprintf("  > %d. %s", i+1, stripANSI(it)) // a row's own colors would end the highlight
 			b.WriteString(styleSel.Render(line+strings.Repeat(" ", max(0, m.width-len([]rune(line))))) + "\n")
 		} else {
 			b.WriteString(fmt.Sprintf("    %d. %s", i+1, it) + "\n")

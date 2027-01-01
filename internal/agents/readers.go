@@ -24,7 +24,8 @@ type ChatSummary struct {
 	Folder    string // the folder the chat ran in
 	MTime     int64  // last change, ms
 
-	TitleFromPrompt bool `json:"-"` // Claude can use the last prompt as a display title.
+	TitleFromPrompt bool   `json:"-"` // Claude can use the last prompt as a display title.
+	Path            string `json:"-"` // file path on disk (empty for OpenCode)
 }
 
 func summary(id, title string, asks []string, reply string) ChatSummary {
@@ -197,7 +198,7 @@ func parseCodex(home, f string, titles map[string]string) (ChatSummary, bool) {
 	if st, err := os.Stat(f); err == nil {
 		mt = st.ModTime().UnixMilli()
 	}
-	return ChatSummary{ID: id, Title: titles[id], Asks: items, Reply: reply, Folder: cwd, MTime: mt}, true
+	return ChatSummary{ID: id, Title: titles[id], Asks: items, Reply: reply, Folder: cwd, MTime: mt, Path: f}, true
 }
 
 func codexTitles(home string) map[string]string {
@@ -212,12 +213,12 @@ func codexTitles(home string) map[string]string {
 	return titles
 }
 
-// CodexChats: up to limit Codex chats of an account home, newest first, with all requests.
+// CodexChats: up to limit Codex chats of an account home (all if limit <= 0), newest first, with all requests.
 func CodexChats(home string, limit int) []ChatSummary {
 	titles := codexTitles(home)
 	var out []ChatSummary
 	for _, f := range codexFiles(home) {
-		if len(out) >= limit {
+		if limit > 0 && len(out) >= limit {
 			break
 		}
 		if c, ok := parseCodex(home, f, titles); ok {
@@ -300,24 +301,28 @@ func parseCopilot(f string) (ChatSummary, bool) {
 	if cwd == "" {
 		return ChatSummary{}, false
 	}
-	title := ""
-	if y, err := fsx.ReadFile(filepath.Join(filepath.Dir(f), "workspace.yaml")); err == nil {
-		if mm := reYamlTitle.FindSubmatch(y); mm != nil {
-			title = reEndQuote.ReplaceAllString(strings.TrimSpace(string(mm[1])), "")
-		}
-	}
+	title := copilotTitle(f)
 	var mt int64
 	if st, err := os.Stat(f); err == nil {
 		mt = st.ModTime().UnixMilli()
 	}
-	return ChatSummary{ID: filepath.Base(filepath.Dir(f)), Title: title, Asks: asks, Reply: reply, Folder: cwd, MTime: mt}, true
+	return ChatSummary{ID: filepath.Base(filepath.Dir(f)), Title: title, Asks: asks, Reply: reply, Folder: cwd, MTime: mt, Path: f}, true
 }
 
-// CopilotChats: up to limit Copilot chats of an account home, newest first, with all requests.
+func copilotTitle(eventsFile string) string {
+	if y, err := fsx.ReadFile(filepath.Join(filepath.Dir(eventsFile), "workspace.yaml")); err == nil {
+		if mm := reYamlTitle.FindSubmatch(y); mm != nil {
+			return reEndQuote.ReplaceAllString(strings.TrimSpace(string(mm[1])), "")
+		}
+	}
+	return ""
+}
+
+// CopilotChats: up to limit Copilot chats of an account home (all if limit <= 0), newest first, with all requests.
 func CopilotChats(home string, limit int) []ChatSummary {
 	var out []ChatSummary
 	for _, f := range copilotFiles(home) {
-		if len(out) >= limit {
+		if limit > 0 && len(out) >= limit {
 			break
 		}
 		if c, ok := parseCopilot(f); ok {

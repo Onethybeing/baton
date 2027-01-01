@@ -11,8 +11,8 @@ import (
 	"github.com/Onethybeing/baton/internal/paths"
 )
 
-// ClaudeChats: up to limit Claude chats in every folder (shared by all accounts), newest first,
-// with all requests and the folder they ran in (the "cwd" Claude Code records).
+// ClaudeChats: up to limit Claude chats in every folder (all if limit <= 0; shared by all accounts),
+// newest first, with all requests and the folder they ran in (the "cwd" Claude Code records).
 func ClaudeChats(p paths.Paths, limit int) []ChatSummary {
 	type file struct {
 		path  string
@@ -24,7 +24,7 @@ func ClaudeChats(p paths.Paths, limit int) []ChatSummary {
 		dir := filepath.Join(p.ClaudeMain, "projects", d.Name())
 		entries, _ := os.ReadDir(dir)
 		for _, e := range entries {
-			if strings.HasSuffix(e.Name(), ".jsonl") {
+			if !e.IsDir() && strings.HasSuffix(e.Name(), ".jsonl") {
 				if info, err := e.Info(); err == nil {
 					files = append(files, file{filepath.Join(dir, e.Name()), info.ModTime().UnixMilli()})
 				}
@@ -34,7 +34,7 @@ func ClaudeChats(p paths.Paths, limit int) []ChatSummary {
 	sort.SliceStable(files, func(i, j int) bool { return files[i].mtime > files[j].mtime })
 	var out []ChatSummary
 	for _, f := range files {
-		if len(out) >= limit {
+		if limit > 0 && len(out) >= limit {
 			break
 		}
 		data, err := fsx.ReadFile(f.path)
@@ -70,7 +70,7 @@ func ClaudeChats(p paths.Paths, limit int) []ChatSummary {
 		}
 		title, fromPrompt := claude.ChatTitle(string(data))
 		out = append(out, ChatSummary{ID: strings.TrimSuffix(filepath.Base(f.path), ".jsonl"), Title: title,
-			TitleFromPrompt: fromPrompt, Asks: asks, Folder: cwd, MTime: f.mtime})
+			TitleFromPrompt: fromPrompt, Asks: asks, Folder: cwd, MTime: f.mtime, Path: f.path})
 	}
 	return out
 }

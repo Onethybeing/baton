@@ -2,9 +2,16 @@ package shell
 
 import (
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestVersionCompletion(t *testing.T) {
+	if !slices.Contains(completionTree["version"], "--json") {
+		t.Fatal("version completion missing --json")
+	}
+}
 
 func TestCompletionScripts(t *testing.T) {
 	for _, sh := range []string{"powershell", "bash", "zsh", "fish"} {

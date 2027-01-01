@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 
 	"github.com/Onethybeing/baton/internal/paths"
 	"github.com/Onethybeing/baton/internal/search"
@@ -17,8 +19,30 @@ import (
 
 func TestVersionCommand(t *testing.T) {
 	var out, errOut bytes.Buffer
-	if code := run([]string{"version"}, &out, &errOut); code != 0 || !strings.HasPrefix(out.String(), "baton ") {
+	if code := run([]string{"version"}, &out, &errOut); code != 0 || out.String() != "baton "+version+"\n" {
 		t.Fatalf("code %d, out %q", code, out.String())
+	}
+}
+
+func TestVersionJSON(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := run([]string{"version", "--json"}, &out, &errOut); code != 0 || errOut.Len() != 0 {
+		t.Fatalf("code %d, stderr %q", code, errOut.String())
+	}
+	var got map[string]string
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatalf("version --json: %v (output %q)", err, out.String())
+	}
+	want := map[string]string{"version": version, "go": runtime.Version(), "os": runtime.GOOS, "arch": runtime.GOARCH}
+	if !maps.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+func TestVersionHelp(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := run([]string{"version", "--help"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "--json") {
+		t.Fatalf("code %d, usage %q", code, out.String())
 	}
 }
 

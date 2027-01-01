@@ -87,7 +87,8 @@ See the [README](../README.md#fan-out) for how a run works.
 | `baton shell-init powershell\|bash\|zsh\|fish` | The profile code. For fish, add `~/.baton/bin/baton shell-init fish \| source` to `config.fish` for PATH and tab completion. |
 | `baton completion powershell\|bash\|zsh\|fish` | Tab completion (shell-init already loads it). |
 | `baton notify on\|off\|test` | Desktop notifications (off by default): when Claude waits for you (a permission prompt or a question; `baton install` adds the `baton notify --hook` Notification hook, which does nothing while notifications are off) and when a fan-out worker ends. |
-| `baton version` | Version. |
+| `baton version` | Show the Baton version. |
+| `baton version --json` | Print a JSON object with the Baton version (`version`), Go version (`go`), operating system (`os`) and architecture (`arch`). |
 
 ## Used by baton itself
 

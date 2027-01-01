@@ -24,6 +24,7 @@ var completionTree = map[string][]string{
 	"usage":         {"--history", "--json"},
 	"context":       {"--json"},
 	"ps":            {"--json"},
+	"version":       {"--json"},
 	"vscode":        {"off"},
 	"accounts list": {"--json"},
 	"fan list":      {"--json"},

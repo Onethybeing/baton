@@ -110,7 +110,7 @@ later you can just ask Claude to add an account or fix baton.
 | `baton budget` | This account's usage. Claude also gets it on each prompt from 50% on (a hook `baton install` adds), so it can finish cleanly instead of stopping mid-task |
 | `baton accounts list --table` | Show aligned account names, tools, login emails and folder rules |
 | `--json` on `baton find`, `baton ps`, `baton accounts list`, `baton usage`, `baton fan list` | Machine-readable output for scripts |
-| `baton completion powershell\|bash\|zsh` | Tab completion (already loaded by the profile line from `baton install`) |
+| `baton completion powershell\|bash\|zsh\|fish` | Tab completion. In fish, run `baton completion fish \| source`. |
 | `NO_COLOR=1` | Turns off colors everywhere (bold and the selected row stay) |
 | `BATON_NO_ANIMATION=1` | Turns off the start screen and the relay handoff animation |
 | `baton notify on` / `off` / `test` | Desktop notification when a fan-out worker finishes or fails (off by default) |

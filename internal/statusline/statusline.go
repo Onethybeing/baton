@@ -126,8 +126,8 @@ func Run(p paths.Paths, in []byte, getenv func(string) string, out io.Writer) er
 	noColor := getenv("NO_COLOR") != "" || getenv("FORCE_COLOR") == "0"
 	label := "● " + name
 	if w := parseWindow(pl.ContextWindow); w != nil && w.UsedPercentage != nil {
-		used := *w.UsedPercentage
-		label += fmt.Sprintf(" · context %g%%", used)
+		used := jsRound(*w.UsedPercentage) // same rounding as the usage warning, so the hint matches the shown number
+		label += fmt.Sprintf(" · context %d%%", used)
 		if used >= 80 {
 			label += " · /note or hand off before compaction"
 		}

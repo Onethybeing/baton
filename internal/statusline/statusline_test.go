@@ -172,7 +172,9 @@ func TestContextWindowTag(t *testing.T) {
 		{"not numeric", `{"used_percentage":"unknown"}`, ""},
 		{"no API response", `{"used_percentage":null}`, ""},
 		{"zero", `{"used_percentage":0}`, " · context 0%"},
-		{"below threshold", `{"used_percentage":79.9}`, " · context 79.9%"},
+		{"below threshold", `{"used_percentage":79.4}`, " · context 79%"},
+		{"fraction", `{"used_percentage":42.666}`, " · context 43%"},
+		{"rounds up to threshold", `{"used_percentage":79.6}`, " · context 80% · /note or hand off before compaction"},
 		{"at threshold", `{"used_percentage":80}`, " · context 80% · /note or hand off before compaction"},
 		{"full", `{"used_percentage":100}`, " · context 100% · /note or hand off before compaction"},
 	} {

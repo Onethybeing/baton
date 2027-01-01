@@ -18,6 +18,7 @@ import (
 
 const noteUsage = `usage: baton note [decision|todo|gotcha|note] <text>   record a fact for every tool in this project
        baton note done <n>                               close todo #n
+       baton note drop <n>                               hide entry #n from shared context
        baton context                                     show this project's shared memory`
 
 // noteBy: who is writing: the tool baton started (detected from its home variable) and the account
@@ -96,6 +97,23 @@ func cmdNote(args []string, out, errOut io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprintln(errOut, noteUsage)
 		return 2
+	}
+	if args[0] == "drop" {
+		if len(args) != 2 {
+			fmt.Fprintln(errOut, noteUsage)
+			return 2
+		}
+		n, err := strconv.Atoi(strings.TrimPrefix(args[1], "#"))
+		if err != nil {
+			fmt.Fprintln(errOut, noteUsage)
+			return 2
+		}
+		if _, err := ledger.Drop(p, cwd, n, noteBy(p), time.Now()); err != nil {
+			fmt.Fprintln(errOut, err)
+			return 1
+		}
+		fmt.Fprintf(out, "Dropped entry #%d.\n", n)
+		return 0
 	}
 	if args[0] == "done" {
 		n, err := strconv.Atoi(strings.TrimPrefix(strings.Join(args[1:], ""), "#"))

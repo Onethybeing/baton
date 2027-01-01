@@ -101,6 +101,7 @@ later you can just ask Claude to add an account or fix baton.
 | `baton fan` | Live dashboard of the newest fan-out run |
 | `baton handoff --export` / `--import <file>` | One zip with the handoff notes, uncommitted changes and new files, to continue on another PC or hand to a teammate |
 | `baton memory` / `memory sync --write` | Keep CLAUDE.md, AGENTS.md, GEMINI.md and Copilot's instructions in step (dry run without `--write`) |
+| `baton note drop <n>` | Hide entry #n from shared context and future handoffs. Find IDs with `baton context --json`. |
 | `baton note [decision\|todo\|gotcha] <text>`, `baton note done <n>` | Shared project memory: facts every account and tool sees (also `/note` inside Claude) |
 | `baton context [--json]` | Show it: decisions, open todos, gotchas and the chain of handoffs. Every handoff note includes it, and Claude loads it when it starts, after `/clear` and after compaction |
 | `baton find <text> [--json]` | Search chats of every tool, folder and account (titles and your requests; OpenCode: titles of the current folder); pick one to reopen it. `--json` prints an array of matches with agent, account, id, title, folder and time (Unix milliseconds). Claude titles taken from a prompt are blank in JSON. Use `baton find -- --json` to search for the literal flag. |

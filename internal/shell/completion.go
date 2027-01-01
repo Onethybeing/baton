@@ -18,7 +18,7 @@ var completionTree = map[string][]string{
 	"handoff":       {"--export", "--import"},
 	"mcp":           {"--list", "--remove"},
 	"memory":        {"sync", "--from", "--write"},
-	"note":          {"decision", "todo", "done", "gotcha", "note"},
+	"note":          {"decision", "todo", "done", "drop", "gotcha", "note"},
 	"notify":        {"on", "off", "test"},
 	"shell-init":    {"powershell", "bash", "zsh", "fish"},
 	"usage":         {"--history", "--json"},

@@ -477,3 +477,29 @@ func TestFindCodexByIDNonStandardFilenameAndHeaderOnly(t *testing.T) {
 		t.Fatalf("FindCodexByID non-standard plain: %+v", got)
 	}
 }
+
+func TestFindByIDFollowsLinkedFolders(t *testing.T) {
+	root := t.TempDir()
+	p := tp(t)
+	realProject := filepath.Join(root, "real-project")
+	realSession := filepath.Join(root, "real-session")
+	for _, d := range []string{realProject, realSession, filepath.Join(p.ClaudeMain, "projects"), filepath.Join(root, "copilot", "session-state")} {
+		if err := os.MkdirAll(d, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(t, filepath.Join(realProject, "dup.jsonl"), []byte(`{"type":"user","message":{"role":"user","content":"hi"}}`+"\n"), time.Time{})
+	write(t, filepath.Join(realSession, "events.jsonl"), []byte(`{"type":"user.message","data":{"content":"hi"}}`+"\n"), time.Time{})
+	if err := os.Symlink(realProject, filepath.Join(p.ClaudeMain, "projects", "linked")); err != nil {
+		t.Skip(err)
+	}
+	if err := os.Symlink(realSession, filepath.Join(root, "copilot", "session-state", "dup")); err != nil {
+		t.Skip(err)
+	}
+	if got := FindClaudeByID(p, "dup"); len(got) != 1 {
+		t.Errorf("FindClaudeByID through a linked project folder: %+v", got)
+	}
+	if got := FindCopilotByID(filepath.Join(root, "copilot"), "dup"); len(got) != 1 {
+		t.Errorf("FindCopilotByID through a linked session folder: %+v", got)
+	}
+}

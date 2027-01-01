@@ -287,10 +287,10 @@ func FindClaudeByID(p paths.Paths, id string) []ChatSummary {
 	dirs, _ := os.ReadDir(projects)
 	var out []ChatSummary
 	for _, d := range dirs {
-		if !d.IsDir() {
+		dir := filepath.Join(projects, d.Name())
+		if st, err := os.Stat(dir); err != nil || !st.IsDir() { // Stat follows linked project folders
 			continue
 		}
-		dir := filepath.Join(projects, d.Name())
 		entries, _ := os.ReadDir(dir)
 		for _, e := range entries {
 			if e.IsDir() || e.Name() != want {
@@ -396,7 +396,7 @@ func FindCopilotByID(home, id string) []ChatSummary {
 	root := filepath.Join(home, "session-state")
 	entries, _ := os.ReadDir(root)
 	for _, e := range entries {
-		if !e.IsDir() || e.Name() != id {
+		if e.Name() != id { // exact name, even on case-insensitive disks; linked folders count too
 			continue
 		}
 		f := filepath.Join(root, e.Name(), "events.jsonl")

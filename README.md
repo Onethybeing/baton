@@ -26,7 +26,7 @@ Keep your work and personal Claude accounts on one computer, pick an account and
 
 | | |
 |---|---|
-| **Account + chat menus** | `baton` asks which account, then which chat: new, recent (with titles and times) or Claude's full list. |
+| **Account + chat menus** | `baton` asks which account, then which chat: new, recent (with titles and times) or Claude's full list. Each Claude account shows its 5-hour usage bar and when it resets (or hits the limit); "Pass the baton to" preselects the account with the most room. |
 | **Pass the baton, keep the chat** | `/exit`, press **S**, pick another account, then "Continue this chat". Resumed by exact session ID, so it never grabs another terminal's chat. Your flags (`--model` ...) are kept. |
 | **Shared context** | All accounts share chat history, memory, skills, plugins, commands and agents. Only the login differs. Settings and `CLAUDE.md` sync (newest copy wins). |
 | **Shared MCP servers** | User-level MCP servers are copied to every account at launch. Remove one everywhere from the manage menu. |

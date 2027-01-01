@@ -18,6 +18,7 @@ type fakeTerm struct {
 	answers []string // per Menu: "2" (1-based item), "esc", or a letter ("M"); per Prompt: the text; per Key: the key
 	menus   [][]string
 	titles  []string
+	sels    []int // preselected row per Menu
 	printed []string
 }
 
@@ -33,6 +34,7 @@ func (f *fakeTerm) next() string {
 func (f *fakeTerm) Menu(title string, items []string, sel int, hint, extra string) (int, rune) {
 	f.titles = append(f.titles, title)
 	f.menus = append(f.menus, items)
+	f.sels = append(f.sels, sel)
 	a := f.next()
 	if a == "esc" {
 		return -1, 0
@@ -212,5 +214,107 @@ func TestStartFromAnotherToolsChat(t *testing.T) {
 	}
 	if !strings.Contains(ft.menus[3][0], "add a signup button") || strings.ContainsAny(ft.menus[3][0], "\r\n") {
 		t.Fatalf("an untitled chat's request must show on one line: %q", ft.menus[3][0])
+	}
+}
+
+// snap writes a usage snapshot (and optional 5h history) for an account, as the status line would.
+func snap(t *testing.T, a *App, name string, used float64, resetsIn, age time.Duration, history ...float64) {
+	t.Helper()
+	now := a.Now()
+	dir := filepath.Dir(claude.SnapshotFile(a.P, name))
+	os.MkdirAll(dir, 0o755)
+	body := fmt.Sprintf(`{"five_hour":{"used_percentage":%v,"resets_at":%d},"updatedAt":%d}`, used, now.Add(resetsIn).Unix(), now.Add(-age).UnixMilli())
+	if err := os.WriteFile(claude.SnapshotFile(a.P, name), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for i, v := range history { // one point every 10 minutes, the last one now
+		ts := now.Add(-time.Duration(len(history)-1-i) * 10 * time.Minute).UnixMilli()
+		lines = append(lines, fmt.Sprintf(`{"t":%d,"f":%v,"s":-1}`, ts, v))
+	}
+	if len(lines) > 0 {
+		os.WriteFile(filepath.Join(dir, name+".history.jsonl"), []byte(strings.Join(lines, "\n")+"\n"), 0o644)
+	}
+}
+
+func TestAccountUsage(t *testing.T) {
+	a, _ := app(t)
+	now := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+	a.Now = func() time.Time { return now }
+	snap(t, a, "low", 31, 2*time.Hour+10*time.Minute, 5*time.Minute)
+	snap(t, a, "mid", 60, 3*time.Hour, 0)
+	snap(t, a, "hot", 88, 4*time.Hour, 0, 70, 76, 82, 88) // +36%/h: the limit comes before the reset
+	snap(t, a, "old", 40, 3*time.Hour, 3*time.Hour)
+	snap(t, a, "done", 95, -time.Minute, 2*time.Hour) // window already reset
+	for _, c := range []struct{ name, agent, text, color string }{
+		{"low", "claude", "██░░░░  31%  resets in 2h 10m", green},
+		{"mid", "claude", "████░░  60%  resets in 3h 0m", yellow},
+		{"hot", "claude", "█████░  88%  limit in 20m", red},
+		{"old", "claude", "██░░░░  40%  resets in 3h 0m, data from 3h ago", gray},
+		{"done", "claude", "░░░░░░   0%  reset", green},
+		{"none", "claude", "", ""},
+		{"low", "codex", "", ""},
+	} {
+		text, color := a.usage(accounts.Account{Name: c.name, Agent: c.agent})
+		if text != c.text || color != c.color {
+			t.Errorf("%s/%s: got %q %q, want %q %q", c.name, c.agent, text, color, c.text, c.color)
+		}
+	}
+}
+
+func TestAccountUsageOddData(t *testing.T) {
+	a, _ := app(t)
+	t0 := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+	a.Now = func() time.Time { return t0 }
+	snap(t, a, "neg", -10, time.Hour, 0) // the status line keeps what Claude sends
+	if text, _ := a.usage(accounts.Account{Name: "neg", Agent: "claude"}); text != "" {
+		t.Fatalf("negative usage shown as %q", text)
+	}
+	snap(t, a, "edge", 95, time.Minute, 0)
+	calls := 0
+	a.Now = func() time.Time { calls++; return t0.Add(time.Duration(calls-1) * 2 * time.Minute) } // the reset falls between two readings
+	if text, _ := a.usage(accounts.Account{Name: "edge", Agent: "claude"}); text != "██████  95%  resets in 1m" {
+		t.Fatalf("got %q: one row must use one clock reading", text)
+	}
+}
+
+func TestAccountMenuShowsUsage(t *testing.T) {
+	a, ft := app(t)
+	accounts.Add(a.P, "work", "claude")
+	accounts.Bind(a.P, "work", a.Cwd)
+	snap(t, a, "work", 31, time.Hour, 0)
+	a.PickAccount("Claude account", "", true)
+	items := ft.menus[0]
+	if !strings.Contains(items[1], "31%  resets in") || !strings.HasSuffix(items[1], "<- this folder") || strings.Contains(items[0], "%") {
+		t.Fatalf("items %q", items)
+	}
+	if i, j := strings.Index(items[0], "(not logged in)"), strings.Index(items[1], "██"); j < i+len("(not logged in)") {
+		t.Fatalf("usage should start after the longest label: %q", items)
+	}
+}
+
+func TestPickNextPreselectsMostHeadroom(t *testing.T) {
+	a, ft := app(t)
+	for _, n := range []string{"busy", "cx", "free", "nodata"} {
+		agent := "claude"
+		if n == "cx" {
+			agent = "codex"
+		}
+		accounts.Add(a.P, n, agent)
+	}
+	snap(t, a, "main", 5, time.Hour, 0) // the current account never counts
+	snap(t, a, "busy", 70, time.Hour, 0)
+	snap(t, a, "free", 20, time.Hour, 0)
+	a.PickNext(accounts.Account{Name: "main", Agent: "claude"})
+	list, _ := accounts.Load(a.P)
+	if got := list[ft.sels[0]].Name; got != "free" {
+		t.Fatalf("preselected %q, want free", got)
+	}
+	// no usage data for anyone else: the first other account, as before
+	a2, ft2 := app(t)
+	accounts.Add(a2.P, "work", "claude")
+	a2.PickNext(accounts.Account{Name: "main", Agent: "claude"})
+	if ft2.sels[0] != 1 {
+		t.Fatalf("preselected %d, want 1", ft2.sels[0])
 	}
 }

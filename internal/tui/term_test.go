@@ -61,6 +61,22 @@ func TestMenuView(t *testing.T) {
 	}
 }
 
+func TestMenuColoredItems(t *testing.T) {
+	plain := "work      b@example.com  " + strings.Repeat("x", 30)
+	colored := "work      b@example.com  \x1b[32m" + strings.Repeat("x", 30) + "\x1b[0m"
+	m := newMenu("Claude account", []string{colored, "main"}, 0, "", "")
+	if m.width != len(plain)+6 {
+		t.Fatalf("width %d counts the color codes; want %d", m.width, len(plain)+6)
+	}
+	if v := m.View(); strings.Contains(v, "\x1b[32m") || !strings.Contains(v, "  > 1. "+plain) {
+		t.Fatalf("the selected row keeps its own colors, which cut the highlight:\n%q", v)
+	}
+	m.sel = 1
+	if v := m.View(); !strings.Contains(v, colored) {
+		t.Fatalf("an unselected row lost its colors:\n%q", v)
+	}
+}
+
 func TestPromptModel(t *testing.T) {
 	tm := teatest.NewTestModel(t, newPrompt(" New account name"), teatest.WithInitialTermSize(80, 5))
 	tm.Type("Work 2")

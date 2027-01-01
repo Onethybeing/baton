@@ -6,6 +6,8 @@ Subcommand help (#108): the dispatcher handles `--help` and `-h` immediately aft
 
 Account listing: `baton accounts list --table` escapes control characters so each account takes one row. The unflagged field separator and `--json` output stay stable for scripts.
 
+`baton version --json` reports `version`, `go`, `os` and `arch` for scripts. It uses the same build version as plain `baton version`.
+
 ## Goal
 Run several Claude Code accounts on one computer and switch between them fast, without
 `/logout` + `/login`, keeping the same chat when switching.

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 
 	"github.com/Onethybeing/baton/internal/nocolor"
 	"github.com/Onethybeing/baton/internal/shell"
@@ -41,7 +42,7 @@ var subcommandUsage = map[string]string{
 	"shell-init": "usage: baton shell-init powershell|bash|zsh|fish",
 	"statusline": "usage: baton statusline",
 	"usage":      "usage: baton usage [--json|--history]",
-	"version":    "usage: baton version",
+	"version":    "usage: baton version [--json]",
 	"vscode":     "usage: baton vscode [<account>|off]",
 }
 
@@ -74,6 +75,14 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 	}
 	switch cmd {
 	case "version":
+		if len(args) > 1 && args[1] == "--json" {
+			return printJSON(out, map[string]string{
+				"version": version,
+				"go":      runtime.Version(),
+				"os":      runtime.GOOS,
+				"arch":    runtime.GOARCH,
+			})
+		}
 		fmt.Fprintf(out, "baton %s\n", version)
 		return 0
 	case "accounts":

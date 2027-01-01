@@ -23,7 +23,7 @@ every shell `claude-<account>`), a status bar tag with the active account, and t
 |---|---|---|
 | OS and shell | Windows: PowerShell 5.1 or 7; macOS/Linux: bash or zsh | |
 | Claude Code | `claude --version` | installed and logged in once |
-| Already installed? | `~/.baton/bin/baton version` | then skip to step 3 (or rerun step 2 to update) |
+| Already installed? | `~/.baton/bin/baton version` | use `baton version --json` for build details, then skip to step 3 (or rerun step 2 to update) |
 | GitHub CLI (private repo only) | `gh auth status` | logged in, with access to the baton repository |
 | Other agents (optional) | `codex --version`, `copilot --version` | only if the user wants them |
 

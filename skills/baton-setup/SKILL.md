@@ -43,6 +43,9 @@ The installer checks the binary's SHA-256 against `checksums.txt`, puts it in `~
 3. points Claude Code's status line to `~/.baton/bin/baton statusline` and keeps the old status line after the account tag
    (backup: `settings.json.bak`).
 
+For fish, the installer leaves `config.fish` alone. The user can add
+`~/.baton/bin/baton shell-init fish | source` there for PATH and tab completion.
+
 An existing `~/.baton` (accounts, folder rules, usage) keeps working; nothing needs migrating.
 
 ## 3. Verify
@@ -50,6 +53,7 @@ An existing `~/.baton` (accounts, folder rules, usage) keeps working; nothing ne
 - The user opens a **new** terminal and runs `baton`: an account menu appears (old terminals don't have the command).
 - `~/.baton/bin/baton version` prints a version, and `baton doctor` shows no ✖.
 - `~/.claude/settings.json` has `"statusLine"` with the command `~/.baton/bin/baton statusline`.
+- The account tag shows the context percentage when Claude Code supplies it. At 80% or higher it suggests saving a `/note` or handing off before compaction.
 
 ## 4. Accounts
 

@@ -11,7 +11,7 @@ var completionTree = map[string][]string{
 	"":              {"accounts", "agents", "budget", "completion", "context", "doctor", "export", "fan", "find", "handoff", "install", "mcp", "memory", "note", "notify", "ps", "sessions", "shell-init", "statusline", "usage", "version", "vscode"},
 	"accounts":      {"list", "add", "rename", "remove", "bind", "unbind", "defaults", "separate"},
 	"agents":        {"installed", "--fresh"},
-	"completion":    {"powershell", "bash", "zsh"},
+	"completion":    {"powershell", "bash", "zsh", "fish"},
 	"doctor":        {"--fix"},
 	"export":        {"--md", "-o"},
 	"fan":           {"new", "accounts", "plan", "start", "status", "watch", "wait", "open", "stop", "collect", "cleanup", "list", "help"},
@@ -20,7 +20,7 @@ var completionTree = map[string][]string{
 	"memory":        {"sync", "--from", "--write"},
 	"note":          {"decision", "todo", "done", "gotcha", "note"},
 	"notify":        {"on", "off", "test"},
-	"shell-init":    {"powershell", "bash", "zsh"},
+	"shell-init":    {"powershell", "bash", "zsh", "fish"},
 	"usage":         {"--history", "--json"},
 	"context":       {"--json"},
 	"ps":            {"--json"},
@@ -40,7 +40,7 @@ func completionKeys() []string {
 	return keys
 }
 
-// Completion returns the tab-completion script for shell (powershell, bash or zsh). The word to
+// Completion returns the tab-completion script for shell (powershell, bash, zsh or fish). The word to
 // complete is looked up by the words before it ("", "fan", "fan list"); with no match, the shell's
 // own file-name completion applies.
 func Completion(shell string) (string, bool) {
@@ -57,6 +57,18 @@ func Completion(shell string) (string, bool) {
 		b.WriteString("  $key = if ($n -le 1) { '' } elseif ($n -eq 2) { [string]$e[1] } else { \"$($e[1]) $($e[2])\" }\n")
 		b.WriteString("  if ($n -gt 3 -or -not $t.ContainsKey($key)) { return }\n")
 		b.WriteString("  $t[$key] -split ' ' | Where-Object { $_ -like \"$word*\" } | ForEach-Object { [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }\n}\n")
+	case "fish":
+		// Match the whole command path before the word being completed.
+		b.WriteString(`function __baton_at
+    set -l words (commandline -opc)
+    set -e words[1]
+    test (count $words) -eq (count $argv); and test "$words" = "$argv"
+end
+`)
+		fmt.Fprintf(&b, "complete -c baton -f -n __baton_at -a '%s'\n", strings.Join(completionTree[""], " "))
+		for _, k := range completionKeys() {
+			fmt.Fprintf(&b, "complete -c baton -f -n '__baton_at %s' -a '%s'\n", k, strings.Join(completionTree[k], " "))
+		}
 	case "bash", "zsh":
 		b.WriteString("_baton() {\n  local w=\"\" key=\"-\"\n")
 		if shell == "bash" {

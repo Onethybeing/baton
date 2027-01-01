@@ -59,14 +59,14 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 		return cmdHandoff(args[1:], out, errOut)
 	case "agents":
 		return cmdAgents(args[1:], out, errOut)
-	case "completion": // baton completion powershell|bash|zsh (shell-init already loads it)
+	case "completion": // baton completion powershell|bash|zsh|fish (shell-init already loads it)
 		sh := ""
 		if len(args) > 1 {
 			sh = args[1]
 		}
 		c, ok := shell.Completion(sh)
 		if !ok {
-			fmt.Fprintln(errOut, "usage: baton completion powershell|bash|zsh")
+			fmt.Fprintln(errOut, "usage: baton completion powershell|bash|zsh|fish")
 			return 2
 		}
 		fmt.Fprint(out, c)

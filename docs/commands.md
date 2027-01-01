@@ -80,8 +80,8 @@ See the [README](../README.md#fan-out) for how a run works.
 |---|---|
 | `baton install` | Profile line, slash commands, setup skill, status line. Safe to run again. |
 | `baton doctor [--fix]` | Checks install, logins and links; `--fix` repairs what `baton install` can. |
-| `baton shell-init powershell\|bash\|zsh` | The profile code (`baton install` adds a line that runs it). |
-| `baton completion powershell\|bash\|zsh` | Tab completion (shell-init already loads it). |
+| `baton shell-init powershell\|bash\|zsh\|fish` | The profile code. For fish, add `~/.baton/bin/baton shell-init fish \| source` to `config.fish` for PATH and tab completion. |
+| `baton completion powershell\|bash\|zsh\|fish` | Tab completion (shell-init already loads it). |
 | `baton notify on\|off\|test` | Desktop notification when a fan-out worker ends (off by default). |
 | `baton version` | Version. |
 

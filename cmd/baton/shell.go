@@ -10,10 +10,10 @@ import (
 	"github.com/Onethybeing/baton/internal/shell"
 )
 
-// baton shell-init powershell|bash|zsh: shell code for the profile line (PATH, cc, claude-<name>).
+// baton shell-init powershell|bash|zsh|fish: shell code for the profile line (PATH, cc, claude-<name>).
 func cmdShellInit(args []string, out, errOut io.Writer) int {
-	if len(args) != 1 || (args[0] != "powershell" && args[0] != "bash" && args[0] != "zsh") {
-		fmt.Fprintln(errOut, "usage: baton shell-init powershell|bash|zsh")
+	if len(args) != 1 || (args[0] != "powershell" && args[0] != "bash" && args[0] != "zsh" && args[0] != "fish") {
+		fmt.Fprintln(errOut, "usage: baton shell-init powershell|bash|zsh|fish")
 		return 2
 	}
 	exe, _ := os.Executable()

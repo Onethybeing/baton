@@ -19,11 +19,16 @@ func shQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) 
 
 // ShellInit prints the shell code that puts baton's folder on PATH and defines cc and one
 // claude-<name> command per Claude account (names with other characters are skipped).
-// shell: powershell | bash | zsh.
+// Fish only needs PATH and completions.
 func ShellInit(p paths.Paths, shell, exe string) string {
 	bin := "."
 	if i := strings.LastIndexAny(exe, `/\`); i >= 0 {
 		bin = exe[:i] // keeps the path's own separators (filepath.Dir would turn / into \ on Windows)
+	}
+	if shell == "fish" {
+		c, _ := Completion(shell)
+		dir := strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(bin)
+		return fmt.Sprintf("fish_add_path --path -- '%s'\n", dir) + c
 	}
 	list, _ := accounts.Load(p)
 	var b strings.Builder

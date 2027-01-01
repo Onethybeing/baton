@@ -80,6 +80,10 @@ func runWithStdin(args []string, in io.Reader, out, errOut io.Writer) int {
 	case "doctor":
 		return cmdDoctor(args[1:], out, errOut)
 	case "notify":
+		if len(args) > 1 && args[1] == "--hook" {
+			notifyHook(in)
+			return 0 // a hook must never fail or slow Claude
+		}
 		return cmdNotify(args[1:], out, errOut)
 	case "find":
 		return cmdFind(args[1:], out, errOut)

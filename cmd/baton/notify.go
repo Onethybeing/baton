@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
+	"path/filepath"
 
 	"github.com/Onethybeing/baton/internal/notify"
 	"github.com/Onethybeing/baton/internal/paths"
@@ -40,4 +42,26 @@ func cmdNotify(args []string, out, errOut io.Writer) int {
 		return 2
 	}
 	return 0
+}
+
+// notifyHook is Claude Code's Notification hook: Claude waits for a permission or an answer.
+// With notifications on (baton notify on) it shows a desktop alert; otherwise it does nothing.
+func notifyHook(in io.Reader) {
+	p := paths.FromEnv()
+	if !notify.Enabled(p) {
+		return
+	}
+	var e struct {
+		Message string `json:"message"`
+		Cwd     string `json:"cwd"`
+	}
+	b, _ := io.ReadAll(io.LimitReader(in, 64<<10))
+	if json.Unmarshal(b, &e) != nil || e.Message == "" {
+		return
+	}
+	body := e.Message
+	if e.Cwd != "" {
+		body += " (" + filepath.Base(e.Cwd) + ")"
+	}
+	notify.Send(p, "Claude needs you", body)
 }

@@ -755,3 +755,36 @@ func TestVSCodeCommand(t *testing.T) {
 		t.Fatalf("after off: %q", out.String())
 	}
 }
+
+func TestNotifyHook(t *testing.T) {
+	sandbox(t)
+	log := filepath.Join(t.TempDir(), "notes.log")
+	t.Setenv("BATON_NOTIFY_LOG", log)
+	in := `{"hook_event_name":"Notification","message":"Claude needs your permission to use Bash","cwd":"/src/api","session_id":"s1"}`
+	var out, errOut bytes.Buffer
+	if code := runWithStdin([]string{"notify", "--hook"}, strings.NewReader(in), &out, &errOut); code != 0 || out.Len() != 0 {
+		t.Fatalf("off: code %d out %q", code, out.String())
+	}
+	if b, _ := os.ReadFile(log); len(b) != 0 {
+		t.Fatalf("notifications are off, but one was sent: %s", b)
+	}
+	run([]string{"notify", "on"}, &out, &errOut)
+	out.Reset()
+	if code := runWithStdin([]string{"notify", "--hook"}, strings.NewReader(in), &out, &errOut); code != 0 || out.Len() != 0 {
+		t.Fatalf("on: code %d out %q", code, out.String())
+	}
+	if b, _ := os.ReadFile(log); !strings.Contains(string(b), "permission to use Bash") || !strings.Contains(string(b), "api") {
+		t.Fatalf("alert: %q", b)
+	}
+	before, _ := os.ReadFile(log)
+	for _, bad := range []string{"not json", `{"message":""}`} {
+		out.Reset()
+		errOut.Reset()
+		if code := runWithStdin([]string{"notify", "--hook"}, strings.NewReader(bad), &out, &errOut); code != 0 || out.Len() != 0 || errOut.Len() != 0 {
+			t.Fatalf("%q: a hook must never fail Claude or print: code %d out %q err %q", bad, code, out.String(), errOut.String())
+		}
+		if after, _ := os.ReadFile(log); !bytes.Equal(after, before) {
+			t.Fatalf("%q sent an alert: %q", bad, after[len(before):])
+		}
+	}
+}

@@ -182,6 +182,9 @@ func TestInstallAddsUsageHookOnce(t *testing.T) {
 	if strings.Count(s, "baton context --hook") != 1 || !strings.Contains(s, `"startup|clear|compact"`) {
 		t.Fatalf("project memory hook missing or doubled:\n%s", s)
 	}
+	if strings.Count(s, "baton notify --hook") != 1 || !strings.Contains(s, `"Notification"`) {
+		t.Fatalf("waiting-alert hook missing or doubled:\n%s", s)
+	}
 	if strings.Count(s, "baton budget --hook") != 1 || !strings.Contains(s, "other-hook") || !strings.Contains(s, `"mine"`) || !strings.Contains(s, `"model": "opus"`) {
 		t.Fatalf("settings:\n%s", s)
 	}

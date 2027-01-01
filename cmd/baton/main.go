@@ -26,6 +26,7 @@ var subcommandUsage = map[string]string{
 	"completion": "usage: baton completion powershell|bash|zsh|fish",
 	"context":    "usage: baton context [--hook|--json]",
 	"doctor":     "usage: baton doctor [--fix] [--json]",
+	"export":     exportUsage,
 	"fan":        fanUsage,
 	"find":       "usage: baton find <text> [--json]   (searches chat titles and your requests in Claude, Codex, Copilot, Gemini and OpenCode)",
 	"handoff": `usage: baton handoff [folder [from-agent [from-account [chat-id [account-folder]]]]]

@@ -57,7 +57,7 @@ func TestSubcommandHelp(t *testing.T) {
 	commands := []string{
 		"find", "note", "context", "budget", "memory", "doctor", "notify", "ps", "vscode", "fan",
 		"install", "shell-init", "completion", "usage", "statusline", "sessions", "handoff",
-		"agents", "accounts", "mcp", "version",
+		"agents", "accounts", "mcp", "version", "export",
 	}
 	for _, cmd := range commands {
 		for _, flag := range []string{"--help", "-h"} {

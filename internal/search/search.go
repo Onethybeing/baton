@@ -1,4 +1,4 @@
-// Package search finds chats across Claude, Codex and Copilot, every folder and account (`baton find`).
+// Package search finds chats for baton find and baton export.
 package search
 
 import (
@@ -9,15 +9,32 @@ import (
 	"github.com/Onethybeing/baton/internal/accounts"
 	"github.com/Onethybeing/baton/internal/agents"
 	"github.com/Onethybeing/baton/internal/paths"
+	"github.com/Onethybeing/baton/internal/share"
 )
 
 // Hit is one matching chat.
 type Hit struct {
-	Agent, Account  string // Account: the Codex/Copilot account whose logs hold it ('' for Claude: shared)
+	Agent, Account  string // Account: the account whose logs hold it ('' for shared Claude history)
 	ID, Title       string
 	Folder, Snippet string
 	MTime           int64
-	TitleFromPrompt bool `json:"-"`
+	TitleFromPrompt bool   `json:"-"`
+	Path            string `json:"-"`
+	Home            string `json:"-"`
+}
+
+// Ref converts a Hit to an agents.ChatRef for reading its full transcript directly.
+func (h Hit) Ref() agents.ChatRef {
+	return agents.ChatRef{
+		Agent:   h.Agent,
+		Account: h.Account,
+		ID:      h.ID,
+		Title:   h.Title,
+		Folder:  h.Folder,
+		Path:    h.Path,
+		Home:    h.Home,
+		MTime:   h.MTime,
+	}
 }
 
 // how many chats per source are read: plenty for "find that chat", bounded for big histories.
@@ -48,6 +65,49 @@ func short(s string, n int) string {
 		return string(r[:n-1]) + "…"
 	}
 	return s
+}
+
+type claudeSource struct {
+	account string
+	paths   paths.Paths
+}
+
+func claudeSources(p paths.Paths, list []accounts.Account) []claudeSource {
+	sources := []claudeSource{{account: "", paths: p}}
+	seen := map[string]bool{accounts.Norm(p.ClaudeMain): true}
+	for _, a := range list {
+		if a.Agent != "" && a.Agent != "claude" {
+			continue
+		}
+		cp := share.ChatPaths(p, a)
+		root := accounts.Norm(cp.ClaudeMain)
+		if !seen[root] {
+			seen[root] = true
+			sources = append(sources, claudeSource{account: a.Name, paths: cp})
+		}
+	}
+	return sources
+}
+
+func sortHits(hits []Hit) {
+	sort.SliceStable(hits, func(i, j int) bool {
+		if hits[i].MTime != hits[j].MTime {
+			return hits[i].MTime > hits[j].MTime
+		}
+		if hits[i].Agent != hits[j].Agent {
+			return hits[i].Agent < hits[j].Agent
+		}
+		if hits[i].Account != hits[j].Account {
+			return hits[i].Account < hits[j].Account
+		}
+		if hits[i].ID != hits[j].ID {
+			return hits[i].ID < hits[j].ID
+		}
+		if hits[i].Folder != hits[j].Folder {
+			return hits[i].Folder < hits[j].Folder
+		}
+		return hits[i].Path < hits[j].Path
+	})
 }
 
 // Search returns up to limit chats whose title or one of the requests contains query (any case),

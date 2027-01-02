@@ -6,6 +6,8 @@ Subcommand help (#108): the dispatcher handles `--help` and `-h` immediately aft
 
 Account listing: `baton accounts list --table` escapes control characters so each account takes one row. The unflagged field separator and `--json` output stay stable for scripts.
 
+Menu width (#121): once a `tea.WindowSizeMsg` arrives, title, hint and item rows stay within the terminal width, cut with `…` by display width (`lipgloss.Width` / `ansi.Truncate`, so CJK and emoji are not split). The selected highlight fills `min(natural item width, terminal width)` and drops row colors as before; `Term` is unchanged.
+
 `baton version --json` reports `version`, `go`, `os` and `arch` for scripts. It uses the same build version as plain `baton version`.
 
 ## Goal

@@ -11,6 +11,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/Onethybeing/baton/internal/nocolor"
 )
@@ -39,7 +40,8 @@ func stripANSI(s string) string { return reANSI.ReplaceAllString(s, "") }
 type menuModel struct {
 	title, hint string
 	items       []string
-	sel, width  int
+	sel, width  int // width: natural width from items
+	cols        int // terminal width once WindowSizeMsg arrives (0 = unknown)
 	extraKeys   string
 	result      int
 	extra       rune
@@ -49,7 +51,7 @@ type menuModel struct {
 func newMenu(title string, items []string, sel int, hint, extra string) menuModel {
 	w := 40
 	for _, it := range items {
-		if n := len([]rune(stripANSI(it))) + 6; n > w {
+		if n := lipgloss.Width(it) + 6; n > w {
 			w = n
 		}
 	}
@@ -62,6 +64,10 @@ func newMenu(title string, items []string, sel int, hint, extra string) menuMode
 func (m menuModel) Init() tea.Cmd { return nil }
 
 func (m menuModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if sz, ok := msg.(tea.WindowSizeMsg); ok {
+		m.cols = max(sz.Width, 0)
+		return m, nil
+	}
 	k, ok := msg.(tea.KeyMsg)
 	if !ok || len(m.items) == 0 {
 		return m, nil
@@ -100,15 +106,31 @@ func (m menuModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m menuModel) View() string {
+	cols := m.cols
+	itemW := m.width
+	if cols > 0 {
+		itemW = min(itemW, cols)
+	}
+	fit := func(s string, w int) string {
+		if cols <= 0 {
+			return s
+		}
+		return ansi.Truncate(s, w, "…")
+	}
 	var b strings.Builder
-	b.WriteString("\n " + styleTitle.Render(m.title) + "\n")
-	b.WriteString(" " + styleHint.Render("Up/Down or number, Enter = pick, Esc/q = cancel"+m.hint) + "\n")
+	b.WriteString("\n " + styleTitle.Render(fit(m.title, max(cols-1, 0))) + "\n")
+	b.WriteString(" " + styleHint.Render(fit("Up/Down or number, Enter = pick, Esc/q = cancel"+m.hint, max(cols-1, 0))) + "\n")
 	for i, it := range m.items {
 		if i == m.sel {
-			line := fmt.Sprintf("  > %d. %s", i+1, stripANSI(it)) // a row's own colors would end the highlight
-			b.WriteString(styleSel.Render(line+strings.Repeat(" ", max(0, m.width-len([]rune(line))))) + "\n")
+			line := fit(fmt.Sprintf("  > %d. %s", i+1, stripANSI(it)), itemW) // a row's own colors would end the highlight
+			b.WriteString(styleSel.Render(line+strings.Repeat(" ", max(0, itemW-lipgloss.Width(line)))) + "\n")
 		} else {
-			b.WriteString(fmt.Sprintf("    %d. %s", i+1, it) + "\n")
+			row := fmt.Sprintf("    %d. %s", i+1, it)
+			line := fit(row, itemW)
+			if line != row && strings.Contains(line, "\x1b[") { // ansi.Truncate drops a trailing reset after the cut
+				line += "\x1b[0m"
+			}
+			b.WriteString(line + "\n")
 		}
 	}
 	return b.String()
